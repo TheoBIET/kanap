@@ -1,0 +1,16 @@
+export const ROUTES = {
+  ROOT: "/",
+  SETUP: "/setup",
+  PROFILES: "/profiles",
+  HOME: "/home",
+  ADMIN: "/admin",
+  ADMIN_SOURCES: "/admin/sources",
+  ADMIN_PROFILES: "/admin/profiles",
+  ADMIN_SETTINGS: "/admin/settings",
+  LIVE: "/live",
+  MOVIES: "/movies",
+  SERIES: "/series",
+  SEARCH: "/search",
+  FAVORITES: "/favorites",
+  SETTINGS: "/settings",
+} as const;

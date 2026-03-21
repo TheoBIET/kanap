@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+@theme {
+  /* Background layers (deepest → elevated) */
+  --color-bg-primary: #0D0D0D;
+  --color-bg-secondary: #161616;
+  --color-bg-tertiary: #1E1E1E;
+  --color-bg-hover: #FFFFFF0D;
+  --color-bg-overlay: #000000B3;
+
+  /* Accent */
+  --color-accent: #E50914;
+  --color-accent-hover: #FF0A16;
+  --color-accent-muted: #E5091433;
+
+  /* Text (white at varying opacities) */
+  --color-text-primary: #FFFFFF;
+  --color-text-secondary: #FFFFFFB3;
+  --color-text-muted: #FFFFFF80;
+  --color-text-disabled: #FFFFFF4D;
+
+  /* Borders */
+  --color-border: #FFFFFF0F;
+  --color-border-default: #FFFFFF26;
+
+  /* Surfaces */
+  --color-surface-active: #FFFFFF14;
+  --color-surface-hover: #FFFFFF0D;
+
+  /* Semantic */
+  --color-success: #46D369;
+  --color-warning: #E5A00D;
+  --color-error: #DC2626;
+
+  /* Typography */
+  --font-sans: "Inter", "Helvetica Neue", Arial, sans-serif;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-bg-primary text-text-primary font-sans antialiased m-0;
+  overflow: hidden;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #FFFFFF26;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #FFFFFF40;
+}
+
+/* Animations */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Utility classes */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Skeleton shimmer */
+.skeleton-shimmer {
+  background: linear-gradient(90deg, transparent 0%, #FFFFFF0D 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+/* Page transition */
+.animate-page-in {
+  animation: fade-in-up 300ms ease-out;
+}
+
+/* Titlebar drag region */
+[data-tauri-drag-region] {
+  -webkit-app-region: drag;
+}
+
+[data-tauri-drag-region] a,
+[data-tauri-drag-region] button,
+[data-tauri-drag-region] input,
+[data-tauri-drag-region] nav {
+  -webkit-app-region: no-drag;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

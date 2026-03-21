@@ -1,0 +1,11 @@
+pub mod auth;
+pub mod live;
+pub mod profiles;
+pub mod series;
+pub mod settings;
+pub mod sources;
+pub mod stream;
+pub mod sync;
+pub mod tmdb;
+pub mod vod;
+pub mod watchlist;
