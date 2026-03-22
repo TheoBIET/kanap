@@ -3,6 +3,8 @@ import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { router } from "./router";
+import { useUpdateChecker } from "./shared/hooks/useUpdateChecker";
+import { UpdateModal } from "./shared/components/UpdateModal";
 import "./i18n";
 import "./index.css";
 
@@ -15,10 +17,20 @@ const queryClient = new QueryClient({
   },
 });
 
+function App() {
+  useUpdateChecker();
+  return (
+    <>
+      <RouterProvider router={router} />
+      <UpdateModal />
+    </>
+  );
+}
+
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <App />
     </QueryClientProvider>
   </React.StrictMode>,
 );
