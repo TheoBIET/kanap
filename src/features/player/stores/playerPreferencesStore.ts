@@ -63,6 +63,6 @@ export const usePlayerPreferencesStore = create<PlayerPreferencesStore>()(
         }));
       },
     }),
-    { name: "xtreamed-player-preferences" },
+    { name: "xtreamify-player-preferences" },
   ),
 );

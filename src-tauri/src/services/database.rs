@@ -12,7 +12,7 @@ pub fn init_db(app_handle: &tauri::AppHandle) -> Result<Connection> {
     fs::create_dir_all(&app_data_dir)
         .map_err(|e| AppError::Database(format!("Failed to create app data dir: {}", e)))?;
 
-    let db_path = app_data_dir.join("xtreamed.db");
+    let db_path = app_data_dir.join("xtreamify.db");
     let conn = Connection::open(db_path)?;
 
     // Enable WAL mode for better concurrent read performance

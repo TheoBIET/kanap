@@ -245,7 +245,7 @@ export function AppLayout() {
               >
                 <Tv size={18} className="text-accent" />
                 <span className="text-sm font-semibold tracking-[0.18em] uppercase">
-                  Xtreamed
+                  Xtreamify
                 </span>
               </Link>
 

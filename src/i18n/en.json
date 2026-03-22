@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Xtreamed"
+    "name": "Xtreamify"
   },
   "nav": {
     "home": "Home",
@@ -14,7 +14,7 @@
     "logout": "Switch Profile"
   },
   "setup": {
-    "welcome": "Welcome to Xtreamed",
+    "welcome": "Welcome to Xtreamify",
     "subtitle": "Set up your application in a few steps",
     "step_profile": "Create your admin profile",
     "step_source": "Add your first IPTV source",
@@ -318,5 +318,17 @@
     "confirm": "Confirm",
     "yes": "Yes",
     "no": "No"
+  },
+  "update": {
+    "available_title": "Update Available",
+    "available_message": "Version {{version}} is ready to download.",
+    "update_now": "Update Now",
+    "later": "Later",
+    "downloading": "Downloading update…",
+    "ready_title": "Update Ready",
+    "ready_message": "The update has been installed. Restart to apply.",
+    "restart": "Restart Now",
+    "error": "Update failed",
+    "retry": "Retry"
   }
 }

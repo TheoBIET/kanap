@@ -167,7 +167,7 @@ export function PlayerSidePanel({
         <div className="flex items-center justify-between border-b border-white/8 px-6 py-5">
           <div>
             <p className="text-xs uppercase tracking-[0.18em] text-white/40">
-              Xtreamed
+              Xtreamify
             </p>
             <h2 className="mt-1 text-xl font-semibold text-white">{panelTitle}</h2>
           </div>

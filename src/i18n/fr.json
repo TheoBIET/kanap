@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Xtreamed"
+    "name": "Xtreamify"
   },
   "nav": {
     "home": "Accueil",
@@ -14,7 +14,7 @@
     "logout": "Changer de profil"
   },
   "setup": {
-    "welcome": "Bienvenue sur Xtreamed",
+    "welcome": "Bienvenue sur Xtreamify",
     "subtitle": "Configurez votre application en quelques étapes",
     "step_profile": "Créer votre profil administrateur",
     "step_source": "Ajouter votre première source IPTV",
@@ -318,5 +318,17 @@
     "confirm": "Confirmer",
     "yes": "Oui",
     "no": "Non"
+  },
+  "update": {
+    "available_title": "Mise à jour disponible",
+    "available_message": "La version {{version}} est prête à être téléchargée.",
+    "update_now": "Mettre à jour",
+    "later": "Plus tard",
+    "downloading": "Téléchargement en cours…",
+    "ready_title": "Mise à jour prête",
+    "ready_message": "La mise à jour a été installée. Redémarrez pour appliquer.",
+    "restart": "Redémarrer",
+    "error": "Échec de la mise à jour",
+    "retry": "Réessayer"
   }
 }

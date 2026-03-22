@@ -95,7 +95,7 @@ pub struct StorageInfo {
 #[tauri::command]
 pub fn get_storage_info(app_handle: tauri::AppHandle) -> Result<StorageInfo, String> {
     let app_data_dir = app_handle.path().app_data_dir().map_err(|e| e.to_string())?;
-    let db_path = app_data_dir.join("xtreamed.db");
+    let db_path = app_data_dir.join("xtreamify.db");
     let metadata = std::fs::metadata(&db_path).map_err(|e| e.to_string())?;
     Ok(StorageInfo {
         db_size_bytes: metadata.len(),

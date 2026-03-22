@@ -4,7 +4,7 @@ interface CinematicSplashProps {
   onComplete: () => void;
 }
 
-const LETTERS = "XTREAMED".split("");
+const LETTERS = "XTREAMIFY".split("");
 const LETTER_STAGGER_MS = 60;
 const PARTICLE_COUNT = 10;
 

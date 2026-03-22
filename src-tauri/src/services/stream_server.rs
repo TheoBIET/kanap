@@ -10,7 +10,7 @@ use warp::Filter;
 
 /// Returns the temp directory for stream files.
 pub fn get_streams_dir() -> PathBuf {
-    let dir = std::env::temp_dir().join("xtreamed_streams");
+    let dir = std::env::temp_dir().join("xtreamify_streams");
     std::fs::create_dir_all(&dir).ok();
     dir
 }

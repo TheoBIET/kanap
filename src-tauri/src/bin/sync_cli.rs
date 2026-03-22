@@ -1,15 +1,15 @@
 //! CLI tool to run Xtream source sync outside of Tauri.
 //! Usage:
 //!   cargo run --bin sync-cli -- --url http://example.com --username user --password pass
-//!   cargo run --bin sync-cli -- --db-path /path/to/xtreamed.db --source-id 2
+//!   cargo run --bin sync-cli -- --db-path /path/to/xtreamify.db --source-id 2
 
 use clap::Parser;
 use rusqlite::{params, Connection};
 use std::path::PathBuf;
 
 // Re-use the library code
-use xtreamed_lib::models::xtream::{LiveStream, VodStream, Series};
-use xtreamed_lib::services::xtream_client::XtreamClient;
+use xtreamify_lib::models::xtream::{LiveStream, VodStream, Series};
+use xtreamify_lib::services::xtream_client::XtreamClient;
 
 #[derive(Parser, Debug)]
 #[command(name = "sync-cli", about = "Debug Xtream source sync")]
@@ -90,15 +90,15 @@ async fn main() {
             }
             let mut key = [0u8; 32];
             key.copy_from_slice(&key_bytes);
-            xtreamed_lib::services::crypto::decrypt(&password_encrypted, &key)
+            xtreamify_lib::services::crypto::decrypt(&password_encrypted, &key)
                 .expect("Failed to decrypt password")
         } else {
             // Try common key locations
             let home = std::env::var("HOME").unwrap_or_default();
             let possible_paths = vec![
-                format!("{}/Library/Application Support/com.thbiet.xtreamed/.encryption_key", home),
-                format!("{}/Library/Application Support/com.thbiet.xtreamed/encryption.key", home),
-                format!("{}/Library/Application Support/com.xtreamed.app/.encryption_key", home),
+                format!("{}/Library/Application Support/com.thbiet.xtreamify/.encryption_key", home),
+                format!("{}/Library/Application Support/com.thbiet.xtreamify/encryption.key", home),
+                format!("{}/Library/Application Support/com.xtreamify.app/.encryption_key", home),
             ];
             let mut decrypted = None;
             for path in &possible_paths {
@@ -106,7 +106,7 @@ async fn main() {
                     if key_bytes.len() == 32 {
                         let mut key = [0u8; 32];
                         key.copy_from_slice(&key_bytes);
-                        if let Ok(pwd) = xtreamed_lib::services::crypto::decrypt(&password_encrypted, &key) {
+                        if let Ok(pwd) = xtreamify_lib::services::crypto::decrypt(&password_encrypted, &key) {
                             println!("  Found key at: {}", path);
                             decrypted = Some(pwd);
                             break;
