@@ -1,21 +1,21 @@
-import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
-import { invoke } from "@tauri-apps/api/core";
-import { useTranslation } from "react-i18next";
-import { queryKeys } from "@/shared/api/queryKeys";
-import { CATALOG_PAGE_SIZE, flattenPages, nextPageParam } from "@/shared/api/pagination";
-import { useCatalogScope } from "@/shared/hooks/useCatalogScope";
-import { isValidTmdbId } from "@/shared/utils/tmdb";
-import type { XtreamCategory, Series, SeriesInfo } from "@/shared/types/xtream";
-import type { PaginatedResponse } from "@/shared/types/pagination";
-import type { SeriesProgress, StreamSourceInfo, TmdbTvDetail } from "@/shared/types/tmdb";
+import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
+import { invoke } from '@tauri-apps/api/core';
+import { useTranslation } from 'react-i18next';
+
+import { CATALOG_PAGE_SIZE, flattenPages, nextPageParam } from '@/shared/api/pagination';
+import { queryKeys } from '@/shared/api/queryKeys';
+import { useCatalogScope } from '@/shared/hooks/useCatalogScope';
+import type { PaginatedResponse } from '@/shared/types/pagination';
+import type { SeriesProgress, StreamSourceInfo, TmdbTvDetail } from '@/shared/types/tmdb';
+import type { XtreamCategory, Series, SeriesInfo } from '@/shared/types/xtream';
+import { isValidTmdbId } from '@/shared/utils/tmdb';
 
 export function useSeriesCategories() {
   const { scope } = useCatalogScope();
 
   return useQuery({
     queryKey: queryKeys.catalog.seriesCategories(scope),
-    queryFn: () =>
-      invoke<XtreamCategory[]>("get_series_categories", { profileId: scope!.profileId }),
+    queryFn: () => invoke<XtreamCategory[]>('get_series_categories', { profileId: scope!.profileId }),
     enabled: scope != null,
   });
 }
@@ -26,7 +26,7 @@ export function useSeriesList(categoryId: string) {
   const query = useInfiniteQuery({
     queryKey: queryKeys.catalog.seriesList(scope, categoryId),
     queryFn: ({ pageParam }) =>
-      invoke<PaginatedResponse<Series>>("get_series_list", {
+      invoke<PaginatedResponse<Series>>('get_series_list', {
         profileId: scope!.profileId,
         categoryId,
         page: pageParam,
@@ -46,7 +46,7 @@ export function useSearchSeries(searchQuery: string) {
   const query = useInfiniteQuery({
     queryKey: queryKeys.catalog.seriesSearch(scope, searchQuery),
     queryFn: ({ pageParam }) =>
-      invoke<PaginatedResponse<Series>>("search_series", {
+      invoke<PaginatedResponse<Series>>('search_series', {
         profileId: scope!.profileId,
         query: searchQuery,
         page: pageParam,
@@ -65,7 +65,7 @@ export function useSeriesInfo(seriesId: number | undefined) {
 
   return useQuery({
     queryKey: queryKeys.catalog.seriesInfo(scope, seriesId),
-    queryFn: () => invoke<SeriesInfo>("get_series_info", { profileId: scope!.profileId, seriesId }),
+    queryFn: () => invoke<SeriesInfo>('get_series_info', { profileId: scope!.profileId, seriesId }),
     enabled: scope != null && !!seriesId,
   });
 }
@@ -77,7 +77,7 @@ export function useTmdbTvDetail(tmdbId: string | undefined) {
   return useQuery({
     queryKey: queryKeys.catalog.tmdbTv(scope, tmdbId, i18n.language),
     queryFn: () =>
-      invoke<TmdbTvDetail>("get_tmdb_tv_detail", {
+      invoke<TmdbTvDetail>('get_tmdb_tv_detail', {
         profileId: scope!.profileId,
         tmdbId: Number(tmdbId),
         language: i18n.language,
@@ -93,12 +93,12 @@ export function useSeriesVersions(tmdbId: string | undefined) {
   const { i18n } = useTranslation();
 
   return useQuery({
-    queryKey: queryKeys.catalog.sourcesForTmdb(scope, tmdbId, "tv", i18n.language),
+    queryKey: queryKeys.catalog.sourcesForTmdb(scope, tmdbId, 'tv', i18n.language),
     queryFn: () =>
-      invoke<StreamSourceInfo[]>("get_sources_for_tmdb_id", {
+      invoke<StreamSourceInfo[]>('get_sources_for_tmdb_id', {
         profileId: scope!.profileId,
         tmdbId: Number(tmdbId),
-        mediaType: "tv",
+        mediaType: 'tv',
         language: i18n.language,
       }),
     enabled: scope != null && isValidTmdbId(tmdbId),
@@ -111,7 +111,7 @@ export function useSeriesProgress(seriesId: number) {
   return useQuery({
     queryKey: queryKeys.watch.seriesProgress(scope, seriesId),
     queryFn: () =>
-      invoke<SeriesProgress | null>("get_series_progress", {
+      invoke<SeriesProgress | null>('get_series_progress', {
         profileId: scope!.profileId,
         seriesId,
       }),

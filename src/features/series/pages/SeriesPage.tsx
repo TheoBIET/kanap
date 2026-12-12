@@ -1,23 +1,25 @@
-import { useCallback } from "react";
-import { useTranslation } from "react-i18next";
-import { Clapperboard } from "lucide-react";
-import { VirtualGrid } from "@/shared/components/VirtualGrid";
-import { CatalogScreen } from "@/shared/components/CatalogScreen";
-import { CategoryTabs } from "@/shared/components/CategoryTabs";
-import { MediaTile } from "@/shared/components/MediaTile";
-import { resolveCatalogView } from "@/shared/components/catalogView";
-import { useCatalogScope } from "@/shared/hooks/useCatalogScope";
-import { useCatalogSearch, useCategorySelection } from "@/shared/hooks/useCatalogSearch";
-import { usePrimaryFocus } from "@/shared/hooks/useScreenFocus";
-import { useSeriesCategories, useSeriesList, useSearchSeries } from "../hooks/useSeries";
-import type { Series } from "@/shared/types/xtream";
+import { Clapperboard } from 'lucide-react';
+import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { CatalogScreen } from '@/shared/components/CatalogScreen';
+import { resolveCatalogView } from '@/shared/components/catalogView';
+import { CategoryTabs } from '@/shared/components/CategoryTabs';
+import { MediaTile } from '@/shared/components/MediaTile';
+import { VirtualGrid } from '@/shared/components/VirtualGrid';
+import { useCatalogScope } from '@/shared/hooks/useCatalogScope';
+import { useCatalogSearch, useCategorySelection } from '@/shared/hooks/useCatalogSearch';
+import { usePrimaryFocus } from '@/shared/hooks/useScreenFocus';
+import type { Series } from '@/shared/types/xtream';
+
+import { useSeriesCategories, useSeriesList, useSearchSeries } from '../hooks/useSeries';
 
 export function SeriesPage() {
   const { t } = useTranslation();
   const scope = useCatalogScope();
   const categories = useSeriesCategories();
   const [categoryId, setCategoryId] = useCategorySelection(categories.data);
-  const search = useCatalogSearch(t("series.search"));
+  const search = useCatalogSearch(t('series.search'));
 
   const categoryQuery = useSeriesList(categoryId);
   const searchQuery = useSearchSeries(search.query);
@@ -33,15 +35,15 @@ export function SeriesPage() {
     itemCount: items.length,
     isSearching: search.isSearching,
   });
-  usePrimaryFocus(view !== "loading");
+  usePrimaryFocus(view !== 'loading');
 
   const loadMore = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const retry = () => {
-    if (view === "scope-error") scope.retry();
-    else if (view === "categories-error") void categories.refetch();
+    if (view === 'scope-error') scope.retry();
+    else if (view === 'categories-error') void categories.refetch();
     else void list.refetch();
   };
 
@@ -61,13 +63,13 @@ export function SeriesPage() {
 
   return (
     <CatalogScreen
-      title={t("series.title")}
-      countLabel={t("series.count", { count: total })}
+      title={t('series.title')}
+      countLabel={t('series.count', { count: total })}
       view={view}
       aspect="poster"
       emptyIcon={Clapperboard}
-      emptyTitle={t("series.no_series")}
-      emptyDescription={t("catalog.empty_hint")}
+      emptyTitle={t('series.no_series')}
+      emptyDescription={t('catalog.empty_hint')}
       searchQuery={search.query}
       error={scope.error ?? categories.error ?? list.error}
       onRetry={retry}

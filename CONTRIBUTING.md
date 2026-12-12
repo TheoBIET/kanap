@@ -17,7 +17,8 @@ the code, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before touching the b
 
 ## Code style
 
-- TypeScript and React: Prettier (`pnpm format`) and ESLint (`pnpm lint`). Features never import each other.
+- TypeScript and React: oxfmt (`pnpm format`) and oxlint (`pnpm lint`, with the React Compiler rules). Features
+  never import each other.
 - Rust: `cargo fmt` and `cargo clippy --all-targets -- -D warnings`.
 - Every screen works with the keyboard and a TV remote, and every string goes through i18n (French and English).
 - Code, comments, docs and commit messages are in English.

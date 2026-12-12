@@ -1,29 +1,31 @@
-import { useRef, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
-import { Link } from "@tanstack/react-router";
-import { Tv, Film, Clapperboard, ChevronLeft, ChevronRight, Settings } from "lucide-react";
-import { useProfileStore } from "@/shared/stores/profileStore";
-import { ContentCard } from "@/shared/components/ContentCard";
-import { MediaTile } from "@/shared/components/MediaTile";
-import { NoSourceState, QueryErrorState } from "@/shared/components/CatalogStates";
-import { buttonClasses } from "@/shared/components/buttonStyles";
-import { useCatalogScope } from "@/shared/hooks/useCatalogScope";
-import { useFavorites } from "@/shared/hooks/useFavorites";
-import { usePrimaryFocus } from "@/shared/hooks/useScreenFocus";
-import { cn } from "@/shared/utils/cn";
-import { useHomeData, useHasTmdbKey, useContinueWatching, useWatchAgain } from "../hooks/useHome";
-import { HeroCarousel } from "../components/HeroCarousel";
-import { ContinueWatchingCard } from "../components/ContinueWatchingCard";
-import type { FavoriteItem } from "@/shared/types/tmdb";
+import { Link } from '@tanstack/react-router';
+import { Tv, Film, Clapperboard, ChevronLeft, ChevronRight, Settings } from 'lucide-react';
+import { useRef, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { buttonClasses } from '@/shared/components/buttonStyles';
+import { NoSourceState, QueryErrorState } from '@/shared/components/CatalogStates';
+import { ContentCard } from '@/shared/components/ContentCard';
+import { MediaTile } from '@/shared/components/MediaTile';
+import { useCatalogScope } from '@/shared/hooks/useCatalogScope';
+import { useFavorites } from '@/shared/hooks/useFavorites';
+import { usePrimaryFocus } from '@/shared/hooks/useScreenFocus';
+import { useProfileStore } from '@/shared/stores/profileStore';
+import type { FavoriteItem } from '@/shared/types/tmdb';
+import { cn } from '@/shared/utils/cn';
+
+import { ContinueWatchingCard } from '../components/ContinueWatchingCard';
+import { HeroCarousel } from '../components/HeroCarousel';
+import { useHomeData, useHasTmdbKey, useContinueWatching, useWatchAgain } from '../hooks/useHome';
 
 const CATEGORY_LINKS = [
-  { to: "/live", labelKey: "nav.live", icon: Tv, gradient: "from-indigo-600 to-purple-600" },
-  { to: "/movies", labelKey: "nav.movies", icon: Film, gradient: "from-red-600 to-orange-500" },
+  { to: '/live', labelKey: 'nav.live', icon: Tv, gradient: 'from-indigo-600 to-purple-600' },
+  { to: '/movies', labelKey: 'nav.movies', icon: Film, gradient: 'from-red-600 to-orange-500' },
   {
-    to: "/series",
-    labelKey: "nav.series",
+    to: '/series',
+    labelKey: 'nav.series',
     icon: Clapperboard,
-    gradient: "from-emerald-600 to-teal-500",
+    gradient: 'from-emerald-600 to-teal-500',
   },
 ] as const;
 
@@ -39,14 +41,14 @@ export function HomePage() {
 
   const homeData = homeQuery.data;
   const featured = homeData?.featured ?? [];
-  usePrimaryFocus(scope.status !== "loading" && !homeQuery.isPending);
+  usePrimaryFocus(scope.status !== 'loading' && !homeQuery.isPending);
 
   if (!activeProfile) return null;
 
-  if (scope.status === "no-source" || scope.status === "error") {
+  if (scope.status === 'no-source' || scope.status === 'error') {
     return (
       <div className="flex h-full items-center justify-center px-page pt-20" data-scroll-container>
-        {scope.status === "no-source" ? (
+        {scope.status === 'no-source' ? (
           <NoSourceState />
         ) : (
           <QueryErrorState error={scope.error} onRetry={scope.retry} />
@@ -65,10 +67,10 @@ export function HomePage() {
           <div className="absolute inset-0 bg-gradient-to-t from-bg-primary via-[#0D0D0DCC] via-70% to-transparent" />
           <div className="relative max-w-[40rem] px-page pb-10">
             <h1 className="mb-3 text-[clamp(2rem,3.2vw,3.5rem)] font-bold text-text-primary">
-              {t("home.welcome", { name: activeProfile.name })}
+              {t('home.welcome', { name: activeProfile.name })}
             </h1>
             {homeQuery.isPending ? (
-              <div className="h-4 w-64 rounded bg-white/10 skeleton-shimmer" />
+              <div className="skeleton-shimmer h-4 w-64 rounded bg-white/10" />
             ) : (
               <div className="flex flex-wrap gap-3 pt-2">
                 {CATEGORY_LINKS.map((link, index) => (
@@ -76,7 +78,7 @@ export function HomePage() {
                     key={link.to}
                     to={link.to}
                     data-autofocus={index === 0 ? true : undefined}
-                    className={buttonClasses({ variant: "glass", size: "lg" })}
+                    className={buttonClasses({ variant: 'glass', size: 'lg' })}
                   >
                     <link.icon size={18} />
                     {t(link.labelKey)}
@@ -88,27 +90,25 @@ export function HomePage() {
         </section>
       )}
 
-      <div className="mx-auto max-w-[160rem] space-y-12 px-page pb-16 pt-8">
+      <div className="mx-auto max-w-[160rem] space-y-12 px-page pt-8 pb-16">
         {hasTmdbKey === false && activeProfile.is_admin && (
           <div className="flex items-center justify-between gap-6 rounded-xl border border-border bg-bg-secondary p-5">
             <div>
-              <p className="text-sm font-medium text-text-primary">
-                {t("home.tmdb_not_configured")}
-              </p>
-              <p className="mt-0.5 text-xs text-text-muted">{t("home.tmdb_configure_hint")}</p>
+              <p className="text-sm font-medium text-text-primary">{t('home.tmdb_not_configured')}</p>
+              <p className="mt-0.5 text-xs text-text-muted">{t('home.tmdb_configure_hint')}</p>
             </div>
             <Link
               to="/admin/settings"
-              className={buttonClasses({ variant: "primary", size: "md", className: "shrink-0" })}
+              className={buttonClasses({ variant: 'primary', size: 'md', className: 'shrink-0' })}
             >
               <Settings size={16} />
-              {t("home.configure_tmdb")}
+              {t('home.configure_tmdb')}
             </Link>
           </div>
         )}
 
         {continueWatching && continueWatching.length > 0 && (
-          <ScrollableRow title={t("home.continue_watching")}>
+          <ScrollableRow title={t('home.continue_watching')}>
             {continueWatching.map((item) => (
               <ContinueWatchingCard key={`${item.stream_type}-${item.stream_id}`} item={item} />
             ))}
@@ -116,7 +116,7 @@ export function HomePage() {
         )}
 
         {favorites && favorites.length > 0 && (
-          <ScrollableRow title={t("home.my_list")}>
+          <ScrollableRow title={t('home.my_list')}>
             {favorites.map((item) => (
               <PosterLink key={`${item.stream_type}-${item.stream_id}`} item={item} />
             ))}
@@ -125,14 +125,14 @@ export function HomePage() {
 
         {homeQuery.isPending && (
           <>
-            <ContentRowSkeleton title={t("home.trending_movies")} />
-            <ContentRowSkeleton title={t("home.trending_series")} />
+            <ContentRowSkeleton title={t('home.trending_movies')} />
+            <ContentRowSkeleton title={t('home.trending_series')} />
           </>
         )}
 
         {homeQuery.isError && (
           <QueryErrorState
-            title={t("home.rows_error")}
+            title={t('home.rows_error')}
             error={homeQuery.error}
             onRetry={() => void homeQuery.refetch()}
           />
@@ -147,7 +147,7 @@ export function HomePage() {
         ))}
 
         {watchAgain && watchAgain.length > 0 && (
-          <ScrollableRow title={t("home.watch_again")}>
+          <ScrollableRow title={t('home.watch_again')}>
             {watchAgain.map((item) => (
               <PosterLink key={`${item.stream_type}-${item.stream_id}`} item={item} />
             ))}
@@ -155,7 +155,7 @@ export function HomePage() {
         )}
 
         <section>
-          <h2 className="mb-4 text-lg font-semibold text-text-primary">{t("home.categories")}</h2>
+          <h2 className="mb-4 text-lg font-semibold text-text-primary">{t('home.categories')}</h2>
           <div className="grid grid-cols-3 gap-6">
             {CATEGORY_LINKS.map((link) => (
               <Link
@@ -165,7 +165,7 @@ export function HomePage() {
               >
                 <div
                   className={cn(
-                    "absolute inset-0 bg-gradient-to-r transition-transform duration-300 group-hover:scale-105",
+                    'absolute inset-0 bg-gradient-to-r transition-transform duration-300 group-hover:scale-105',
                     link.gradient,
                   )}
                 />
@@ -187,11 +187,11 @@ function PosterLink({ item }: { item: FavoriteItem }) {
   return (
     <div className="w-[11.25rem] shrink-0">
       <MediaTile
-        to={item.stream_type === "vod" ? `/movies/${item.stream_id}` : `/series/${item.stream_id}`}
+        to={item.stream_type === 'vod' ? `/movies/${item.stream_id}` : `/series/${item.stream_id}`}
         title={item.name}
         image={item.poster_path}
         aspect="poster"
-        fallbackIcon={item.stream_type === "vod" ? Film : Clapperboard}
+        fallbackIcon={item.stream_type === 'vod' ? Film : Clapperboard}
       />
     </div>
   );
@@ -204,12 +204,12 @@ function ScrollableRow({ title, children }: { title: string; children: ReactNode
   const scroll = (direction: -1 | 1) => {
     const scroller = scrollRef.current;
     if (!scroller) return;
-    scroller.scrollBy({ left: direction * scroller.clientWidth * 0.75, behavior: "smooth" });
+    scroller.scrollBy({ left: direction * scroller.clientWidth * 0.75, behavior: 'smooth' });
   };
 
   // Mouse affordances; keyboard and remote focus scroll the row by themselves.
   const arrowClass =
-    "absolute top-0 bottom-8 z-[35] flex w-12 items-center justify-center opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100 cursor-pointer";
+    'absolute top-0 bottom-8 z-[35] flex w-12 items-center justify-center opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100 cursor-pointer';
 
   return (
     <section className="group/row">
@@ -219,22 +219,22 @@ function ScrollableRow({ title, children }: { title: string; children: ReactNode
           type="button"
           tabIndex={-1}
           data-nav-ignore
-          aria-label={t("common.scroll_left")}
+          aria-label={t('common.scroll_left')}
           onClick={() => scroll(-1)}
-          className={cn(arrowClass, "-left-4 bg-gradient-to-r from-bg-primary to-transparent")}
+          className={cn(arrowClass, '-left-4 bg-gradient-to-r from-bg-primary to-transparent')}
         >
           <ChevronLeft size={26} className="text-white" />
         </button>
-        <div ref={scrollRef} className="scroll-row flex gap-4 overflow-x-auto scrollbar-hide">
+        <div ref={scrollRef} className="scrollbar-hide scroll-row flex gap-4 overflow-x-auto">
           {children}
         </div>
         <button
           type="button"
           tabIndex={-1}
           data-nav-ignore
-          aria-label={t("common.scroll_right")}
+          aria-label={t('common.scroll_right')}
           onClick={() => scroll(1)}
-          className={cn(arrowClass, "-right-4 bg-gradient-to-l from-bg-primary to-transparent")}
+          className={cn(arrowClass, '-right-4 bg-gradient-to-l from-bg-primary to-transparent')}
         >
           <ChevronRight size={26} className="text-white" />
         </button>
@@ -250,9 +250,9 @@ function ContentRowSkeleton({ title }: { title: string }) {
       <div className="flex gap-4 overflow-hidden">
         {Array.from({ length: 10 }).map((_, i) => (
           <div key={i} className="w-[11.25rem] shrink-0">
-            <div className="aspect-[2/3] rounded-xl bg-bg-secondary skeleton-shimmer" />
-            <div className="mt-2 h-3 w-3/4 rounded bg-bg-secondary skeleton-shimmer" />
-            <div className="mt-1 h-2.5 w-1/2 rounded bg-bg-secondary skeleton-shimmer" />
+            <div className="skeleton-shimmer aspect-[2/3] rounded-xl bg-bg-secondary" />
+            <div className="skeleton-shimmer mt-2 h-3 w-3/4 rounded bg-bg-secondary" />
+            <div className="skeleton-shimmer mt-1 h-2.5 w-1/2 rounded bg-bg-secondary" />
           </div>
         ))}
       </div>

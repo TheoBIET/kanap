@@ -8,7 +8,7 @@
  * - `data-nav-ignore`: the element and its subtree are skipped.
  */
 
-export type Direction = "up" | "down" | "left" | "right";
+export type Direction = 'up' | 'down' | 'left' | 'right';
 
 export interface Rect {
   left: number;
@@ -23,13 +23,13 @@ export interface Candidate<T> {
 }
 
 const FOCUSABLE_SELECTOR = [
-  "a[href]",
-  "button:not([disabled])",
+  'a[href]',
+  'button:not([disabled])',
   "input:not([disabled]):not([type='hidden'])",
-  "select:not([disabled])",
-  "textarea:not([disabled])",
+  'select:not([disabled])',
+  'textarea:not([disabled])',
   "[tabindex]:not([tabindex='-1'])",
-].join(",");
+].join(',');
 
 /** Weight given to the misalignment on the cross axis. */
 const CROSS_AXIS_WEIGHT = 2;
@@ -58,25 +58,25 @@ export function scoreCandidate(from: Rect, to: Rect, direction: Direction): numb
   let crossOverlap: number;
 
   switch (direction) {
-    case "right":
+    case 'right':
       if (b.x <= a.x + EPS || to.right <= from.right - EPS) return null;
       mainDistance = Math.max(0, to.left - from.right);
       crossDistance = Math.abs(a.y - b.y);
       crossOverlap = overlap(from.top, from.bottom, to.top, to.bottom);
       break;
-    case "left":
+    case 'left':
       if (b.x >= a.x - EPS || to.left >= from.left + EPS) return null;
       mainDistance = Math.max(0, from.left - to.right);
       crossDistance = Math.abs(a.y - b.y);
       crossOverlap = overlap(from.top, from.bottom, to.top, to.bottom);
       break;
-    case "down":
+    case 'down':
       if (b.y <= a.y + EPS || to.bottom <= from.bottom - EPS) return null;
       mainDistance = Math.max(0, to.top - from.bottom);
       crossDistance = Math.abs(a.x - b.x);
       crossOverlap = overlap(from.left, from.right, to.left, to.right);
       break;
-    case "up":
+    case 'up':
       if (b.y >= a.y - EPS || to.top >= from.top + EPS) return null;
       mainDistance = Math.max(0, from.top - to.bottom);
       crossDistance = Math.abs(a.x - b.x);
@@ -89,11 +89,7 @@ export function scoreCandidate(from: Rect, to: Rect, direction: Direction): numb
 }
 
 /** Picks the best candidate in `direction`, or null when there is none. */
-export function findBestCandidate<T>(
-  from: Rect,
-  candidates: Candidate<T>[],
-  direction: Direction,
-): T | null {
+export function findBestCandidate<T>(from: Rect, candidates: Candidate<T>[], direction: Direction): T | null {
   let best: T | null = null;
   let bestScore = Number.POSITIVE_INFINITY;
   for (const candidate of candidates) {
@@ -111,14 +107,14 @@ export function isVisible(element: HTMLElement): boolean {
   const rect = element.getBoundingClientRect();
   if (rect.width === 0 && rect.height === 0) return false;
   const style = getComputedStyle(element);
-  return style.visibility !== "hidden" && style.display !== "none";
+  return style.visibility !== 'hidden' && style.display !== 'none';
 }
 
 /** The element focus must stay within: the innermost open scope, if any. */
 export function activeScope(focused: Element | null): ParentNode {
-  const scopes = Array.from(document.querySelectorAll<HTMLElement>("[data-nav-scope]"));
+  const scopes = Array.from(document.querySelectorAll<HTMLElement>('[data-nav-scope]'));
   if (scopes.length === 0) return document;
-  const containing = focused?.closest<HTMLElement>("[data-nav-scope]");
+  const containing = focused?.closest<HTMLElement>('[data-nav-scope]');
   if (containing) return containing;
   // Focus is outside every scope (e.g. a modal just opened): use the last one.
   return scopes[scopes.length - 1];
@@ -145,28 +141,26 @@ export function findNextElement(origin: HTMLElement, direction: Direction): HTML
 /** Focuses an element and brings it into view without a jarring jump. */
 export function focusElement(element: HTMLElement) {
   element.focus({ preventScroll: true });
-  element.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
 }
 
 /** Nearest ancestor that can scroll along the axis of `direction`. */
 export function scrollableAncestor(element: Element, direction: Direction): HTMLElement | null {
-  const vertical = direction === "up" || direction === "down";
+  const vertical = direction === 'up' || direction === 'down';
   let node = element.parentElement;
   while (node) {
     const style = getComputedStyle(node);
     const overflow = vertical ? style.overflowY : style.overflowX;
-    const canScroll = vertical
-      ? node.scrollHeight > node.clientHeight
-      : node.scrollWidth > node.clientWidth;
-    if (canScroll && (overflow === "auto" || overflow === "scroll")) return node;
+    const canScroll = vertical ? node.scrollHeight > node.clientHeight : node.scrollWidth > node.clientWidth;
+    if (canScroll && (overflow === 'auto' || overflow === 'scroll')) return node;
     node = node.parentElement;
   }
   return null;
 }
 
 export const KEY_DIRECTIONS: Record<string, Direction> = {
-  ArrowUp: "up",
-  ArrowDown: "down",
-  ArrowLeft: "left",
-  ArrowRight: "right",
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
 };

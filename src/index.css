@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
   /* Background layers (deepest → elevated) */
@@ -33,7 +33,7 @@
   --color-error: #dc2626;
 
   /* Typography (Inter is self-hosted via @fontsource-variable/inter) */
-  --font-sans: "Inter Variable", "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', 'Helvetica Neue', Arial, sans-serif;
 }
 
 :root {
@@ -52,7 +52,7 @@ html {
 }
 
 body {
-  @apply bg-bg-primary text-text-primary font-sans antialiased m-0;
+  @apply m-0 bg-bg-primary font-sans text-text-primary antialiased;
   overflow: hidden;
 }
 
@@ -146,13 +146,13 @@ body {
   :where(
     a[href],
     button,
-    [role="button"],
-    [role="tab"],
-    [role="checkbox"],
-    [role="switch"],
+    [role='button'],
+    [role='tab'],
+    [role='checkbox'],
+    [role='switch'],
     summary,
     select,
-    [tabindex]:not([tabindex="-1"])
+    [tabindex]:not([tabindex='-1'])
   ) {
     transition-property: scale, box-shadow, background-color, border-color, color, opacity;
     transition-duration: 160ms;
@@ -162,13 +162,13 @@ body {
   :where(
     a[href],
     button,
-    [role="button"],
-    [role="tab"],
-    [role="checkbox"],
-    [role="switch"],
+    [role='button'],
+    [role='tab'],
+    [role='checkbox'],
+    [role='switch'],
     summary,
     select,
-    [tabindex]:not([tabindex="-1"])
+    [tabindex]:not([tabindex='-1'])
   ):focus-visible {
     outline: none;
     box-shadow: var(--focus-ring);

@@ -1,7 +1,7 @@
-import { create } from "zustand";
-import type { Update } from "@tauri-apps/plugin-updater";
+import type { Update } from '@tauri-apps/plugin-updater';
+import { create } from 'zustand';
 
-type UpdateStatus = "idle" | "checking" | "available" | "downloading" | "ready" | "error";
+type UpdateStatus = 'idle' | 'checking' | 'available' | 'downloading' | 'ready' | 'error';
 
 interface UpdateStore {
   status: UpdateStatus;
@@ -18,7 +18,7 @@ interface UpdateStore {
 }
 
 export const useUpdateStore = create<UpdateStore>()((set) => ({
-  status: "idle",
+  status: 'idle',
   version: null,
   releaseNotes: null,
   progress: 0,
@@ -27,16 +27,16 @@ export const useUpdateStore = create<UpdateStore>()((set) => ({
   setStatus: (status) => set({ status }),
   setAvailable: (update) =>
     set({
-      status: "available",
+      status: 'available',
       version: update.version,
       releaseNotes: update.body ?? null,
       update,
     }),
   setProgress: (progress) => set({ progress }),
-  setError: (error) => set({ status: "error", error }),
+  setError: (error) => set({ status: 'error', error }),
   reset: () =>
     set({
-      status: "idle",
+      status: 'idle',
       version: null,
       releaseNotes: null,
       progress: 0,

@@ -1,17 +1,18 @@
-import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
-import { invoke } from "@tauri-apps/api/core";
-import { queryKeys } from "@/shared/api/queryKeys";
-import { CATALOG_PAGE_SIZE, flattenPages, nextPageParam } from "@/shared/api/pagination";
-import { useCatalogScope } from "@/shared/hooks/useCatalogScope";
-import type { XtreamCategory, LiveStream } from "@/shared/types/xtream";
-import type { PaginatedResponse } from "@/shared/types/pagination";
+import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
+import { invoke } from '@tauri-apps/api/core';
+
+import { CATALOG_PAGE_SIZE, flattenPages, nextPageParam } from '@/shared/api/pagination';
+import { queryKeys } from '@/shared/api/queryKeys';
+import { useCatalogScope } from '@/shared/hooks/useCatalogScope';
+import type { PaginatedResponse } from '@/shared/types/pagination';
+import type { XtreamCategory, LiveStream } from '@/shared/types/xtream';
 
 export function useLiveCategories() {
   const { scope } = useCatalogScope();
 
   return useQuery({
     queryKey: queryKeys.catalog.liveCategories(scope),
-    queryFn: () => invoke<XtreamCategory[]>("get_live_categories", { profileId: scope!.profileId }),
+    queryFn: () => invoke<XtreamCategory[]>('get_live_categories', { profileId: scope!.profileId }),
     enabled: scope != null,
   });
 }
@@ -22,7 +23,7 @@ export function useLiveStreams(categoryId: string) {
   const query = useInfiniteQuery({
     queryKey: queryKeys.catalog.liveStreams(scope, categoryId),
     queryFn: ({ pageParam }) =>
-      invoke<PaginatedResponse<LiveStream>>("get_live_streams", {
+      invoke<PaginatedResponse<LiveStream>>('get_live_streams', {
         profileId: scope!.profileId,
         categoryId,
         page: pageParam,
@@ -42,7 +43,7 @@ export function useSearchLiveStreams(searchQuery: string) {
   const query = useInfiniteQuery({
     queryKey: queryKeys.catalog.liveSearch(scope, searchQuery),
     queryFn: ({ pageParam }) =>
-      invoke<PaginatedResponse<LiveStream>>("search_live_streams", {
+      invoke<PaginatedResponse<LiveStream>>('search_live_streams', {
         profileId: scope!.profileId,
         query: searchQuery,
         page: pageParam,

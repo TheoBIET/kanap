@@ -1,23 +1,24 @@
-import { Link } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
-import { Film, Play } from "lucide-react";
-import type { ContinueWatchingItem } from "@/shared/types/tmdb";
-import { resumePath } from "../utils/resumePath";
+import { Link } from '@tanstack/react-router';
+import { Film, Play } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+
+import type { ContinueWatchingItem } from '@/shared/types/tmdb';
+
+import { resumePath } from '../utils/resumePath';
 
 export function ContinueWatchingCard({ item }: { item: ContinueWatchingItem }) {
   const { t } = useTranslation();
-  const progressPercent =
-    item.duration > 0 ? Math.min(100, (item.progress / item.duration) * 100) : 0;
+  const progressPercent = item.duration > 0 ? Math.min(100, (item.progress / item.duration) * 100) : 0;
   const minutesLeft = Math.max(1, Math.round((item.duration - item.progress) / 60));
 
   return (
     <Link
       to={resumePath(item)}
-      aria-label={t("home.resume_title", { title: item.name })}
-      className="group block w-[20rem] shrink-0 rounded-xl focus-none"
+      aria-label={t('home.resume_title', { title: item.name })}
+      className="group block w-[20rem] shrink-0 focus-none rounded-xl"
     >
       {/* A 2:3 poster on a blurred copy of itself: nothing gets cropped. */}
-      <div className="focus-frame relative aspect-video overflow-hidden rounded-xl bg-bg-secondary">
+      <div className="relative aspect-video focus-frame overflow-hidden rounded-xl bg-bg-secondary">
         {item.poster_path ? (
           <>
             <img
@@ -53,9 +54,7 @@ export function ContinueWatchingCard({ item }: { item: ContinueWatchingItem }) {
 
       <div className="mt-2.5 flex items-baseline justify-between gap-3">
         <p className="truncate text-sm text-text-primary">{item.name}</p>
-        <span className="shrink-0 text-xs text-text-muted">
-          {t("home.minutes_left", { count: minutesLeft })}
-        </span>
+        <span className="shrink-0 text-xs text-text-muted">{t('home.minutes_left', { count: minutesLeft })}</span>
       </div>
     </Link>
   );

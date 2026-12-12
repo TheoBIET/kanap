@@ -1,18 +1,19 @@
-import { Link } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
-import { invoke } from "@tauri-apps/api/core";
-import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ChevronLeft, Wifi, Users, Settings } from "lucide-react";
-import { profilesQueryOptions } from "@/shared/api/profiles";
-import { usePrimaryFocus } from "@/shared/hooks/useScreenFocus";
-import type { Source } from "@/shared/types/profile";
+import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { invoke } from '@tauri-apps/api/core';
+import { AlertTriangle, ChevronLeft, Wifi, Users, Settings } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+
+import { profilesQueryOptions } from '@/shared/api/profiles';
+import { usePrimaryFocus } from '@/shared/hooks/useScreenFocus';
+import type { Source } from '@/shared/types/profile';
 
 export function AdminDashboard() {
   const { t, i18n } = useTranslation();
   // ["profile", …] is refreshed by invalidateSources after any source change.
   const sourcesQuery = useQuery({
-    queryKey: ["profile", "admin", "sources"],
-    queryFn: () => invoke<Source[]>("get_sources"),
+    queryKey: ['profile', 'admin', 'sources'],
+    queryFn: () => invoke<Source[]>('get_sources'),
     staleTime: 0,
   });
   const profilesQuery = useQuery({ ...profilesQueryOptions(), staleTime: 0 });
@@ -22,61 +23,58 @@ export function AdminDashboard() {
   const adminCount = profiles.filter((p) => p.is_admin).length;
   const failed = sourcesQuery.isError || profilesQuery.isError;
   const pending = (query: { isPending: boolean; isError: boolean }, text: string) =>
-    query.isPending ? "…" : query.isError ? "—" : text;
+    query.isPending ? '…' : query.isError ? '—' : text;
 
   const cards = [
     {
-      to: "/admin/sources",
+      to: '/admin/sources',
       icon: Wifi,
-      iconBg: "bg-accent/15",
-      iconColor: "text-accent",
-      title: t("admin.sources"),
-      description: t("admin.dashboard_sources_desc"),
-      stats: pending(
-        sourcesQuery,
-        t("admin.dashboard_sources_count", { count: sourcesQuery.data?.length ?? 0 }),
-      ),
+      iconBg: 'bg-accent/15',
+      iconColor: 'text-accent',
+      title: t('admin.sources'),
+      description: t('admin.dashboard_sources_desc'),
+      stats: pending(sourcesQuery, t('admin.dashboard_sources_count', { count: sourcesQuery.data?.length ?? 0 })),
     },
     {
-      to: "/admin/profiles",
+      to: '/admin/profiles',
       icon: Users,
-      iconBg: "bg-indigo-500/15",
-      iconColor: "text-indigo-400",
-      title: t("admin.profiles"),
-      description: t("admin.dashboard_profiles_desc"),
+      iconBg: 'bg-indigo-500/15',
+      iconColor: 'text-indigo-400',
+      title: t('admin.profiles'),
+      description: t('admin.dashboard_profiles_desc'),
       stats: pending(
         profilesQuery,
-        t("admin.dashboard_profiles_count", {
+        t('admin.dashboard_profiles_count', {
           admin: adminCount,
           members: profiles.length - adminCount,
         }),
       ),
     },
     {
-      to: "/admin/settings",
+      to: '/admin/settings',
       icon: Settings,
-      iconBg: "bg-amber-500/15",
-      iconColor: "text-amber-400",
-      title: t("nav.settings"),
-      description: t("admin.dashboard_settings_desc"),
+      iconBg: 'bg-amber-500/15',
+      iconColor: 'text-amber-400',
+      title: t('nav.settings'),
+      description: t('admin.dashboard_settings_desc'),
       stats: i18n.language.toUpperCase(),
     },
   ] as const;
 
   return (
-    <div className="mx-auto max-w-[72rem] px-6 pb-12 pt-4">
+    <div className="mx-auto max-w-[72rem] px-6 pt-4 pb-12">
       {/* Header */}
-      <div className="flex items-center gap-4 mb-8">
+      <div className="mb-8 flex items-center gap-4">
         <Link
           to="/home"
-          aria-label={t("admin.back_to_app")}
-          className="flex items-center justify-center w-9 h-9 rounded-lg border border-border text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors"
+          aria-label={t('admin.back_to_app')}
+          className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
         >
           <ChevronLeft size={18} />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-text-primary">{t("admin.title")}</h1>
-          <p className="text-sm text-text-muted">{t("admin.dashboard_subtitle")}</p>
+          <h1 className="text-2xl font-bold text-text-primary">{t('admin.title')}</h1>
+          <p className="text-sm text-text-muted">{t('admin.dashboard_subtitle')}</p>
         </div>
       </div>
 
@@ -86,16 +84,16 @@ export function AdminDashboard() {
           className="mb-6 flex items-center gap-3 rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
         >
           <AlertTriangle size={16} className="shrink-0" />
-          <span className="flex-1">{t("admin.dashboard_load_error")}</span>
+          <span className="flex-1">{t('admin.dashboard_load_error')}</span>
           <button
             type="button"
             onClick={() => {
               void sourcesQuery.refetch();
               void profilesQuery.refetch();
             }}
-            className="rounded-md px-2 py-1 font-medium underline-offset-2 hover:underline cursor-pointer"
+            className="cursor-pointer rounded-md px-2 py-1 font-medium underline-offset-2 hover:underline"
           >
-            {t("common.retry")}
+            {t('common.retry')}
           </button>
         </div>
       )}
@@ -107,15 +105,13 @@ export function AdminDashboard() {
             key={card.to}
             to={card.to}
             data-autofocus={index === 0 || undefined}
-            className="group bg-bg-secondary rounded-2xl p-6 border border-border hover:border-border-hover transition-all duration-200"
+            className="group hover:border-border-hover rounded-2xl border border-border bg-bg-secondary p-6 transition-all duration-200"
           >
-            <div
-              className={`w-12 h-12 rounded-xl ${card.iconBg} flex items-center justify-center mb-4`}
-            >
+            <div className={`h-12 w-12 rounded-xl ${card.iconBg} mb-4 flex items-center justify-center`}>
               <card.icon size={24} className={card.iconColor} />
             </div>
-            <h3 className="text-lg font-semibold text-text-primary mb-1">{card.title}</h3>
-            <p className="text-sm text-text-muted mb-4">{card.description}</p>
+            <h3 className="mb-1 text-lg font-semibold text-text-primary">{card.title}</h3>
+            <p className="mb-4 text-sm text-text-muted">{card.description}</p>
             <p className="text-xs text-text-muted">{card.stats}</p>
           </Link>
         ))}

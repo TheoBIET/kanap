@@ -43,11 +43,11 @@ previous catalogue intact. Two syncs of the same source never run at once.
 The UI calls `prepare_playback(profileId, kind, id, extension?, startSeconds?, audioStreamIndex?)` and gets a
 `PreparedStream` (URL, `hls` or `direct`, audio tracks, start offset). The provider URL never leaves Rust:
 
-| Case | What the backend returns |
-| --- | --- |
-| Live channel | The provider's HLS playlist through the local proxy, playlists rewritten so every segment also goes through it |
-| mp4, m4v, mov, webm (or no ffmpeg) | The file through the local proxy, Range requests forwarded |
-| mkv, avi, ts… with ffmpeg | ffmpeg remuxes to HLS in the cache folder, starting near the resume point; HEVC and other codecs are transcoded to H.264 |
+| Case                               | What the backend returns                                                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Live channel                       | The provider's HLS playlist through the local proxy, playlists rewritten so every segment also goes through it           |
+| mp4, m4v, mov, webm (or no ffmpeg) | The file through the local proxy, Range requests forwarded                                                               |
+| mkv, avi, ts… with ffmpeg          | ffmpeg remuxes to HLS in the cache folder, starting near the resume point; HEVC and other codecs are transcoded to H.264 |
 
 Proxy URLs are `/p/<token>`, the upstream URL sealed with a per-process AES key. One remux runs at a time;
 `stop_playback` (or leaving the player) kills it. A seek outside what the remux produced prepares the stream again

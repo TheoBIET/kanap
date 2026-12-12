@@ -1,8 +1,9 @@
-import { useRef } from "react";
-import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { cn } from "../utils/cn";
-import type { XtreamCategory } from "../types/xtream";
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { XtreamCategory } from '../types/xtream';
+import { cn } from '../utils/cn';
 
 interface CategoryTabsProps {
   categories: XtreamCategory[] | undefined;
@@ -19,17 +20,14 @@ export function CategoryTabs({ categories, activeId, onSelect, isLoading }: Cate
   const scrollBy = (direction: -1 | 1) => {
     const scroller = scrollRef.current;
     if (!scroller) return;
-    scroller.scrollBy({ left: direction * scroller.clientWidth * 0.6, behavior: "smooth" });
+    scroller.scrollBy({ left: direction * scroller.clientWidth * 0.6, behavior: 'smooth' });
   };
 
   if (isLoading) {
     return (
       <div className="mb-8 flex gap-3 overflow-hidden" aria-hidden="true">
         {Array.from({ length: 8 }).map((_, index) => (
-          <div
-            key={index}
-            className="h-10 w-32 shrink-0 rounded-full bg-bg-secondary skeleton-shimmer"
-          />
+          <div key={index} className="skeleton-shimmer h-10 w-32 shrink-0 rounded-full bg-bg-secondary" />
         ))}
       </div>
     );
@@ -39,7 +37,7 @@ export function CategoryTabs({ categories, activeId, onSelect, isLoading }: Cate
 
   // Mouse affordances: keyboard and remote focus scrolls the chips by itself.
   const arrowClass =
-    "absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/70 text-white backdrop-blur-sm opacity-0 transition-opacity group-hover/tabs:opacity-100 group-focus-within/tabs:opacity-100 focus-visible:opacity-100 cursor-pointer";
+    'absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/70 text-white backdrop-blur-sm opacity-0 transition-opacity group-hover/tabs:opacity-100 group-focus-within/tabs:opacity-100 focus-visible:opacity-100 cursor-pointer';
 
   return (
     <div className="group/tabs relative mb-8">
@@ -47,17 +45,17 @@ export function CategoryTabs({ categories, activeId, onSelect, isLoading }: Cate
         type="button"
         tabIndex={-1}
         data-nav-ignore
-        aria-label={t("common.scroll_left")}
+        aria-label={t('common.scroll_left')}
         onClick={() => scrollBy(-1)}
-        className={cn(arrowClass, "-left-2")}
+        className={cn(arrowClass, '-left-2')}
       >
         <ChevronLeft size={18} />
       </button>
       <div
         ref={scrollRef}
         role="tablist"
-        aria-label={t("common.categories")}
-        className="scroll-row flex gap-2 overflow-x-auto scrollbar-hide"
+        aria-label={t('common.categories')}
+        className="scrollbar-hide scroll-row flex gap-2 overflow-x-auto"
       >
         {categories.map((category) => {
           const active = category.category_id === activeId;
@@ -70,10 +68,10 @@ export function CategoryTabs({ categories, activeId, onSelect, isLoading }: Cate
               data-autofocus={active ? true : undefined}
               onClick={() => onSelect(category.category_id)}
               className={cn(
-                "h-10 shrink-0 whitespace-nowrap rounded-full border px-5 text-sm font-medium transition-colors cursor-pointer",
+                'h-10 shrink-0 cursor-pointer rounded-full border px-5 text-sm font-medium whitespace-nowrap transition-colors',
                 active
-                  ? "border-white bg-white text-black"
-                  : "border-white/[0.08] bg-white/[0.04] text-text-secondary hover:border-white/20 hover:bg-white/[0.08] hover:text-text-primary",
+                  ? 'border-white bg-white text-black'
+                  : 'border-white/[0.08] bg-white/[0.04] text-text-secondary hover:border-white/20 hover:bg-white/[0.08] hover:text-text-primary',
               )}
             >
               {category.category_name}
@@ -85,9 +83,9 @@ export function CategoryTabs({ categories, activeId, onSelect, isLoading }: Cate
         type="button"
         tabIndex={-1}
         data-nav-ignore
-        aria-label={t("common.scroll_right")}
+        aria-label={t('common.scroll_right')}
         onClick={() => scrollBy(1)}
-        className={cn(arrowClass, "-right-2")}
+        className={cn(arrowClass, '-right-2')}
       >
         <ChevronRight size={18} />
       </button>

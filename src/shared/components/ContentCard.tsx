@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { invoke } from "@tauri-apps/api/core";
-import { useQuery } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
-import { Bookmark, Film, Star } from "lucide-react";
-import { tmdbPoster, tmdbBackdrop } from "../utils/tmdb";
-import { queryKeys } from "../api/queryKeys";
-import { useFavorites } from "../hooks/useFavorites";
-import { cn } from "../utils/cn";
-import type { HomeRowItem } from "../types/tmdb";
+import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { invoke } from '@tauri-apps/api/core';
+import { Bookmark, Film, Star } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { queryKeys } from '../api/queryKeys';
+import { useFavorites } from '../hooks/useFavorites';
+import type { HomeRowItem } from '../types/tmdb';
+import { cn } from '../utils/cn';
+import { tmdbPoster, tmdbBackdrop } from '../utils/tmdb';
 
 const PREVIEW_DELAY_MS = 800;
 // rem sizes: the card scales with the screen (see html font-size).
@@ -27,16 +28,15 @@ export function ContentCard({ item }: { item: HomeRowItem }) {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const poster = tmdbPoster(item.poster_path);
-  const backdrop = tmdbBackdrop(item.backdrop_path, "w780");
-  const path =
-    item.stream_type === "vod" ? `/movies/${item.stream_id}` : `/series/${item.stream_id}`;
+  const backdrop = tmdbBackdrop(item.backdrop_path, 'w780');
+  const path = item.stream_type === 'vod' ? `/movies/${item.stream_id}` : `/series/${item.stream_id}`;
   const favorite = isFavorite(item.stream_type, item.stream_id);
-  const year = item.release_date?.split("-")[0];
+  const year = item.release_date?.split('-')[0];
 
   const { data: trailerKey } = useQuery({
     queryKey: queryKeys.tmdb.trailer(item.tmdb_id, item.media_type, i18n.language),
     queryFn: () =>
-      invoke<string | null>("get_tmdb_trailer", {
+      invoke<string | null>('get_tmdb_trailer', {
         tmdbId: item.tmdb_id,
         mediaType: item.media_type,
         language: i18n.language,
@@ -81,10 +81,10 @@ export function ContentCard({ item }: { item: HomeRowItem }) {
       <Link
         to={path}
         aria-label={item.title}
-        className={cn("group block rounded-xl focus-none", expanded && "[--focus-scale:1]")}
+        className={cn('group block focus-none rounded-xl', expanded && '[--focus-scale:1]')}
       >
         <div
-          className="focus-frame relative overflow-hidden rounded-xl bg-bg-secondary"
+          className="relative focus-frame overflow-hidden rounded-xl bg-bg-secondary"
           style={{ height: `${CARD_HEIGHT_REM}rem` }}
         >
           {expanded ? (
@@ -102,7 +102,7 @@ export function ContentCard({ item }: { item: HomeRowItem }) {
                 <img
                   src={backdrop ?? poster}
                   alt=""
-                  className="absolute inset-0 h-full w-full object-cover animate-page-in"
+                  className="animate-page-in absolute inset-0 h-full w-full object-cover"
                 />
               ) : null}
               <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
@@ -137,7 +137,7 @@ export function ContentCard({ item }: { item: HomeRowItem }) {
           )}
 
           {!expanded && item.vote_average > 0 && (
-            <div className="absolute right-2 top-2 z-20 flex items-center gap-0.5 rounded bg-black/70 px-1.5 py-0.5 text-xs text-yellow-400 backdrop-blur-sm">
+            <div className="absolute top-2 right-2 z-20 flex items-center gap-0.5 rounded bg-black/70 px-1.5 py-0.5 text-xs text-yellow-400 backdrop-blur-sm">
               <Star size={10} className="fill-yellow-400" />
               {item.vote_average.toFixed(1)}
             </div>
@@ -157,19 +157,15 @@ export function ContentCard({ item }: { item: HomeRowItem }) {
         type="button"
         onClick={() => toggleFavorite(item.stream_type, item.stream_id)}
         aria-pressed={favorite}
-        aria-label={
-          favorite
-            ? t("favorites.remove", { title: item.title })
-            : t("favorites.add", { title: item.title })
-        }
+        aria-label={favorite ? t('favorites.remove', { title: item.title }) : t('favorites.add', { title: item.title })}
         className={cn(
-          "absolute left-2 top-2 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 backdrop-blur-sm transition-opacity hover:bg-black/75 cursor-pointer",
+          'absolute top-2 left-2 z-30 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-black/55 backdrop-blur-sm transition-opacity hover:bg-black/75',
           favorite
-            ? "opacity-100"
-            : "opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100 focus-visible:opacity-100",
+            ? 'opacity-100'
+            : 'opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100 focus-visible:opacity-100',
         )}
       >
-        <Bookmark size={14} className={favorite ? "fill-accent text-accent" : "text-white"} />
+        <Bookmark size={14} className={favorite ? 'fill-accent text-accent' : 'text-white'} />
       </button>
     </div>
   );

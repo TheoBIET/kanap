@@ -1,10 +1,10 @@
-import type { Episode } from "@/shared/types/xtream";
-import type { SeriesProgress } from "@/shared/types/tmdb";
+import type { SeriesProgress } from '@/shared/types/tmdb';
+import type { Episode } from '@/shared/types/xtream';
 
 /** Past this share of an episode, it counts as watched. */
 export const WATCHED_RATIO = 0.9;
 
-export type PlaybackKind = "start" | "resume" | "next";
+export type PlaybackKind = 'start' | 'resume' | 'next';
 
 export interface PlaybackPlan {
   episode: Episode;
@@ -32,19 +32,17 @@ export function planPlayback(
   const episodes = orderedEpisodes(episodesBySeason);
   if (episodes.length === 0) return null;
 
-  const index = progress
-    ? episodes.findIndex((episode) => Number(episode.id) === progress.episode_id)
-    : -1;
-  if (!progress || index < 0) return { episode: episodes[0], kind: "start" };
+  const index = progress ? episodes.findIndex((episode) => Number(episode.id) === progress.episode_id) : -1;
+  if (!progress || index < 0) return { episode: episodes[0], kind: 'start' };
 
   const finished = progress.duration > 0 && progress.progress / progress.duration >= WATCHED_RATIO;
-  if (!finished) return { episode: episodes[index], kind: "resume" };
+  if (!finished) return { episode: episodes[index], kind: 'resume' };
 
   const next = episodes[index + 1];
-  return next ? { episode: next, kind: "next" } : { episode: episodes[0], kind: "start" };
+  return next ? { episode: next, kind: 'next' } : { episode: episodes[0], kind: 'start' };
 }
 
 /** "S1:E3" */
-export function episodeCode(episode: Pick<Episode, "season" | "episode_num">): string {
+export function episodeCode(episode: Pick<Episode, 'season' | 'episode_num'>): string {
   return `S${episode.season}:E${episode.episode_num}`;
 }

@@ -1,4 +1,4 @@
-# LF everywhere, also in Windows checkouts: Prettier, rustfmt and the git hooks expect it.
+# LF everywhere, also in Windows checkouts: oxfmt, rustfmt and the git hooks expect it.
 * text=auto eol=lf
 
 *.png binary

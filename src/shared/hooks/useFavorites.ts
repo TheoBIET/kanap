@@ -1,12 +1,13 @@
-import { useCallback, useMemo } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { invoke } from "@tauri-apps/api/core";
-import { queryKeys } from "../api/queryKeys";
-import { invalidateWatch } from "../api/invalidate";
-import type { FavoriteItem } from "../types/tmdb";
-import { useCatalogScope } from "./useCatalogScope";
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { invoke } from '@tauri-apps/api/core';
+import { useCallback, useMemo } from 'react';
 
-export type FavoriteType = "vod" | "series";
+import { invalidateWatch } from '../api/invalidate';
+import { queryKeys } from '../api/queryKeys';
+import type { FavoriteItem } from '../types/tmdb';
+import { useCatalogScope } from './useCatalogScope';
+
+export type FavoriteType = 'vod' | 'series';
 
 export function favoriteId(streamType: FavoriteType, streamId: number) {
   return `${streamType}:${streamId}`;
@@ -28,7 +29,7 @@ export function useFavorites() {
 
   const query = useQuery({
     queryKey: key,
-    queryFn: () => invoke<FavoriteItem[]>("get_favorites", { profileId: scope!.profileId }),
+    queryFn: () => invoke<FavoriteItem[]>('get_favorites', { profileId: scope!.profileId }),
     enabled: scope != null,
     staleTime: 30 * 1000,
   });
@@ -37,7 +38,7 @@ export function useFavorites() {
 
   const mutation = useMutation({
     mutationFn: ({ streamType, streamId }: { streamType: FavoriteType; streamId: number }) =>
-      invoke<boolean>("toggle_favorite", { profileId: scope!.profileId, streamId, streamType }),
+      invoke<boolean>('toggle_favorite', { profileId: scope!.profileId, streamId, streamType }),
     // Awaited: the toggle stays "pending" (and optimistic) until the list is fresh.
     onSettled: () => invalidateWatch(queryClient, scope?.profileId),
   });

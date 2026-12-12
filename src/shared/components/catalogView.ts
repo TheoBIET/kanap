@@ -1,7 +1,13 @@
-import type { CatalogStatus } from "../hooks/useCatalogScope";
+import type { CatalogStatus } from '../hooks/useCatalogScope';
 
 export type CatalogView =
-  "loading" | "no-source" | "scope-error" | "categories-error" | "list-error" | "empty" | "ready";
+  | 'loading'
+  | 'no-source'
+  | 'scope-error'
+  | 'categories-error'
+  | 'list-error'
+  | 'empty'
+  | 'ready';
 
 interface QueryState {
   isPending: boolean;
@@ -27,16 +33,16 @@ export function resolveCatalogView({
   itemCount: number;
   isSearching: boolean;
 }): CatalogView {
-  if (scope === "error") return "scope-error";
-  if (scope === "no-source") return "no-source";
-  if (scope === "loading") return "loading";
+  if (scope === 'error') return 'scope-error';
+  if (scope === 'no-source') return 'no-source';
+  if (scope === 'loading') return 'loading';
   if (!isSearching) {
-    if (categories.isError) return "categories-error";
-    if (categories.isPending) return "loading";
-    if (categoryCount === 0) return "empty";
+    if (categories.isError) return 'categories-error';
+    if (categories.isPending) return 'loading';
+    if (categoryCount === 0) return 'empty';
   }
-  if (list.isError && itemCount === 0) return "list-error";
-  if (!listEnabled) return isSearching ? "empty" : "loading";
-  if (list.isPending) return "loading";
-  return itemCount === 0 ? "empty" : "ready";
+  if (list.isError && itemCount === 0) return 'list-error';
+  if (!listEnabled) return isSearching ? 'empty' : 'loading';
+  if (list.isPending) return 'loading';
+  return itemCount === 0 ? 'empty' : 'ready';
 }

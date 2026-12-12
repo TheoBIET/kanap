@@ -6,7 +6,7 @@ Windows, Linux and Android TV.
 ## Where things are
 
 - `src/`: the UI, a pure display layer that calls the backend through Tauri commands.
-  - `src/features/<feature>/`: `pages/`, `components/`, `hooks/`. A feature never imports another one (ESLint enforces
+  - `src/features/<feature>/`: `pages/`, `components/`, `hooks/`. A feature never imports another one (oxlint enforces
     it); shared code goes in `src/shared/`.
   - `src/shared/api/queryKeys.ts`: every TanStack Query key; `invalidate.ts`: what each mutation refreshes.
   - `src/shared/tv/`: spatial navigation for TV remotes (see "Remote navigation" below).

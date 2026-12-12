@@ -1,5 +1,6 @@
-import { type ButtonHTMLAttributes } from "react";
-import { buttonClasses, type ButtonSize, type ButtonVariant } from "./buttonStyles";
+import { type ButtonHTMLAttributes } from 'react';
+
+import { buttonClasses, type ButtonSize, type ButtonVariant } from './buttonStyles';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -8,13 +9,13 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export function Button({
-  variant = "primary",
-  size = "md",
+  variant = 'primary',
+  size = 'md',
   isLoading,
   className,
   disabled,
   children,
-  type = "button",
+  type = 'button',
   ...props
 }: ButtonProps) {
   return (
@@ -26,7 +27,7 @@ export function Button({
       {...props}
     >
       {isLoading ? (
-        <span className="inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+        <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
       ) : null}
       {children}
     </button>

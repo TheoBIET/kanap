@@ -6,7 +6,7 @@ updates:
       interval: weekly
     groups:
       frontend:
-        patterns: ["*"]
+        patterns: ['*']
         update-types: [minor, patch]
   - package-ecosystem: cargo
     directory: /src-tauri
@@ -14,7 +14,7 @@ updates:
       interval: weekly
     groups:
       backend:
-        patterns: ["*"]
+        patterns: ['*']
         update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /

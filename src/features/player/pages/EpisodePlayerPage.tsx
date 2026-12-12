@@ -1,5 +1,6 @@
-import { useParams } from "@tanstack/react-router";
-import { PlayerShell } from "../components/PlayerShell";
+import { useParams } from '@tanstack/react-router';
+
+import { PlayerShell } from '../components/PlayerShell';
 
 export function EpisodePlayerPage() {
   const { seriesId, episodeId } = useParams({ strict: false }) as {

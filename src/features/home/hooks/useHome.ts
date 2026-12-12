@@ -1,9 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
-import { invoke } from "@tauri-apps/api/core";
-import { useTranslation } from "react-i18next";
-import { queryKeys } from "@/shared/api/queryKeys";
-import { useCatalogScope } from "@/shared/hooks/useCatalogScope";
-import type { HomeData, ContinueWatchingItem, WatchAgainItem } from "@/shared/types/tmdb";
+import { useQuery } from '@tanstack/react-query';
+import { invoke } from '@tauri-apps/api/core';
+import { useTranslation } from 'react-i18next';
+
+import { queryKeys } from '@/shared/api/queryKeys';
+import { useCatalogScope } from '@/shared/hooks/useCatalogScope';
+import type { HomeData, ContinueWatchingItem, WatchAgainItem } from '@/shared/types/tmdb';
 
 export function useHomeData() {
   const { scope } = useCatalogScope();
@@ -12,7 +13,7 @@ export function useHomeData() {
   return useQuery({
     queryKey: queryKeys.catalog.home(scope, i18n.language),
     queryFn: () =>
-      invoke<HomeData>("get_home_rows", {
+      invoke<HomeData>('get_home_rows', {
         profileId: scope!.profileId,
         language: i18n.language,
       }),
@@ -27,8 +28,7 @@ export function useContinueWatching() {
 
   return useQuery({
     queryKey: queryKeys.watch.continueWatching(scope),
-    queryFn: () =>
-      invoke<ContinueWatchingItem[]>("get_continue_watching", { profileId: scope!.profileId }),
+    queryFn: () => invoke<ContinueWatchingItem[]>('get_continue_watching', { profileId: scope!.profileId }),
     enabled: scope != null,
     staleTime: 30 * 1000,
   });
@@ -39,7 +39,7 @@ export function useWatchAgain() {
 
   return useQuery({
     queryKey: queryKeys.watch.watchAgain(scope),
-    queryFn: () => invoke<WatchAgainItem[]>("get_watch_again", { profileId: scope!.profileId }),
+    queryFn: () => invoke<WatchAgainItem[]>('get_watch_again', { profileId: scope!.profileId }),
     enabled: scope != null,
     staleTime: 60 * 1000,
   });
@@ -48,7 +48,7 @@ export function useWatchAgain() {
 export function useHasTmdbKey() {
   return useQuery({
     queryKey: queryKeys.settings.hasTmdbKey(),
-    queryFn: () => invoke<boolean>("has_tmdb_api_key"),
+    queryFn: () => invoke<boolean>('has_tmdb_api_key'),
     staleTime: 60 * 1000,
   });
 }

@@ -1,9 +1,10 @@
-import type { ComponentType, ReactNode } from "react";
-import { useTranslation } from "react-i18next";
-import { SearchX } from "lucide-react";
-import type { CatalogView } from "./catalogView";
-import { EmptyState } from "./EmptyState";
-import { GridSkeleton, NoSourceState, QueryErrorState } from "./CatalogStates";
+import { SearchX } from 'lucide-react';
+import type { ComponentType, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { GridSkeleton, NoSourceState, QueryErrorState } from './CatalogStates';
+import type { CatalogView } from './catalogView';
+import { EmptyState } from './EmptyState';
 
 interface CatalogScreenProps {
   title: string;
@@ -12,7 +13,7 @@ interface CatalogScreenProps {
   view: CatalogView;
   /** Category chips (hidden while searching). */
   tabs?: ReactNode;
-  aspect: "poster" | "landscape";
+  aspect: 'poster' | 'landscape';
   emptyIcon: ComponentType<{ size?: number; className?: string; strokeWidth?: number }>;
   emptyTitle: string;
   emptyDescription?: string;
@@ -43,23 +44,23 @@ export function CatalogScreen({
 
   let body: ReactNode;
   switch (view) {
-    case "no-source":
+    case 'no-source':
       body = <NoSourceState />;
       break;
-    case "scope-error":
-    case "categories-error":
-    case "list-error":
+    case 'scope-error':
+    case 'categories-error':
+    case 'list-error':
       body = <QueryErrorState error={error} onRetry={() => onRetry?.()} />;
       break;
-    case "loading":
+    case 'loading':
       body = <GridSkeleton aspect={aspect} />;
       break;
-    case "empty":
+    case 'empty':
       body = searching ? (
         <EmptyState
           icon={SearchX}
-          title={t("catalog.no_results", { query: searchQuery })}
-          description={t("catalog.no_results_hint")}
+          title={t('catalog.no_results', { query: searchQuery })}
+          description={t('catalog.no_results_hint')}
         />
       ) : (
         <EmptyState icon={emptyIcon} title={emptyTitle} description={emptyDescription} />
@@ -69,19 +70,17 @@ export function CatalogScreen({
       body = children;
   }
 
-  const showTabs = !searching && view !== "no-source" && view !== "scope-error";
+  const showTabs = !searching && view !== 'no-source' && view !== 'scope-error';
 
   return (
     <div className="h-full overflow-y-auto" data-scroll-container>
-      <div className="mx-auto w-full max-w-[160rem] px-page pb-16 pt-24">
+      <div className="mx-auto w-full max-w-[160rem] px-page pt-24 pb-16">
         <header className="mb-6 flex items-baseline gap-3">
           <h1 className="text-[clamp(1.75rem,2.2vw,2.5rem)] font-bold tracking-tight text-text-primary">
-            {searching ? t("catalog.search_title", { query: searchQuery }) : title}
+            {searching ? t('catalog.search_title', { query: searchQuery }) : title}
           </h1>
-          {countLabel && view === "ready" && (
-            <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs text-text-muted">
-              {countLabel}
-            </span>
+          {countLabel && view === 'ready' && (
+            <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs text-text-muted">{countLabel}</span>
           )}
         </header>
         {showTabs && tabs}

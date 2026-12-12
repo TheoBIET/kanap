@@ -1,22 +1,24 @@
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
-import { invoke } from "@tauri-apps/api/core";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Plus, Pencil, Trash2, Shield, ChevronLeft, X } from "lucide-react";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { Button } from "@/shared/components/Button";
-import { QueryErrorState } from "@/shared/components/CatalogStates";
-import { invalidateProfiles, invalidateSources } from "@/shared/api/invalidate";
-import { syncActiveProfile } from "@/shared/api/profiles";
-import { toError } from "@/shared/api/guards";
-import { queryKeys } from "@/shared/api/queryKeys";
-import { Modal } from "@/shared/components/Modal";
-import { Spinner } from "@/shared/components/Spinner";
-import { DiceBearAvatar } from "@/shared/components/DiceBearAvatar";
-import { ProfileFormModal } from "../components/ProfileFormModal";
-import type { ProfileFormResult } from "../components/ProfileFormModal";
-import { cn } from "@/shared/utils/cn";
-import type { Profile, Source, ProfileSource } from "@/shared/types/profile";
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { invoke } from '@tauri-apps/api/core';
+import { AlertTriangle, Plus, Pencil, Trash2, Shield, ChevronLeft, X } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { toError } from '@/shared/api/guards';
+import { invalidateProfiles, invalidateSources } from '@/shared/api/invalidate';
+import { syncActiveProfile } from '@/shared/api/profiles';
+import { queryKeys } from '@/shared/api/queryKeys';
+import { Button } from '@/shared/components/Button';
+import { QueryErrorState } from '@/shared/components/CatalogStates';
+import { DiceBearAvatar } from '@/shared/components/DiceBearAvatar';
+import { Modal } from '@/shared/components/Modal';
+import { Spinner } from '@/shared/components/Spinner';
+import type { Profile, Source, ProfileSource } from '@/shared/types/profile';
+import { cn } from '@/shared/utils/cn';
+
+import { ProfileFormModal } from '../components/ProfileFormModal';
+import type { ProfileFormResult } from '../components/ProfileFormModal';
 
 interface ProfileWithSources {
   profile: Profile;
@@ -24,14 +26,11 @@ interface ProfileWithSources {
 }
 
 async function loadOverview(): Promise<{ profiles: ProfileWithSources[]; sources: Source[] }> {
-  const [profiles, sources] = await Promise.all([
-    invoke<Profile[]>("get_profiles"),
-    invoke<Source[]>("get_sources"),
-  ]);
+  const [profiles, sources] = await Promise.all([invoke<Profile[]>('get_profiles'), invoke<Source[]>('get_sources')]);
   const withSources = await Promise.all(
     profiles.map(async (profile) => ({
       profile,
-      sources: await invoke<ProfileSource[]>("get_profile_sources", { profileId: profile.id }),
+      sources: await invoke<ProfileSource[]>('get_profile_sources', { profileId: profile.id }),
     })),
   );
   return { profiles: withSources, sources };
@@ -53,7 +52,7 @@ export function ProfilesManagePage() {
 
   // Under the "profiles" key, so invalidateProfiles refreshes it too.
   const overview = useQuery({
-    queryKey: [...queryKeys.profiles(), "admin-overview"],
+    queryKey: [...queryKeys.profiles(), 'admin-overview'],
     queryFn: loadOverview,
     staleTime: 0,
   });
@@ -69,7 +68,7 @@ export function ProfilesManagePage() {
     const active = await syncActiveProfile(queryClient, { force: true }).catch(() => undefined);
     if (active === null) {
       // The active profile was deleted: pick a profile again.
-      void navigate({ to: "/profiles" });
+      void navigate({ to: '/profiles' });
       return;
     }
     await fetchData();
@@ -107,7 +106,7 @@ export function ProfilesManagePage() {
     setFormError(null);
     try {
       if (editingProfile) {
-        await invoke("update_profile", {
+        await invoke('update_profile', {
           id: editingProfile.id,
           name: data.name,
           ...(data.pin ? { pin: data.pin } : {}),
@@ -117,7 +116,7 @@ export function ProfilesManagePage() {
           accentColor: data.accent_color,
         });
       } else {
-        await invoke("create_profile", {
+        await invoke('create_profile', {
           name: data.name,
           ...(data.pin ? { pin: data.pin } : {}),
           isAdmin: data.is_admin,
@@ -140,9 +139,9 @@ export function ProfilesManagePage() {
     setTogglingSource(`${profileId}-${sourceId}`);
     await runAction(async () => {
       if (assigned) {
-        await invoke("unassign_source_from_profile", { sourceId, profileId });
+        await invoke('unassign_source_from_profile', { sourceId, profileId });
       } else {
-        await invoke("assign_source_to_profile", { sourceId, profileId });
+        await invoke('assign_source_to_profile', { sourceId, profileId });
       }
       await invalidateSources(queryClient);
       await fetchData();
@@ -153,7 +152,7 @@ export function ProfilesManagePage() {
   const handleSetActiveSource = async (profileId: number, sourceId: number) => {
     setTogglingSource(`active-${profileId}-${sourceId}`);
     await runAction(async () => {
-      await invoke("set_active_source", { profileId, sourceId });
+      await invoke('set_active_source', { profileId, sourceId });
       await invalidateSources(queryClient);
       await fetchData();
     });
@@ -165,7 +164,7 @@ export function ProfilesManagePage() {
     setDeleting(true);
     setDeleteError(null);
     try {
-      await invoke("delete_profile", { id: deleteTarget.id });
+      await invoke('delete_profile', { id: deleteTarget.id });
       setDeleteTarget(null);
       await afterProfileChange();
     } catch (error) {
@@ -192,7 +191,7 @@ export function ProfilesManagePage() {
 
   if (overview.isPending) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div className="flex h-64 items-center justify-center">
         <Spinner size="lg" />
       </div>
     );
@@ -203,22 +202,22 @@ export function ProfilesManagePage() {
   }
 
   return (
-    <div className="mx-auto max-w-[120rem] px-page pb-12 pt-4">
+    <div className="mx-auto max-w-[120rem] px-page pt-4 pb-12">
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="mb-8 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Link
             to="/admin"
-            aria-label={t("common.back")}
-            className="flex items-center justify-center w-9 h-9 rounded-lg border border-border text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors"
+            aria-label={t('common.back')}
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
           >
             <ChevronLeft size={18} />
           </Link>
-          <h2 className="text-2xl font-bold text-text-primary">{t("admin.profiles")}</h2>
+          <h2 className="text-2xl font-bold text-text-primary">{t('admin.profiles')}</h2>
         </div>
         <Button onClick={openAddModal} size="md">
           <Plus size={16} className="mr-1.5" />
-          {t("admin.add_profile")}
+          {t('admin.add_profile')}
         </Button>
       </div>
 
@@ -232,8 +231,8 @@ export function ProfilesManagePage() {
           <button
             type="button"
             onClick={() => setActionError(null)}
-            aria-label={t("common.close")}
-            className="rounded p-1 hover:bg-error/10 cursor-pointer"
+            aria-label={t('common.close')}
+            className="cursor-pointer rounded p-1 hover:bg-error/10"
           >
             <X size={14} />
           </button>
@@ -243,69 +242,67 @@ export function ProfilesManagePage() {
       {/* Profiles list */}
       {profilesWithSources.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-text-secondary">
-          <p className="text-lg mb-6">{t("admin.no_profiles")}</p>
+          <p className="mb-6 text-lg">{t('admin.no_profiles')}</p>
           <Button onClick={openAddModal}>
             <Plus size={16} className="mr-1.5" />
-            {t("admin.add_profile")}
+            {t('admin.add_profile')}
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {profilesWithSources.map(({ profile, sources: profileSources }) => (
             <div
               key={profile.id}
               className={cn(
-                "bg-bg-secondary rounded-xl p-6 flex flex-col",
-                profile.is_admin ? "border-2 border-accent" : "border border-border",
+                'flex flex-col rounded-xl bg-bg-secondary p-6',
+                profile.is_admin ? 'border-2 border-accent' : 'border border-border',
               )}
             >
               {/* Profile header — centered layout */}
-              <div className="flex flex-col items-center gap-4 mb-4">
+              <div className="mb-4 flex flex-col items-center gap-4">
                 <DiceBearAvatar style={profile.avatar_style} seed={profile.avatar_seed} size={80} />
                 <div className="text-center">
-                  <h3 className="font-semibold text-text-primary mb-1">{profile.name}</h3>
+                  <h3 className="mb-1 font-semibold text-text-primary">{profile.name}</h3>
                   <div className="flex items-center justify-center gap-2">
                     {profile.is_admin && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-accent/20 text-accent text-xs font-medium rounded">
+                      <span className="inline-flex items-center gap-1 rounded bg-accent/20 px-2 py-0.5 text-xs font-medium text-accent">
                         <Shield size={12} />
-                        {t("profiles.admin")}
+                        {t('profiles.admin')}
                       </span>
                     )}
                     {profile.has_pin && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-white/10 text-text-muted text-xs font-medium rounded">
-                        {t("admin.pin_badge")}
+                      <span className="inline-flex items-center gap-1 rounded bg-white/10 px-2 py-0.5 text-xs font-medium text-text-muted">
+                        {t('admin.pin_badge')}
                       </span>
                     )}
                     {profile.hide_adult && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-500/15 text-green-400 text-xs font-medium rounded">
-                        {t("admin.filtered")}
+                      <span className="inline-flex items-center gap-1 rounded bg-green-500/15 px-2 py-0.5 text-xs font-medium text-green-400">
+                        {t('admin.filtered')}
                       </span>
                     )}
                   </div>
                 </div>
               </div>
-              <div className="flex justify-center gap-1 mb-4">
+              <div className="mb-4 flex justify-center gap-1">
                 <div className="flex items-center gap-2">
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => openEditModal(profile)}
-                    aria-label={t("admin.edit_profile_named", { name: profile.name })}
+                    aria-label={t('admin.edit_profile_named', { name: profile.name })}
                   >
                     <Pencil size={14} />
                   </Button>
                   <Button
                     variant="ghost"
                     size="sm"
-                    aria-label={t("admin.delete_profile_named", { name: profile.name })}
+                    aria-label={t('admin.delete_profile_named', { name: profile.name })}
                     onClick={() => {
                       setDeleteError(null);
                       setDeleteTarget(profile);
                     }}
                     disabled={!canDeleteProfile(profile)}
-                    title={
-                      !canDeleteProfile(profile) ? t("admin.cannot_delete_last_admin") : undefined
-                    }
+                    title={!canDeleteProfile(profile) ? t('admin.cannot_delete_last_admin') : undefined}
                   >
                     <Trash2 size={14} className="text-red-400" />
                   </Button>
@@ -315,31 +312,28 @@ export function ProfilesManagePage() {
               {/* Source assignment */}
               {allSources.length > 0 && (
                 <div className="border-t border-border pt-4">
-                  <p className="text-sm font-medium text-text-secondary mb-3">
-                    {t("admin.assigned_sources")}
-                  </p>
+                  <p className="mb-3 text-sm font-medium text-text-secondary">{t('admin.assigned_sources')}</p>
                   <div className="space-y-2">
                     {allSources.map((source) => {
                       const assigned = isSourceAssigned(profileSources, source.id);
                       const activeSourceId = getActiveSourceId(profileSources);
                       const isToggling = togglingSource === `${profile.id}-${source.id}`;
-                      const isSettingActive =
-                        togglingSource === `active-${profile.id}-${source.id}`;
+                      const isSettingActive = togglingSource === `active-${profile.id}-${source.id}`;
 
                       return (
                         <div
                           key={source.id}
-                          className="flex items-center justify-between py-2 px-3 rounded bg-bg-tertiary/50"
+                          className="flex items-center justify-between rounded bg-bg-tertiary/50 px-3 py-2"
                         >
                           <span className="text-sm text-text-primary">{source.name}</span>
 
                           <div className="flex items-center gap-3">
                             {/* Active source radio */}
                             {assigned && (
-                              <label className="flex items-center gap-1.5 cursor-pointer">
+                              <label className="flex cursor-pointer items-center gap-1.5">
                                 <input
                                   type="radio"
-                                  aria-label={t("admin.active_source_for", {
+                                  aria-label={t('admin.active_source_for', {
                                     source: source.name,
                                     profile: profile.name,
                                   })}
@@ -349,9 +343,7 @@ export function ProfilesManagePage() {
                                   disabled={isSettingActive}
                                   className="accent-accent"
                                 />
-                                <span className="text-xs text-text-muted">
-                                  {t("admin.active_source")}
-                                </span>
+                                <span className="text-xs text-text-muted">{t('admin.active_source')}</span>
                               </label>
                             )}
 
@@ -360,22 +352,22 @@ export function ProfilesManagePage() {
                               type="button"
                               role="switch"
                               aria-checked={assigned}
-                              aria-label={t("admin.assign_source_to", {
+                              aria-label={t('admin.assign_source_to', {
                                 source: source.name,
                                 profile: profile.name,
                               })}
                               onClick={() => handleToggleSource(profile.id, source.id, assigned)}
                               disabled={isToggling}
                               className={cn(
-                                "relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer",
-                                assigned ? "bg-accent" : "bg-border",
-                                isToggling && "opacity-50",
+                                'relative inline-flex h-5 w-9 cursor-pointer items-center rounded-full transition-colors',
+                                assigned ? 'bg-accent' : 'bg-border',
+                                isToggling && 'opacity-50',
                               )}
                             >
                               <span
                                 className={cn(
-                                  "inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform",
-                                  assigned ? "translate-x-4.5" : "translate-x-0.5",
+                                  'inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform',
+                                  assigned ? 'translate-x-4.5' : 'translate-x-0.5',
                                 )}
                               />
                             </button>
@@ -394,7 +386,7 @@ export function ProfilesManagePage() {
       {/* Add/Edit Profile Modal — keyed so each opening starts from its profile */}
       {modalOpen && (
         <ProfileFormModal
-          key={editingProfile?.id ?? "new"}
+          key={editingProfile?.id ?? 'new'}
           onClose={closeModal}
           onSubmit={(data) => void handleProfileSubmit(data)}
           profile={editingProfile ?? undefined}
@@ -404,12 +396,8 @@ export function ProfilesManagePage() {
       )}
 
       {/* Delete confirmation modal */}
-      <Modal
-        open={deleteTarget !== null}
-        onClose={() => setDeleteTarget(null)}
-        title={t("common.confirm")}
-      >
-        <p className="text-text-secondary mb-6">{t("admin.delete_profile_confirm")}</p>
+      <Modal open={deleteTarget !== null} onClose={() => setDeleteTarget(null)} title={t('common.confirm')}>
+        <p className="mb-6 text-text-secondary">{t('admin.delete_profile_confirm')}</p>
         {deleteError && (
           <p role="alert" className="mb-6 rounded-lg bg-error/10 px-3 py-2.5 text-sm text-error">
             {deleteError}
@@ -417,10 +405,10 @@ export function ProfilesManagePage() {
         )}
         <div className="flex justify-end gap-3">
           <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
-            {t("common.cancel")}
+            {t('common.cancel')}
           </Button>
           <Button variant="danger" onClick={() => void handleDelete()} isLoading={deleting}>
-            {t("common.delete")}
+            {t('common.delete')}
           </Button>
         </div>
       </Modal>

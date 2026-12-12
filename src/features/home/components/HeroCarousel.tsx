@@ -1,18 +1,19 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
-import { Play, Info, Star, ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/shared/components/Button";
-import { tmdbBackdrop } from "@/shared/utils/tmdb";
-import { cn } from "@/shared/utils/cn";
-import type { HomeRowItem } from "@/shared/types/tmdb";
+import { useNavigate } from '@tanstack/react-router';
+import { Play, Info, Star, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { Button } from '@/shared/components/Button';
+import type { HomeRowItem } from '@/shared/types/tmdb';
+import { cn } from '@/shared/utils/cn';
+import { tmdbBackdrop } from '@/shared/utils/tmdb';
 
 const SLIDE_INTERVAL = 8000;
 const TRANSITION_DURATION = 700;
 
 function backdropSources(path: string | null) {
-  const small = tmdbBackdrop(path, "w780");
-  const large = tmdbBackdrop(path, "w1280");
+  const small = tmdbBackdrop(path, 'w780');
+  const large = tmdbBackdrop(path, 'w1280');
   if (!small || !large) return null;
   return { src: large, srcSet: `${small} 780w, ${large} 1280w` };
 }
@@ -38,17 +39,16 @@ export function HeroCarousel({ items }: { items: HomeRowItem[] }) {
   if (!item) return null;
 
   const goTo = (next: number) => setCurrent((next + count) % count);
-  const detailPath =
-    item.stream_type === "vod" ? `/movies/${item.stream_id}` : `/series/${item.stream_id}`;
-  const playPath = item.stream_type === "vod" ? `/movies/${item.stream_id}/play` : detailPath;
+  const detailPath = item.stream_type === 'vod' ? `/movies/${item.stream_id}` : `/series/${item.stream_id}`;
+  const playPath = item.stream_type === 'vod' ? `/movies/${item.stream_id}/play` : detailPath;
 
   const arrowClass =
-    "absolute top-1/2 z-[4] flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition-opacity hover:bg-white/20 cursor-pointer opacity-0 group-hover/carousel:opacity-100 group-focus-within/carousel:opacity-100 focus-visible:opacity-100";
+    'absolute top-1/2 z-[4] flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition-opacity hover:bg-white/20 cursor-pointer opacity-0 group-hover/carousel:opacity-100 group-focus-within/carousel:opacity-100 focus-visible:opacity-100';
 
   return (
     <section
       aria-roledescription="carousel"
-      aria-label={t("home.featured")}
+      aria-label={t('home.featured')}
       className="group/carousel relative flex h-[clamp(32rem,72vh,52rem)] items-end overflow-hidden"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -78,7 +78,7 @@ export function HeroCarousel({ items }: { items: HomeRowItem[] }) {
                 sizes="100vw"
                 alt=""
                 className="h-full w-full object-cover"
-                loading={slideIndex < 2 ? "eager" : "lazy"}
+                loading={slideIndex < 2 ? 'eager' : 'lazy'}
               />
             ) : (
               <div className="h-full w-full bg-gradient-to-br from-bg-tertiary via-bg-secondary to-bg-primary" />
@@ -91,11 +91,8 @@ export function HeroCarousel({ items }: { items: HomeRowItem[] }) {
       <div className="absolute inset-0 z-[2] bg-gradient-to-r from-[#0D0D0DB3] via-[#0D0D0D66] via-30% to-transparent" />
 
       {/* Content — re-animates on each slide */}
-      <div
-        key={index}
-        className="relative z-[3] w-full max-w-[min(40rem,55vw)] px-page pb-16 animate-page-in"
-      >
-        <h1 className="mb-3 text-[clamp(2rem,3.2vw,3.75rem)] font-bold leading-tight text-text-primary [text-shadow:0_2px_12px_rgba(0,0,0,0.5)]">
+      <div key={index} className="animate-page-in relative z-[3] w-full max-w-[min(40rem,55vw)] px-page pb-16">
+        <h1 className="mb-3 text-[clamp(2rem,3.2vw,3.75rem)] leading-tight font-bold text-text-primary [text-shadow:0_2px_12px_rgba(0,0,0,0.5)]">
           {item.title}
         </h1>
 
@@ -108,28 +105,26 @@ export function HeroCarousel({ items }: { items: HomeRowItem[] }) {
           )}
           {item.release_date && (
             <span className="rounded bg-white/10 px-2.5 py-1 text-xs text-text-muted">
-              {item.release_date.split("-")[0]}
+              {item.release_date.split('-')[0]}
             </span>
           )}
-          <span className="rounded bg-white/10 px-2.5 py-1 text-xs uppercase text-text-muted">
-            {item.media_type === "movie" ? t("nav.movies") : t("nav.series")}
+          <span className="rounded bg-white/10 px-2.5 py-1 text-xs text-text-muted uppercase">
+            {item.media_type === 'movie' ? t('nav.movies') : t('nav.series')}
           </span>
         </div>
 
         {item.overview && (
-          <p className="mb-6 line-clamp-3 text-sm leading-relaxed text-text-secondary">
-            {item.overview}
-          </p>
+          <p className="mb-6 line-clamp-3 text-sm leading-relaxed text-text-secondary">{item.overview}</p>
         )}
 
         <div className="flex items-center gap-4">
           <Button size="lg" onClick={() => navigate({ to: playPath })} data-autofocus>
             <Play size={18} className="fill-current" />
-            {t("movies.play")}
+            {t('movies.play')}
           </Button>
           <Button variant="glass" size="lg" onClick={() => navigate({ to: detailPath })}>
             <Info size={18} />
-            {t("home.more_info")}
+            {t('home.more_info')}
           </Button>
         </div>
       </div>
@@ -139,16 +134,16 @@ export function HeroCarousel({ items }: { items: HomeRowItem[] }) {
           <button
             type="button"
             onClick={() => goTo(index - 1)}
-            aria-label={t("home.previous_slide")}
-            className={cn(arrowClass, "left-4")}
+            aria-label={t('home.previous_slide')}
+            className={cn(arrowClass, 'left-4')}
           >
             <ChevronLeft size={22} />
           </button>
           <button
             type="button"
             onClick={() => goTo(index + 1)}
-            aria-label={t("home.next_slide")}
-            className={cn(arrowClass, "right-4")}
+            aria-label={t('home.next_slide')}
+            className={cn(arrowClass, 'right-4')}
           >
             <ChevronRight size={22} />
           </button>
@@ -161,25 +156,23 @@ export function HeroCarousel({ items }: { items: HomeRowItem[] }) {
                 tabIndex={-1}
                 data-nav-ignore
                 onClick={() => goTo(dotIndex)}
-                aria-label={t("home.go_to_slide", { index: dotIndex + 1, count })}
+                aria-label={t('home.go_to_slide', { index: dotIndex + 1, count })}
                 aria-current={dotIndex === index}
-                className="group/dot relative py-2 cursor-pointer"
+                className="group/dot relative cursor-pointer py-2"
               >
                 <span
                   className={cn(
-                    "block h-1.5 rounded-full transition-all duration-300",
-                    dotIndex === index
-                      ? "w-8 bg-white/30"
-                      : "w-1.5 bg-white/30 group-hover/dot:bg-white/60",
+                    'block h-1.5 rounded-full transition-all duration-300',
+                    dotIndex === index ? 'w-8 bg-white/30' : 'w-1.5 bg-white/30 group-hover/dot:bg-white/60',
                   )}
                 />
                 {dotIndex === index && (
                   <span
                     key={`${index}-${paused}`}
-                    className="absolute left-0 top-2 h-1.5 rounded-full bg-white"
+                    className="absolute top-2 left-0 h-1.5 rounded-full bg-white"
                     style={
                       paused
-                        ? { width: "100%" }
+                        ? { width: '100%' }
                         : { animation: `carousel-progress ${SLIDE_INTERVAL}ms linear forwards` }
                     }
                   />

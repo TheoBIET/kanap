@@ -1,6 +1,7 @@
-import { useEffect } from "react";
-import { useProfileStore } from "../stores/profileStore";
-import { DEFAULT_ACCENT } from "../constants/accentColors";
+import { useEffect } from 'react';
+
+import { DEFAULT_ACCENT } from '../constants/accentColors';
+import { useProfileStore } from '../stores/profileStore';
 
 function hexToHsl(hex: string): [number, number, number] {
   const r = parseInt(hex.slice(1, 3), 16) / 255;
@@ -38,7 +39,7 @@ function hslToHex(h: number, s: number, l: number): string {
 
   if (s === 0) {
     const v = Math.round(l * 255);
-    return `#${v.toString(16).padStart(2, "0").repeat(3)}`;
+    return `#${v.toString(16).padStart(2, '0').repeat(3)}`;
   }
 
   const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
@@ -47,7 +48,7 @@ function hslToHex(h: number, s: number, l: number): string {
   const g = Math.round(hue2rgb(p, q, hNorm) * 255);
   const b = Math.round(hue2rgb(p, q, hNorm - 1 / 3) * 255);
 
-  return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`;
+  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
 }
 
 function computeHoverColor(hex: string): string {
@@ -60,14 +61,14 @@ export function useAccentColor() {
 
   useEffect(() => {
     const root = document.documentElement;
-    root.style.setProperty("--color-accent", accentColor);
-    root.style.setProperty("--color-accent-hover", computeHoverColor(accentColor));
-    root.style.setProperty("--color-accent-muted", accentColor + "33");
+    root.style.setProperty('--color-accent', accentColor);
+    root.style.setProperty('--color-accent-hover', computeHoverColor(accentColor));
+    root.style.setProperty('--color-accent-muted', accentColor + '33');
 
     return () => {
-      root.style.removeProperty("--color-accent");
-      root.style.removeProperty("--color-accent-hover");
-      root.style.removeProperty("--color-accent-muted");
+      root.style.removeProperty('--color-accent');
+      root.style.removeProperty('--color-accent-hover');
+      root.style.removeProperty('--color-accent-muted');
     };
   }, [accentColor]);
 }

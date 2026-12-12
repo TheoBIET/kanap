@@ -1,7 +1,8 @@
-import { type ReactNode, useEffect, useId, useRef } from "react";
-import { useTranslation } from "react-i18next";
-import { X } from "lucide-react";
-import { cn } from "../utils/cn";
+import { X } from 'lucide-react';
+import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { cn } from '../utils/cn';
 
 interface ModalProps {
   open: boolean;
@@ -30,22 +31,22 @@ export function Modal({ open, onClose, title, children, className, actions }: Mo
     const previous = document.activeElement;
     const overlay = overlayRef.current;
     const first =
-      overlay?.querySelector<HTMLElement>("[data-autofocus], [autofocus]") ??
+      overlay?.querySelector<HTMLElement>('[data-autofocus], [autofocus]') ??
       overlay?.querySelector<HTMLElement>(
-        "input:not([disabled]), select, textarea, button:not([disabled]):not([data-modal-close])",
+        'input:not([disabled]), select, textarea, button:not([disabled]):not([data-modal-close])',
       );
     first?.focus({ preventScroll: true });
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
+      if (event.key === 'Escape') {
         event.preventDefault();
         onCloseRef.current();
       }
     }
 
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener('keydown', handleKeyDown);
       if (previous instanceof HTMLElement && document.contains(previous)) {
         previous.focus({ preventScroll: true });
       }
@@ -61,19 +62,19 @@ export function Modal({ open, onClose, title, children, className, actions }: Mo
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? titleId : undefined}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md animate-[fade-in_150ms_ease-out]"
+      className="fixed inset-0 z-50 flex animate-[fade-in_150ms_ease-out] items-center justify-center bg-black/70 backdrop-blur-md"
       onClick={(event) => {
         if (event.target === overlayRef.current) onClose();
       }}
     >
       <div
         className={cn(
-          "mx-4 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-bg-tertiary shadow-[0_8px_24px_rgba(0,0,0,0.5)] animate-page-in",
+          'animate-page-in mx-4 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-bg-tertiary shadow-[0_8px_24px_rgba(0,0,0,0.5)]',
           className,
         )}
       >
         {title && (
-          <div className="flex items-center justify-between px-7 pb-0 pt-7">
+          <div className="flex items-center justify-between px-7 pt-7 pb-0">
             <h2 id={titleId} className="text-lg font-semibold text-text-primary">
               {title}
             </h2>
@@ -81,8 +82,8 @@ export function Modal({ open, onClose, title, children, className, actions }: Mo
               type="button"
               data-modal-close
               onClick={onClose}
-              aria-label={t("common.close")}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary cursor-pointer"
+              aria-label={t('common.close')}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
             >
               <X size={18} />
             </button>

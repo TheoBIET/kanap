@@ -1,4 +1,4 @@
-import { useRouter } from "@tanstack/react-router";
+import { useRouter } from '@tanstack/react-router';
 
 /** Back in history when possible, else to `fallback` (e.g. the catalog). */
 export function useGoBack(fallback: string) {

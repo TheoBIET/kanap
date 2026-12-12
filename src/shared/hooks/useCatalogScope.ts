@@ -1,9 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
-import { invoke } from "@tauri-apps/api/core";
-import { queryKeys, type CatalogScope } from "../api/queryKeys";
-import { useProfileStore } from "../stores/profileStore";
+import { useQuery } from '@tanstack/react-query';
+import { invoke } from '@tauri-apps/api/core';
 
-export type CatalogStatus = "loading" | "error" | "no-source" | "ready";
+import { queryKeys, type CatalogScope } from '../api/queryKeys';
+import { useProfileStore } from '../stores/profileStore';
+
+export type CatalogStatus = 'loading' | 'error' | 'no-source' | 'ready';
 
 export interface CatalogScopeState {
   /** Profile + active source, or null until both are known. */
@@ -18,9 +19,9 @@ export function deriveCatalogStatus(query: {
   isError: boolean;
   data: number | null | undefined;
 }): CatalogStatus {
-  if (query.isError) return "error";
-  if (query.isPending) return "loading";
-  return query.data == null ? "no-source" : "ready";
+  if (query.isError) return 'error';
+  if (query.isPending) return 'loading';
+  return query.data == null ? 'no-source' : 'ready';
 }
 
 /**
@@ -32,16 +33,14 @@ export function useCatalogScope(): CatalogScopeState {
   const profileId = useProfileStore((s) => s.activeProfile?.id);
   const query = useQuery({
     queryKey: queryKeys.activeSource(profileId),
-    queryFn: () => invoke<number | null>("get_active_source_id", { profileId }),
+    queryFn: () => invoke<number | null>('get_active_source_id', { profileId }),
     enabled: profileId != null,
     staleTime: 5 * 60 * 1000,
   });
 
-  const status = profileId == null ? "loading" : deriveCatalogStatus(query);
+  const status = profileId == null ? 'loading' : deriveCatalogStatus(query);
   const scope =
-    status === "ready" && profileId != null && query.data != null
-      ? { profileId, sourceId: query.data }
-      : null;
+    status === 'ready' && profileId != null && query.data != null ? { profileId, sourceId: query.data } : null;
 
   return { scope, status, error: query.error, retry: () => void query.refetch() };
 }

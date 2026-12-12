@@ -1,28 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import type { TmdbMovieDetail, TmdbTvDetail, WatchProgress } from "@/shared/types/tmdb";
-import type { PlayerSession, PreparedStream } from "@/shared/types/player";
-import type {
-  Episode,
-  LiveStream,
-  SeriesInfo,
-  ShortEpgResponse,
-  VodInfo,
-  VodStream,
-} from "@/shared/types/xtream";
+import { invoke } from '@tauri-apps/api/core';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import type { PlayerSession, PreparedStream } from '@/shared/types/player';
+import type { TmdbMovieDetail, TmdbTvDetail, WatchProgress } from '@/shared/types/tmdb';
+import type { Episode, LiveStream, SeriesInfo, ShortEpgResponse, VodInfo, VodStream } from '@/shared/types/xtream';
 
 export type PlayerTarget =
-  | { kind: "movie"; vodId: number }
-  | { kind: "live"; streamId: number }
-  | { kind: "episode"; seriesId: number; episodeId: number };
+  | { kind: 'movie'; vodId: number }
+  | { kind: 'live'; streamId: number }
+  | { kind: 'episode'; seriesId: number; episodeId: number };
 
 export function targetKey(target: PlayerTarget) {
   switch (target.kind) {
-    case "movie":
+    case 'movie':
       return `movie:${target.vodId}`;
-    case "live":
+    case 'live':
       return `live:${target.streamId}`;
-    case "episode":
+    case 'episode':
       return `episode:${target.seriesId}:${target.episodeId}`;
   }
 }
@@ -35,9 +29,7 @@ export function resumePosition(progress: WatchProgress | null | undefined): numb
 }
 
 export function sortEpisodes(episodes: Episode[]) {
-  return [...episodes].sort((a, b) =>
-    a.season !== b.season ? a.season - b.season : a.episode_num - b.episode_num,
-  );
+  return [...episodes].sort((a, b) => (a.season !== b.season ? a.season - b.season : a.episode_num - b.episode_num));
 }
 
 export function findNextEpisode(episodesBySeason: Record<string, Episode[]>, episodeId: number) {
@@ -47,18 +39,18 @@ export function findNextEpisode(episodesBySeason: Record<string, Episode[]>, epi
 }
 
 function validTmdbId(id: string | undefined) {
-  return id && id !== "0" ? Number(id) : null;
+  return id && id !== '0' ? Number(id) : null;
 }
 
 function prepare(
   profileId: number,
-  kind: "live" | "movie" | "episode",
+  kind: 'live' | 'movie' | 'episode',
   id: number,
   extension: string | null,
   startSeconds: number,
   audioStreamIndex: number | null = null,
 ) {
-  return invoke<PreparedStream>("prepare_playback", {
+  return invoke<PreparedStream>('prepare_playback', {
     profileId,
     kind,
     id,
@@ -68,8 +60,7 @@ function prepare(
   });
 }
 
-export type LoadingKey =
-  "player.loading_movie" | "player.loading_episode" | "player.loading_channel";
+export type LoadingKey = 'player.loading_movie' | 'player.loading_episode' | 'player.loading_channel';
 
 interface State {
   session: PlayerSession | null;
@@ -84,11 +75,7 @@ interface State {
  * info, TMDB metadata (in parallel, optional), saved position, and a
  * playback URL prepared by the backend at that position.
  */
-export function usePlayerSession(
-  profileId: number | undefined,
-  target: PlayerTarget,
-  language: string,
-) {
+export function usePlayerSession(profileId: number | undefined, target: PlayerTarget, language: string) {
   const [state, setState] = useState<State>({
     session: null,
     startTime: 0,
@@ -111,20 +98,20 @@ export function usePlayerSession(
 
     async function load(): Promise<{ session: PlayerSession; startTime: number }> {
       const pid = profileId!;
-      if (target.kind === "live") {
-        const channel = await invoke<LiveStream | null>("get_live_stream_by_id", {
+      if (target.kind === 'live') {
+        const channel = await invoke<LiveStream | null>('get_live_stream_by_id', {
           profileId: pid,
           streamId: target.streamId,
         });
-        if (!channel) throw new Error("NOT_FOUND");
+        if (!channel) throw new Error('NOT_FOUND');
         const [stream, epg, zapping] = await Promise.all([
-          prepare(pid, "live", target.streamId, null, 0),
-          invoke<ShortEpgResponse>("get_short_epg", {
+          prepare(pid, 'live', target.streamId, null, 0),
+          invoke<ShortEpgResponse>('get_short_epg', {
             profileId: pid,
             streamId: target.streamId,
             limit: 12,
           }).catch(() => ({ epg_listings: [] })),
-          invoke<LiveStream[]>("get_live_player_streams", {
+          invoke<LiveStream[]>('get_live_player_streams', {
             profileId: pid,
             categoryId: channel.category_id || null,
             query: null,
@@ -134,7 +121,7 @@ export function usePlayerSession(
         return {
           startTime: 0,
           session: {
-            type: "live",
+            type: 'live',
             streamId: target.streamId,
             title: channel.name,
             stream,
@@ -145,27 +132,27 @@ export function usePlayerSession(
         };
       }
 
-      if (target.kind === "movie") {
+      if (target.kind === 'movie') {
         const [movie, info, progress] = await Promise.all([
-          invoke<VodStream | null>("get_vod_stream_by_id", {
+          invoke<VodStream | null>('get_vod_stream_by_id', {
             profileId: pid,
             streamId: target.vodId,
           }),
-          invoke<VodInfo>("get_vod_info", { profileId: pid, vodId: target.vodId }),
-          invoke<WatchProgress | null>("get_watch_progress", {
+          invoke<VodInfo>('get_vod_info', { profileId: pid, vodId: target.vodId }),
+          invoke<WatchProgress | null>('get_watch_progress', {
             profileId: pid,
             streamId: target.vodId,
-            streamType: "vod",
+            streamType: 'vod',
           }).catch(() => null),
         ]);
-        if (!movie) throw new Error("NOT_FOUND");
-        const extension = movie.container_extension || "mp4";
+        if (!movie) throw new Error('NOT_FOUND');
+        const extension = movie.container_extension || 'mp4';
         const startTime = resumePosition(progress);
         const tmdbId = validTmdbId(info.info.tmdb_id || movie.tmdb);
         const [stream, tmdbDetail] = await Promise.all([
-          prepare(pid, "movie", target.vodId, extension, startTime),
+          prepare(pid, 'movie', target.vodId, extension, startTime),
           tmdbId
-            ? invoke<TmdbMovieDetail>("get_tmdb_movie_detail", {
+            ? invoke<TmdbMovieDetail>('get_tmdb_movie_detail', {
                 profileId: pid,
                 tmdbId,
                 language: lang,
@@ -175,7 +162,7 @@ export function usePlayerSession(
         return {
           startTime,
           session: {
-            type: "movie",
+            type: 'movie',
             vodId: target.vodId,
             title: movie.name,
             stream,
@@ -189,38 +176,38 @@ export function usePlayerSession(
       }
 
       const [info, progress] = await Promise.all([
-        invoke<SeriesInfo>("get_series_info", { profileId: pid, seriesId: target.seriesId }),
-        invoke<WatchProgress | null>("get_watch_progress", {
+        invoke<SeriesInfo>('get_series_info', { profileId: pid, seriesId: target.seriesId }),
+        invoke<WatchProgress | null>('get_watch_progress', {
           profileId: pid,
           streamId: target.episodeId,
-          streamType: "series_episode",
+          streamType: 'series_episode',
         }).catch(() => null),
       ]);
       const episode = Object.values(info.episodes)
         .flat()
         .find((e) => Number(e.id) === target.episodeId);
-      if (!episode) throw new Error("NOT_FOUND");
-      const extension = episode.container_extension || "mp4";
+      if (!episode) throw new Error('NOT_FOUND');
+      const extension = episode.container_extension || 'mp4';
       const startTime = resumePosition(progress);
       const tmdbId = validTmdbId(info.info.tmdb);
       const [stream, tmdbDetail] = await Promise.all([
-        prepare(pid, "episode", target.episodeId, extension, startTime),
+        prepare(pid, 'episode', target.episodeId, extension, startTime),
         tmdbId
-          ? invoke<TmdbTvDetail>("get_tmdb_tv_detail", {
+          ? invoke<TmdbTvDetail>('get_tmdb_tv_detail', {
               profileId: pid,
               tmdbId,
               language: lang,
             }).catch(() => null)
           : Promise.resolve(null),
       ]);
-      const code = `S${String(episode.season).padStart(2, "0")}E${String(episode.episode_num).padStart(2, "0")}`;
+      const code = `S${String(episode.season).padStart(2, '0')}E${String(episode.episode_num).padStart(2, '0')}`;
       return {
         startTime,
         session: {
-          type: "episode",
+          type: 'episode',
           seriesId: target.seriesId,
           episodeId: target.episodeId,
-          title: `${info.info.name} · ${code}${episode.title ? ` · ${episode.title}` : ""}`,
+          title: `${info.info.name} · ${code}${episode.title ? ` · ${episode.title}` : ''}`,
           stream,
           duration: episode.info?.duration_secs || 0,
           series: info.info,
@@ -249,7 +236,7 @@ export function usePlayerSession(
   // Leaving the player (or switching title) stops any backend remux.
   useEffect(() => {
     return () => {
-      void invoke("stop_playback").catch(() => {});
+      void invoke('stop_playback').catch(() => {});
     };
   }, [key]);
 
@@ -260,21 +247,14 @@ export function usePlayerSession(
   const restartAt = useCallback(
     async (time: number, audioStreamIndex: number | null = null) => {
       const session = state.session;
-      if (!profileId || !session || session.type === "live") return;
+      if (!profileId || !session || session.type === 'live') return;
       const request = ++requestRef.current;
-      const id = session.type === "movie" ? session.vodId : session.episodeId;
+      const id = session.type === 'movie' ? session.vodId : session.episodeId;
       try {
-        const stream = await prepare(
-          profileId,
-          session.type,
-          id,
-          session.containerExtension,
-          time,
-          audioStreamIndex,
-        );
+        const stream = await prepare(profileId, session.type, id, session.containerExtension, time, audioStreamIndex);
         if (request !== requestRef.current) return;
         setState((s) =>
-          s.session && s.session.type !== "live"
+          s.session && s.session.type !== 'live'
             ? { ...s, session: { ...s.session, stream } as PlayerSession, startTime: time }
             : s,
         );
@@ -288,11 +268,11 @@ export function usePlayerSession(
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   const loadingKey: LoadingKey =
-    target.kind === "movie"
-      ? "player.loading_movie"
-      : target.kind === "episode"
-        ? "player.loading_episode"
-        : "player.loading_channel";
+    target.kind === 'movie'
+      ? 'player.loading_movie'
+      : target.kind === 'episode'
+        ? 'player.loading_episode'
+        : 'player.loading_channel';
 
   return { ...state, loadingKey, restartAt, retry };
 }

@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronUp, Search } from "lucide-react";
-import { cn } from "../utils/cn";
-import { COUNTRY_FLAGS, detectCountryForCategory } from "../constants/countryPatterns";
+import { ChevronDown, ChevronUp, Search } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { COUNTRY_FLAGS, detectCountryForCategory } from '../constants/countryPatterns';
+import { cn } from '../utils/cn';
 
 interface XtreamCategory {
   category_id: string;
@@ -25,7 +26,7 @@ interface CategorySelectorProps {
   onChange: (selected: { live: string[]; vod: string[]; series: string[] }) => void;
 }
 
-type TabKey = "live" | "vod" | "series";
+type TabKey = 'live' | 'vod' | 'series';
 
 interface CountryGroup {
   countryCode: string | null;
@@ -35,7 +36,7 @@ interface CountryGroup {
 /** Localized country name ("Allemagne" / "Germany"), falling back to the code. */
 function countryName(code: string, language: string) {
   try {
-    return new Intl.DisplayNames([language], { type: "region" }).of(code) ?? code;
+    return new Intl.DisplayNames([language], { type: 'region' }).of(code) ?? code;
   } catch {
     return code;
   }
@@ -51,15 +52,15 @@ function Checkbox({
   label: string;
 }) {
   return (
-    <label className="flex items-center gap-2.5 cursor-pointer group">
+    <label className="group flex cursor-pointer items-center gap-2.5">
       <button
         type="button"
         role="checkbox"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={cn(
-          "w-5 h-5 rounded flex items-center justify-center transition-colors duration-200 shrink-0",
-          checked ? "bg-accent" : "border border-border bg-transparent",
+          'flex h-5 w-5 shrink-0 items-center justify-center rounded transition-colors duration-200',
+          checked ? 'bg-accent' : 'border border-border bg-transparent',
         )}
       >
         {checked && (
@@ -74,9 +75,7 @@ function Checkbox({
           </svg>
         )}
       </button>
-      <span className="text-sm text-text-primary group-hover:text-white transition-colors">
-        {label}
-      </span>
+      <span className="text-sm text-text-primary transition-colors group-hover:text-white">{label}</span>
     </label>
   );
 }
@@ -102,16 +101,16 @@ function CollapsibleGroup({
   const allSelected = ids.length > 0 && ids.every((id) => selectedIds.includes(id));
 
   return (
-    <div className="border border-border/50 rounded-lg overflow-hidden">
+    <div className="overflow-hidden rounded-lg border border-border/50">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center justify-between w-full px-3 py-2 hover:bg-bg-tertiary/50 transition-colors cursor-pointer"
+        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 transition-colors hover:bg-bg-tertiary/50"
       >
         <span className="flex items-center gap-2 text-sm text-text-secondary">
           {title}
-          <span className="text-text-muted text-xs">({categories.length})</span>
+          <span className="text-xs text-text-muted">({categories.length})</span>
         </span>
         {open ? (
           <ChevronUp size={16} className="text-text-muted" />
@@ -121,15 +120,15 @@ function CollapsibleGroup({
       </button>
 
       {open && (
-        <div className="px-3 pb-3 space-y-2">
+        <div className="space-y-2 px-3 pb-3">
           <button
             type="button"
             onClick={() => onToggleAll(ids, !allSelected)}
-            className="text-xs text-text-muted hover:text-text-secondary transition-colors"
+            className="text-xs text-text-muted transition-colors hover:text-text-secondary"
           >
-            {allSelected ? t("onboarding.deselect_all") : t("onboarding.select_all")}
+            {allSelected ? t('onboarding.deselect_all') : t('onboarding.select_all')}
           </button>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
             {categories.map((cat) => (
               <Checkbox
                 key={cat.category_id}
@@ -145,20 +144,15 @@ function CollapsibleGroup({
   );
 }
 
-export function CategorySelector({
-  categories,
-  country,
-  selectedCategories,
-  onChange,
-}: CategorySelectorProps) {
+export function CategorySelector({ categories, country, selectedCategories, onChange }: CategorySelectorProps) {
   const { t, i18n } = useTranslation();
-  const [activeTab, setActiveTab] = useState<TabKey>("live");
-  const [search, setSearch] = useState("");
+  const [activeTab, setActiveTab] = useState<TabKey>('live');
+  const [search, setSearch] = useState('');
 
   const tabs: { key: TabKey; label: string }[] = [
-    { key: "live", label: t("onboarding.tab_live") },
-    { key: "vod", label: t("onboarding.tab_vod") },
-    { key: "series", label: t("onboarding.tab_series") },
+    { key: 'live', label: t('onboarding.tab_live') },
+    { key: 'vod', label: t('onboarding.tab_vod') },
+    { key: 'series', label: t('onboarding.tab_series') },
   ];
 
   const currentCategories = categories[activeTab];
@@ -242,8 +236,7 @@ export function CategorySelector({
   }
 
   const allFilteredSelected =
-    filteredCategories.length > 0 &&
-    filteredCategories.every((c) => currentSelected.includes(c.category_id));
+    filteredCategories.length > 0 && filteredCategories.every((c) => currentSelected.includes(c.category_id));
 
   const userCountryIds = userCountryGroup.map((c) => c.category_id);
   const allUserCountrySelected =
@@ -267,21 +260,19 @@ export function CategorySelector({
                   aria-selected={activeTab === tab.key}
                   onClick={() => setActiveTab(tab.key)}
                   className={cn(
-                    "relative px-4 py-2 text-sm font-medium transition-colors duration-200 cursor-pointer",
-                    activeTab === tab.key
-                      ? "text-white"
-                      : "text-text-muted hover:text-text-secondary",
+                    'relative cursor-pointer px-4 py-2 text-sm font-medium transition-colors duration-200',
+                    activeTab === tab.key ? 'text-white' : 'text-text-muted hover:text-text-secondary',
                   )}
                 >
-                  {tab.label}{" "}
+                  {tab.label}{' '}
                   <span className="text-text-muted">
                     ({count}/{total})
                   </span>
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "absolute inset-x-0 bottom-0 h-0.5 origin-center bg-accent transition-transform duration-300 ease-in-out",
-                      activeTab === tab.key ? "scale-x-100" : "scale-x-0",
+                      'absolute inset-x-0 bottom-0 h-0.5 origin-center bg-accent transition-transform duration-300 ease-in-out',
+                      activeTab === tab.key ? 'scale-x-100' : 'scale-x-0',
                     )}
                   />
                 </button>
@@ -293,51 +284,51 @@ export function CategorySelector({
           <button
             type="button"
             onClick={() => toggleAll(!allFilteredSelected)}
-            className="text-xs text-text-muted hover:text-text-secondary transition-colors px-2 py-1"
+            className="px-2 py-1 text-xs text-text-muted transition-colors hover:text-text-secondary"
           >
-            {allFilteredSelected ? t("onboarding.deselect_all") : t("onboarding.select_all")}
+            {allFilteredSelected ? t('onboarding.deselect_all') : t('onboarding.select_all')}
           </button>
         </div>
 
         {/* Search */}
         <div className="relative">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
+          <Search size={16} className="absolute top-1/2 left-3 -translate-y-1/2 text-text-muted" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={t("onboarding.search_categories")}
-            aria-label={t("onboarding.search_categories")}
-            className="w-full bg-bg-tertiary border border-border rounded-lg pl-9 pr-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/50 transition-colors"
+            placeholder={t('onboarding.search_categories')}
+            aria-label={t('onboarding.search_categories')}
+            className="w-full rounded-lg border border-border bg-bg-tertiary py-2 pr-3 pl-9 text-sm text-text-primary transition-colors placeholder:text-text-muted focus:border-accent/50 focus:outline-none"
           />
         </div>
       </div>
 
       {/* Category groups */}
-      <div className="space-y-4 max-h-[28rem] overflow-y-auto pr-1 custom-scrollbar">
+      <div className="custom-scrollbar max-h-[28rem] space-y-4 overflow-y-auto pr-1">
         {/* User's country group */}
         {userCountryGroup.length > 0 && (
-          <div className="bg-bg-secondary rounded-xl p-4 space-y-3">
+          <div className="space-y-3 rounded-xl bg-bg-secondary p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-base">{COUNTRY_FLAGS[country.toUpperCase()] ?? ""}</span>
+                <span className="text-base">{COUNTRY_FLAGS[country.toUpperCase()] ?? ''}</span>
                 <span className="text-sm font-medium text-text-primary">
                   {countryName(country.toUpperCase(), i18n.language)}
                 </span>
-                <span className="text-xs bg-accent/20 text-accent rounded-full px-2 py-0.5">
-                  {t("onboarding.recommended")}
+                <span className="rounded-full bg-accent/20 px-2 py-0.5 text-xs text-accent">
+                  {t('onboarding.recommended')}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => toggleMultiple(userCountryIds, !allUserCountrySelected)}
-                className="text-xs text-text-muted hover:text-text-secondary transition-colors"
+                className="text-xs text-text-muted transition-colors hover:text-text-secondary"
               >
-                {allUserCountrySelected ? t("onboarding.deselect_all") : t("onboarding.select_all")}
+                {allUserCountrySelected ? t('onboarding.deselect_all') : t('onboarding.select_all')}
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {userCountryGroup.map((cat) => (
                 <Checkbox
                   key={cat.category_id}
@@ -353,15 +344,13 @@ export function CategorySelector({
         {/* Others section */}
         {(internationalGroup.length > 0 || otherCountryGroups.length > 0) && (
           <div className="space-y-3">
-            <h3 className="text-sm font-medium text-text-secondary">{t("onboarding.others")}</h3>
+            <h3 className="text-sm font-medium text-text-secondary">{t('onboarding.others')}</h3>
 
             {/* International (no country detected) */}
             {internationalGroup.length > 0 && (
-              <div className="bg-bg-secondary rounded-xl p-4 space-y-2">
+              <div className="space-y-2 rounded-xl bg-bg-secondary p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-text-secondary">
-                    {t("onboarding.international")}
-                  </span>
+                  <span className="text-sm text-text-secondary">{t('onboarding.international')}</span>
                   <button
                     type="button"
                     onClick={() => {
@@ -369,14 +358,14 @@ export function CategorySelector({
                       const allSel = ids.every((id) => currentSelected.includes(id));
                       toggleMultiple(ids, !allSel);
                     }}
-                    className="text-xs text-text-muted hover:text-text-secondary transition-colors"
+                    className="text-xs text-text-muted transition-colors hover:text-text-secondary"
                   >
                     {internationalGroup.every((c) => currentSelected.includes(c.category_id))
-                      ? t("onboarding.deselect_all")
-                      : t("onboarding.select_all")}
+                      ? t('onboarding.deselect_all')
+                      : t('onboarding.select_all')}
                   </button>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                   {internationalGroup.map((cat) => (
                     <Checkbox
                       key={cat.category_id}
@@ -397,8 +386,8 @@ export function CategorySelector({
                     key={group.countryCode}
                     title={
                       <span className="flex items-center gap-1.5">
-                        <span>{COUNTRY_FLAGS[group.countryCode ?? ""] ?? ""}</span>
-                        <span>{countryName(group.countryCode ?? "", i18n.language)}</span>
+                        <span>{COUNTRY_FLAGS[group.countryCode ?? ''] ?? ''}</span>
+                        <span>{countryName(group.countryCode ?? '', i18n.language)}</span>
                       </span>
                     }
                     categories={group.categories}
@@ -414,8 +403,8 @@ export function CategorySelector({
 
         {/* Empty state */}
         {filteredCategories.length === 0 && (
-          <div className="flex items-center justify-center py-8 text-text-muted text-sm">
-            {t("onboarding.no_categories")}
+          <div className="flex items-center justify-center py-8 text-sm text-text-muted">
+            {t('onboarding.no_categories')}
           </div>
         )}
       </div>

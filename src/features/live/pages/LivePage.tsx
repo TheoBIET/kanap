@@ -1,20 +1,22 @@
-import { useCallback } from "react";
-import { useTranslation } from "react-i18next";
-import { Radio } from "lucide-react";
-import { VirtualGrid } from "@/shared/components/VirtualGrid";
-import { CatalogScreen } from "@/shared/components/CatalogScreen";
-import { CategoryTabs } from "@/shared/components/CategoryTabs";
-import { MediaTile } from "@/shared/components/MediaTile";
-import { resolveCatalogView } from "@/shared/components/catalogView";
-import { useCatalogScope } from "@/shared/hooks/useCatalogScope";
-import { useCatalogSearch, useCategorySelection } from "@/shared/hooks/useCatalogSearch";
-import { usePrimaryFocus } from "@/shared/hooks/useScreenFocus";
-import { useLiveCategories, useLiveStreams, useSearchLiveStreams } from "../hooks/useLiveData";
-import type { LiveStream } from "@/shared/types/xtream";
+import { Radio } from 'lucide-react';
+import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { CatalogScreen } from '@/shared/components/CatalogScreen';
+import { resolveCatalogView } from '@/shared/components/catalogView';
+import { CategoryTabs } from '@/shared/components/CategoryTabs';
+import { MediaTile } from '@/shared/components/MediaTile';
+import { VirtualGrid } from '@/shared/components/VirtualGrid';
+import { useCatalogScope } from '@/shared/hooks/useCatalogScope';
+import { useCatalogSearch, useCategorySelection } from '@/shared/hooks/useCatalogSearch';
+import { usePrimaryFocus } from '@/shared/hooks/useScreenFocus';
+import type { LiveStream } from '@/shared/types/xtream';
+
+import { useLiveCategories, useLiveStreams, useSearchLiveStreams } from '../hooks/useLiveData';
 
 function LiveBadge({ label }: { label: string }) {
   return (
-    <span className="absolute left-2 top-2 flex items-center gap-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-white backdrop-blur-sm">
+    <span className="absolute top-2 left-2 flex items-center gap-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[0.625rem] font-semibold tracking-wider text-white uppercase backdrop-blur-sm">
       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" />
       {label}
     </span>
@@ -26,8 +28,8 @@ export function LivePage() {
   const scope = useCatalogScope();
   const categories = useLiveCategories();
   const [categoryId, setCategoryId] = useCategorySelection(categories.data);
-  const search = useCatalogSearch(t("live.search_channels"));
-  const liveLabel = t("live.badge");
+  const search = useCatalogSearch(t('live.search_channels'));
+  const liveLabel = t('live.badge');
 
   const categoryQuery = useLiveStreams(categoryId);
   const searchQuery = useSearchLiveStreams(search.query);
@@ -43,15 +45,15 @@ export function LivePage() {
     itemCount: items.length,
     isSearching: search.isSearching,
   });
-  usePrimaryFocus(view !== "loading");
+  usePrimaryFocus(view !== 'loading');
 
   const loadMore = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const retry = () => {
-    if (view === "scope-error") scope.retry();
-    else if (view === "categories-error") void categories.refetch();
+    if (view === 'scope-error') scope.retry();
+    else if (view === 'categories-error') void categories.refetch();
     else void list.refetch();
   };
 
@@ -72,13 +74,13 @@ export function LivePage() {
 
   return (
     <CatalogScreen
-      title={t("live.title")}
-      countLabel={t("live.count", { count: total })}
+      title={t('live.title')}
+      countLabel={t('live.count', { count: total })}
       view={view}
       aspect="landscape"
       emptyIcon={Radio}
-      emptyTitle={t("live.no_channels")}
-      emptyDescription={t("catalog.empty_hint")}
+      emptyTitle={t('live.no_channels')}
+      emptyDescription={t('catalog.empty_hint')}
       searchQuery={search.query}
       error={scope.error ?? categories.error ?? list.error}
       onRetry={retry}

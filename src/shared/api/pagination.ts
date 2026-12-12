@@ -1,4 +1,4 @@
-import type { PaginatedResponse } from "../types/pagination";
+import type { PaginatedResponse } from '../types/pagination';
 
 export const CATALOG_PAGE_SIZE = 60;
 

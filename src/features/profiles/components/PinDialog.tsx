@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { invoke } from "@tauri-apps/api/core";
-import { Delete } from "lucide-react";
-import { Button } from "@/shared/components/Button";
-import { DiceBearAvatar } from "@/shared/components/DiceBearAvatar";
-import { cn } from "@/shared/utils/cn";
-import type { Profile } from "@/shared/types/profile";
+import { invoke } from '@tauri-apps/api/core';
+import { Delete } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { Button } from '@/shared/components/Button';
+import { DiceBearAvatar } from '@/shared/components/DiceBearAvatar';
+import type { Profile } from '@/shared/types/profile';
+import { cn } from '@/shared/utils/cn';
 
 interface PinDialogProps {
-  profile: Pick<Profile, "id" | "name" | "avatar_style" | "avatar_seed">;
+  profile: Pick<Profile, 'id' | 'name' | 'avatar_style' | 'avatar_seed'>;
   /** Optional line under the name (e.g. why the PIN is asked). */
   subtitle?: string;
   onSuccess: () => void;
@@ -16,7 +17,7 @@ interface PinDialogProps {
 }
 
 const PIN_LENGTH = 4;
-const KEYPAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+const KEYPAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 /**
  * PIN entry that works with a keyboard (digits, Backspace, Escape) and with a
@@ -24,7 +25,7 @@ const KEYPAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
  */
 export function PinDialog({ profile, subtitle, onSuccess, onCancel }: PinDialogProps) {
   const { t } = useTranslation();
-  const [pin, setPin] = useState("");
+  const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const firstKeyRef = useRef<HTMLButtonElement>(null);
@@ -38,7 +39,7 @@ export function PinDialog({ profile, subtitle, onSuccess, onCancel }: PinDialogP
   const verify = async (candidate: string) => {
     setIsVerifying(true);
     try {
-      const valid = await invoke<boolean>("verify_pin", { profileId: profile.id, pin: candidate });
+      const valid = await invoke<boolean>('verify_pin', { profileId: profile.id, pin: candidate });
       if (valid) {
         onSuccess();
         return;
@@ -49,7 +50,7 @@ export function PinDialog({ profile, subtitle, onSuccess, onCancel }: PinDialogP
     } finally {
       setIsVerifying(false);
     }
-    setPin("");
+    setPin('');
   };
 
   const pressDigit = (digit: string) => {
@@ -85,22 +86,22 @@ export function PinDialog({ profile, subtitle, onSuccess, onCancel }: PinDialogP
       if (/^[0-9]$/.test(event.key)) {
         event.preventDefault();
         handlersRef.current.pressDigit(event.key);
-      } else if (event.key === "Backspace") {
+      } else if (event.key === 'Backspace') {
         event.preventDefault();
         handlersRef.current.pressDelete();
-      } else if (event.key === "Escape") {
+      } else if (event.key === 'Escape') {
         event.preventDefault();
         handlersRef.current.onCancel();
       }
     };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   // Keys are never `disabled`: a disabled button drops the focus, which would
   // strand a remote user after a wrong PIN.
   const keyClass =
-    "h-14 w-14 rounded-full bg-white/[0.06] text-xl font-medium text-text-primary transition-colors hover:bg-white/[0.14] aria-disabled:opacity-40 cursor-pointer flex items-center justify-center";
+    'h-14 w-14 rounded-full bg-white/[0.06] text-xl font-medium text-text-primary transition-colors hover:bg-white/[0.14] aria-disabled:opacity-40 cursor-pointer flex items-center justify-center';
 
   return (
     <div
@@ -108,7 +109,7 @@ export function PinDialog({ profile, subtitle, onSuccess, onCancel }: PinDialogP
       role="dialog"
       aria-modal="true"
       aria-labelledby="pin-dialog-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-[20px] animate-page-in"
+      className="animate-page-in fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-[20px]"
     >
       <div className="mx-4 flex w-full max-w-sm flex-col items-center gap-5">
         <DiceBearAvatar
@@ -122,24 +123,24 @@ export function PinDialog({ profile, subtitle, onSuccess, onCancel }: PinDialogP
           <h2 id="pin-dialog-title" className="text-xl font-semibold text-text-primary">
             {profile.name}
           </h2>
-          <p className="mt-1 text-sm text-text-secondary">{subtitle ?? t("profiles.enter_pin")}</p>
+          <p className="mt-1 text-sm text-text-secondary">{subtitle ?? t('profiles.enter_pin')}</p>
         </div>
 
         <div
-          className={cn("flex gap-3", error && "animate-[shake_0.3s_ease-in-out]")}
+          className={cn('flex gap-3', error && 'animate-[shake_0.3s_ease-in-out]')}
           aria-live="polite"
-          aria-label={t("profiles.pin_progress", { count: pin.length, total: PIN_LENGTH })}
+          aria-label={t('profiles.pin_progress', { count: pin.length, total: PIN_LENGTH })}
         >
           {Array.from({ length: PIN_LENGTH }).map((_, i) => (
             <div
               key={i}
               className={cn(
-                "flex h-14 w-12 items-center justify-center rounded-lg border-2 transition-all duration-200",
+                'flex h-14 w-12 items-center justify-center rounded-lg border-2 transition-all duration-200',
                 error
-                  ? "border-error bg-error/10"
+                  ? 'border-error bg-error/10'
                   : pin.length === i
-                    ? "border-accent bg-bg-secondary shadow-[0_0_12px_var(--color-accent-muted)]"
-                    : "border-border bg-bg-secondary/60",
+                    ? 'border-accent bg-bg-secondary shadow-[0_0_12px_var(--color-accent-muted)]'
+                    : 'border-border bg-bg-secondary/60',
               )}
             >
               {pin[i] ? <span className="h-2.5 w-2.5 rounded-full bg-white" /> : null}
@@ -147,9 +148,7 @@ export function PinDialog({ profile, subtitle, onSuccess, onCancel }: PinDialogP
           ))}
         </div>
 
-        <p className={cn("h-4 text-xs font-medium text-error", !error && "invisible")}>
-          {t("profiles.wrong_pin")}
-        </p>
+        <p className={cn('h-4 text-xs font-medium text-error', !error && 'invisible')}>{t('profiles.wrong_pin')}</p>
 
         <div className="grid grid-cols-3 gap-3">
           {KEYPAD.map((digit, index) => (
@@ -165,12 +164,7 @@ export function PinDialog({ profile, subtitle, onSuccess, onCancel }: PinDialogP
             </button>
           ))}
           <span aria-hidden="true" />
-          <button
-            type="button"
-            className={keyClass}
-            aria-disabled={isVerifying}
-            onClick={() => pressDigit("0")}
-          >
+          <button type="button" className={keyClass} aria-disabled={isVerifying} onClick={() => pressDigit('0')}>
             0
           </button>
           <button
@@ -178,14 +172,14 @@ export function PinDialog({ profile, subtitle, onSuccess, onCancel }: PinDialogP
             className={keyClass}
             aria-disabled={isVerifying || pin.length === 0}
             onClick={pressDelete}
-            aria-label={t("profiles.pin_delete")}
+            aria-label={t('profiles.pin_delete')}
           >
             <Delete size={20} />
           </button>
         </div>
 
         <Button variant="ghost" onClick={onCancel} className="text-text-muted">
-          {t("common.cancel")}
+          {t('common.cancel')}
         </Button>
       </div>
     </div>

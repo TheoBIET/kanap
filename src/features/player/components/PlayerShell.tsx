@@ -1,22 +1,21 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useRouter } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { invoke } from "@tauri-apps/api/core";
-import { useTranslation } from "react-i18next";
-import { AlertTriangle, ChevronLeft, RotateCcw } from "lucide-react";
-import { Spinner } from "@/shared/components/Spinner";
-import { invalidateWatch } from "@/shared/api/invalidate";
-import { useProfileStore } from "@/shared/stores/profileStore";
-import type { MediaTrack } from "@/shared/types/player";
-import type { SeriesInfo } from "@/shared/types/xtream";
-import {
-  defaultSubtitlePreferences,
-  usePlayerPreferencesStore,
-} from "../stores/playerPreferencesStore";
-import { sortEpisodes, usePlayerSession, type PlayerTarget } from "../hooks/usePlayerSession";
-import { playerErrorKey } from "../i18n";
-import { PlayerSidePanel } from "./PlayerSidePanel";
-import { VideoPlayer, type PlayerPanel, type ProgressReason } from "./VideoPlayer";
+import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useRouter } from '@tanstack/react-router';
+import { invoke } from '@tauri-apps/api/core';
+import { AlertTriangle, ChevronLeft, RotateCcw } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { invalidateWatch } from '@/shared/api/invalidate';
+import { Spinner } from '@/shared/components/Spinner';
+import { useProfileStore } from '@/shared/stores/profileStore';
+import type { MediaTrack } from '@/shared/types/player';
+import type { SeriesInfo } from '@/shared/types/xtream';
+
+import { sortEpisodes, usePlayerSession, type PlayerTarget } from '../hooks/usePlayerSession';
+import { playerErrorKey } from '../i18n';
+import { defaultSubtitlePreferences, usePlayerPreferencesStore } from '../stores/playerPreferencesStore';
+import { PlayerSidePanel } from './PlayerSidePanel';
+import { VideoPlayer, type PlayerPanel, type ProgressReason } from './VideoPlayer';
 
 const PROGRESS_SAVE_INTERVAL_MS = 10_000;
 
@@ -27,7 +26,7 @@ function mergeTracks(primary: MediaTrack[], secondary: MediaTrack[]) {
 }
 
 function episodeCode(season: number, episode: number) {
-  return `S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}`;
+  return `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`;
 }
 
 export function PlayerShell(target: PlayerTarget) {
@@ -37,14 +36,10 @@ export function PlayerShell(target: PlayerTarget) {
   const { t, i18n } = useTranslation();
   const profileId = useProfileStore((state) => state.activeProfile?.id);
   const subtitlePreferences = usePlayerPreferencesStore((state) =>
-    profileId
-      ? (state.subtitleByProfile[String(profileId)] ?? defaultSubtitlePreferences)
-      : defaultSubtitlePreferences,
+    profileId ? (state.subtitleByProfile[String(profileId)] ?? defaultSubtitlePreferences) : defaultSubtitlePreferences,
   );
   const setSubtitlePreferences = usePlayerPreferencesStore((state) => state.setSubtitlePreferences);
-  const resetSubtitlePreferences = usePlayerPreferencesStore(
-    (state) => state.resetSubtitlePreferences,
-  );
+  const resetSubtitlePreferences = usePlayerPreferencesStore((state) => state.resetSubtitlePreferences);
 
   const { session, startTime, error, loading, loadingKey, restartAt, retry } = usePlayerSession(
     profileId,
@@ -72,11 +67,11 @@ export function PlayerShell(target: PlayerTarget) {
     [discoveredTracks, session],
   );
   const subtitleTracks = useMemo(
-    () => mediaTracks.filter((track) => track.kind === "subtitle" && track.available),
+    () => mediaTracks.filter((track) => track.kind === 'subtitle' && track.available),
     [mediaTracks],
   );
   const audioTracks = useMemo(
-    () => mediaTracks.filter((track) => track.kind === "audio" && track.available),
+    () => mediaTracks.filter((track) => track.kind === 'audio' && track.available),
     [mediaTracks],
   );
   const selectedAudioTrackId =
@@ -85,17 +80,13 @@ export function PlayerShell(target: PlayerTarget) {
     (audioTracks.find((track) => track.is_default) ?? audioTracks[0])?.id ??
     null;
   // A remembered subtitle track that this title does not have is ignored.
-  const selectedSubtitleTrackId = subtitleTracks.some(
-    (track) => track.id === subtitlePreferences.trackId,
-  )
+  const selectedSubtitleTrackId = subtitleTracks.some((track) => track.id === subtitlePreferences.trackId)
     ? subtitlePreferences.trackId
     : null;
 
   const handleDiscoveredTracks = useCallback((tracks: MediaTrack[]) => {
     setDiscoveredTracks((current) =>
-      current.length === tracks.length && current.every((track, i) => track.id === tracks[i]?.id)
-        ? current
-        : tracks,
+      current.length === tracks.length && current.every((track, i) => track.id === tracks[i]?.id) ? current : tracks,
     );
   }, []);
 
@@ -103,19 +94,9 @@ export function PlayerShell(target: PlayerTarget) {
   const lastSaveRef = useRef(0);
   const positionRef = useRef<{ time: number; duration: number } | null>(null);
   // Primitive deps: a restart (seek, audio track) keeps the same target.
-  const streamType =
-    !session || session.type === "live"
-      ? null
-      : session.type === "movie"
-        ? "vod"
-        : "series_episode";
-  const streamId =
-    session?.type === "movie"
-      ? session.vodId
-      : session?.type === "episode"
-        ? session.episodeId
-        : null;
-  const seriesId = session?.type === "episode" ? session.seriesId : null;
+  const streamType = !session || session.type === 'live' ? null : session.type === 'movie' ? 'vod' : 'series_episode';
+  const streamId = session?.type === 'movie' ? session.vodId : session?.type === 'episode' ? session.episodeId : null;
+  const seriesId = session?.type === 'episode' ? session.seriesId : null;
   const progressTarget = useMemo(
     () => (streamType && streamId !== null ? { streamId, streamType, seriesId } : null),
     [seriesId, streamId, streamType],
@@ -124,7 +105,7 @@ export function PlayerShell(target: PlayerTarget) {
   const persistProgress = useCallback(
     (time: number, duration: number) => {
       if (!profileId || !progressTarget || duration <= 0) return;
-      void invoke("save_watch_progress", {
+      void invoke('save_watch_progress', {
         profileId,
         ...progressTarget,
         progress: Math.floor(time),
@@ -138,10 +119,10 @@ export function PlayerShell(target: PlayerTarget) {
     (time: number, duration: number, reason: ProgressReason) => {
       positionRef.current = { time, duration };
       const now = Date.now();
-      if (reason === "tick" && now - lastSaveRef.current < PROGRESS_SAVE_INTERVAL_MS) return;
+      if (reason === 'tick' && now - lastSaveRef.current < PROGRESS_SAVE_INTERVAL_MS) return;
       lastSaveRef.current = now;
       persistProgress(time, duration);
-      if (reason !== "tick") void invalidateWatch(queryClient, profileId);
+      if (reason !== 'tick') void invalidateWatch(queryClient, profileId);
     },
     [persistProgress, profileId, queryClient],
   );
@@ -165,17 +146,16 @@ export function PlayerShell(target: PlayerTarget) {
       router.history.back();
       return;
     }
-    if (target.kind === "live") void navigate({ to: "/live" });
-    else if (target.kind === "movie")
-      void navigate({ to: "/movies/$vodId", params: { vodId: String(target.vodId) } });
-    else void navigate({ to: "/series/$seriesId", params: { seriesId: String(target.seriesId) } });
+    if (target.kind === 'live') void navigate({ to: '/live' });
+    else if (target.kind === 'movie') void navigate({ to: '/movies/$vodId', params: { vodId: String(target.vodId) } });
+    else void navigate({ to: '/series/$seriesId', params: { seriesId: String(target.seriesId) } });
   }, [navigate, router, target]);
 
   const handleSelectEpisode = useCallback(
     (episodeId: string) => {
-      if (!session || session.type !== "episode") return;
+      if (!session || session.type !== 'episode') return;
       void navigate({
-        to: "/series/$seriesId/$episodeId",
+        to: '/series/$seriesId/$episodeId',
         params: { seriesId: String(session.seriesId), episodeId },
         replace: true,
       });
@@ -185,13 +165,12 @@ export function PlayerShell(target: PlayerTarget) {
 
   const zap = useCallback(
     (offset: number) => {
-      if (!session || session.type !== "live" || session.zapping.length < 2) return;
+      if (!session || session.type !== 'live' || session.zapping.length < 2) return;
       const index = session.zapping.findIndex((channel) => channel.stream_id === session.streamId);
-      const next =
-        session.zapping[(index + offset + session.zapping.length) % session.zapping.length];
+      const next = session.zapping[(index + offset + session.zapping.length) % session.zapping.length];
       if (!next) return;
       void navigate({
-        to: "/live/$streamId",
+        to: '/live/$streamId',
         params: { streamId: String(next.stream_id) },
         replace: true,
       });
@@ -203,18 +182,18 @@ export function PlayerShell(target: PlayerTarget) {
     if (!profileId) return;
     setActionLoading(true);
     try {
-      const info = await invoke<SeriesInfo>("get_series_info", { profileId, seriesId });
+      const info = await invoke<SeriesInfo>('get_series_info', { profileId, seriesId });
       const first = sortEpisodes(Object.values(info.episodes).flat())[0];
       if (first) {
         await navigate({
-          to: "/series/$seriesId/$episodeId",
+          to: '/series/$seriesId/$episodeId',
           params: { seriesId: String(seriesId), episodeId: String(first.id) },
           replace: true,
         });
       }
     } catch {
       // The series detail page explains what is wrong better than the player can.
-      await navigate({ to: "/series/$seriesId", params: { seriesId: String(seriesId) } });
+      await navigate({ to: '/series/$seriesId', params: { seriesId: String(seriesId) } });
     } finally {
       setActionLoading(false);
     }
@@ -223,17 +202,15 @@ export function PlayerShell(target: PlayerTarget) {
   /** Backend audio tracks (`audio:N`) need the remux restarted; others switch in place. */
   const handleSelectAudio = (trackId: string) => {
     setChosenAudioTrackId(trackId);
-    if (trackId.startsWith("audio:") && trackId !== session?.stream.selected_audio_track_id) {
+    if (trackId.startsWith('audio:') && trackId !== session?.stream.selected_audio_track_id) {
       const time = positionRef.current?.time ?? startTime;
-      void restartAt(time, Number(trackId.split(":")[1]));
+      void restartAt(time, Number(trackId.split(':')[1]));
     }
   };
 
   const handleSeekOutsideStream = useCallback(
     (time: number) => {
-      const audio = chosenAudioTrackId?.startsWith("audio:")
-        ? Number(chosenAudioTrackId.split(":")[1])
-        : null;
+      const audio = chosenAudioTrackId?.startsWith('audio:') ? Number(chosenAudioTrackId.split(':')[1]) : null;
       void restartAt(time, audio);
     },
     [chosenAudioTrackId, restartAt],
@@ -246,8 +223,8 @@ export function PlayerShell(target: PlayerTarget) {
       <div className="relative flex h-full flex-col items-center justify-center gap-5 bg-black text-white">
         <button
           onClick={handleBack}
-          data-autofocus={error ? undefined : ""}
-          aria-label={t("player.back")}
+          data-autofocus={error ? undefined : ''}
+          aria-label={t('player.back')}
           className="absolute top-8 left-10 inline-flex h-11 w-11 items-center justify-center rounded-full text-white/80 transition-all hover:bg-white/15 focus-visible:bg-white focus-visible:text-black focus-visible:outline-none"
         >
           <ChevronLeft size={28} />
@@ -255,7 +232,7 @@ export function PlayerShell(target: PlayerTarget) {
         {error && !loading ? (
           <div className="mx-6 max-w-md text-center">
             <AlertTriangle className="mx-auto mb-4 text-accent" size={40} />
-            <h1 className="mb-2 text-2xl font-bold">{t("player.error_title")}</h1>
+            <h1 className="mb-2 text-2xl font-bold">{t('player.error_title')}</h1>
             <p className="mb-8 text-white/70">{t(playerErrorKey(error))}</p>
             <button
               data-autofocus
@@ -263,7 +240,7 @@ export function PlayerShell(target: PlayerTarget) {
               className="inline-flex items-center gap-2 rounded-md bg-white px-6 py-3 font-semibold text-black transition-transform focus-visible:scale-105 focus-visible:ring-4 focus-visible:ring-white/40 focus-visible:outline-none"
             >
               <RotateCcw size={18} />
-              {t("player.retry")}
+              {t('player.retry')}
             </button>
           </div>
         ) : (
@@ -276,11 +253,9 @@ export function PlayerShell(target: PlayerTarget) {
     );
   }
 
-  const nextEpisode = session.type === "episode" ? session.nextEpisode : null;
-  const nextLabel = nextEpisode
-    ? episodeCode(nextEpisode.season, nextEpisode.episode_num)
-    : undefined;
-  const isLive = session.type === "live";
+  const nextEpisode = session.type === 'episode' ? session.nextEpisode : null;
+  const nextLabel = nextEpisode ? episodeCode(nextEpisode.season, nextEpisode.episode_num) : undefined;
+  const isLive = session.type === 'live';
 
   return (
     <div className="relative h-full bg-black">
@@ -326,7 +301,7 @@ export function PlayerShell(target: PlayerTarget) {
               onSubtitleReset={() => resetSubtitlePreferences(profileId)}
               onZap={(streamId) =>
                 void navigate({
-                  to: "/live/$streamId",
+                  to: '/live/$streamId',
                   params: { streamId: String(streamId) },
                   replace: true,
                 })
@@ -334,7 +309,7 @@ export function PlayerShell(target: PlayerTarget) {
               onSelectEpisode={handleSelectEpisode}
               onSelectMovieSimilar={(vodId) =>
                 void navigate({
-                  to: "/movies/$vodId/play",
+                  to: '/movies/$vodId/play',
                   params: { vodId: String(vodId) },
                   replace: true,
                 })

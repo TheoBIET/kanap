@@ -1,23 +1,25 @@
-import { useCallback } from "react";
-import { useTranslation } from "react-i18next";
-import { Film } from "lucide-react";
-import { VirtualGrid } from "@/shared/components/VirtualGrid";
-import { CatalogScreen } from "@/shared/components/CatalogScreen";
-import { CategoryTabs } from "@/shared/components/CategoryTabs";
-import { MediaTile } from "@/shared/components/MediaTile";
-import { resolveCatalogView } from "@/shared/components/catalogView";
-import { useCatalogScope } from "@/shared/hooks/useCatalogScope";
-import { useCatalogSearch, useCategorySelection } from "@/shared/hooks/useCatalogSearch";
-import { usePrimaryFocus } from "@/shared/hooks/useScreenFocus";
-import { useVodCategories, useVodStreams, useSearchVodStreams } from "../hooks/useMovies";
-import type { VodStream } from "@/shared/types/xtream";
+import { Film } from 'lucide-react';
+import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { CatalogScreen } from '@/shared/components/CatalogScreen';
+import { resolveCatalogView } from '@/shared/components/catalogView';
+import { CategoryTabs } from '@/shared/components/CategoryTabs';
+import { MediaTile } from '@/shared/components/MediaTile';
+import { VirtualGrid } from '@/shared/components/VirtualGrid';
+import { useCatalogScope } from '@/shared/hooks/useCatalogScope';
+import { useCatalogSearch, useCategorySelection } from '@/shared/hooks/useCatalogSearch';
+import { usePrimaryFocus } from '@/shared/hooks/useScreenFocus';
+import type { VodStream } from '@/shared/types/xtream';
+
+import { useVodCategories, useVodStreams, useSearchVodStreams } from '../hooks/useMovies';
 
 export function MoviesPage() {
   const { t } = useTranslation();
   const scope = useCatalogScope();
   const categories = useVodCategories();
   const [categoryId, setCategoryId] = useCategorySelection(categories.data);
-  const search = useCatalogSearch(t("movies.search"));
+  const search = useCatalogSearch(t('movies.search'));
 
   const categoryQuery = useVodStreams(categoryId);
   const searchQuery = useSearchVodStreams(search.query);
@@ -33,15 +35,15 @@ export function MoviesPage() {
     itemCount: items.length,
     isSearching: search.isSearching,
   });
-  usePrimaryFocus(view !== "loading");
+  usePrimaryFocus(view !== 'loading');
 
   const loadMore = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const retry = () => {
-    if (view === "scope-error") scope.retry();
-    else if (view === "categories-error") void categories.refetch();
+    if (view === 'scope-error') scope.retry();
+    else if (view === 'categories-error') void categories.refetch();
     else void list.refetch();
   };
 
@@ -61,13 +63,13 @@ export function MoviesPage() {
 
   return (
     <CatalogScreen
-      title={t("movies.title")}
-      countLabel={t("movies.count", { count: total })}
+      title={t('movies.title')}
+      countLabel={t('movies.count', { count: total })}
       view={view}
       aspect="poster"
       emptyIcon={Film}
-      emptyTitle={t("movies.no_movies")}
-      emptyDescription={t("catalog.empty_hint")}
+      emptyTitle={t('movies.no_movies')}
+      emptyDescription={t('catalog.empty_hint')}
       searchQuery={search.query}
       error={scope.error ?? categories.error ?? list.error}
       onRetry={retry}

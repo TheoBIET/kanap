@@ -1,4 +1,4 @@
-import { cn } from "../utils/cn";
+import { cn } from '../utils/cn';
 
 interface StepIndicatorProps {
   currentStep: number;
@@ -15,25 +15,21 @@ export function StepIndicator({ currentStep, totalSteps, labels }: StepIndicator
           <div className="flex flex-col items-center">
             <div
               className={cn(
-                "rounded-full transition-all duration-300",
-                index < currentStep && "w-2 h-2 bg-accent",
-                index === currentStep && "w-2.5 h-2.5 bg-white",
-                index > currentStep && "w-2 h-2 bg-white/20",
+                'rounded-full transition-all duration-300',
+                index < currentStep && 'h-2 w-2 bg-accent',
+                index === currentStep && 'h-2.5 w-2.5 bg-white',
+                index > currentStep && 'h-2 w-2 bg-white/20',
               )}
             />
-            {labels[index] && (
-              <span className="mt-2 text-xs text-text-muted whitespace-nowrap">
-                {labels[index]}
-              </span>
-            )}
+            {labels[index] && <span className="mt-2 text-xs whitespace-nowrap text-text-muted">{labels[index]}</span>}
           </div>
 
           {/* Connecting line */}
           {index < totalSteps - 1 && (
             <div
               className={cn(
-                "h-px w-10 mt-[5px] transition-colors duration-300",
-                index < currentStep ? "bg-accent" : "bg-white/10",
+                'mt-[5px] h-px w-10 transition-colors duration-300',
+                index < currentStep ? 'bg-accent' : 'bg-white/10',
               )}
             />
           )}

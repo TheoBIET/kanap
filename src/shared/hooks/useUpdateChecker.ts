@@ -1,7 +1,8 @@
-import { useEffect, useCallback } from "react";
-import { check } from "@tauri-apps/plugin-updater";
-import { relaunch } from "@tauri-apps/plugin-process";
-import { useUpdateStore } from "../stores/updateStore";
+import { relaunch } from '@tauri-apps/plugin-process';
+import { check } from '@tauri-apps/plugin-updater';
+import { useEffect, useCallback } from 'react';
+
+import { useUpdateStore } from '../stores/updateStore';
 
 const CHECK_DELAY_MS = 5_000;
 const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1_000; // 4 hours
@@ -15,16 +16,16 @@ export function useUpdateChecker() {
 
   const checkForUpdate = useCallback(async () => {
     try {
-      setStatus("checking");
+      setStatus('checking');
       const found = await check();
       if (found) {
         setAvailable(found);
       } else {
-        setStatus("idle");
+        setStatus('idle');
       }
     } catch {
       // Silent fail — no network or endpoint not configured yet
-      setStatus("idle");
+      setStatus('idle');
     }
   }, [setStatus, setAvailable]);
 
@@ -42,20 +43,20 @@ export function useUpdateChecker() {
     if (!update) return;
 
     try {
-      setStatus("downloading");
+      setStatus('downloading');
       let totalBytes = 0;
       let downloadedBytes = 0;
 
       await update.downloadAndInstall((event) => {
-        if (event.event === "Started") {
+        if (event.event === 'Started') {
           totalBytes = event.data.contentLength ?? 0;
-        } else if (event.event === "Progress") {
+        } else if (event.event === 'Progress') {
           downloadedBytes += event.data.chunkLength;
           if (totalBytes > 0) {
             setProgress(Math.round((downloadedBytes / totalBytes) * 100));
           }
-        } else if (event.event === "Finished") {
-          setStatus("ready");
+        } else if (event.event === 'Finished') {
+          setStatus('ready');
         }
       });
     } catch (err) {

@@ -1008,13 +1008,13 @@ OUTILS RECOMMANDÉS
 
 ## Récapitulatif
 
-| # | Prompt | Contenu |
-|---|--------|---------|
-| 1 | Design System | Couleurs, typo, espaces, 12 composants de base avec tous les états |
-| 2 | Onboarding | Setup wizard 2 étapes, sélection profil, saisie PIN |
-| 3 | Home | Hero billboard, rows de contenu, sections catégories, empty state |
-| 4 | Catalogues | Live TV, Films, Séries — grilles, search, filtres, skeleton loading |
-| 5 | Pages détail | Film detail hero, série detail + saisons/épisodes, contenu similaire |
-| 6 | Player Premium | Contrôles complets, panneau sous-titres customisable, panneau audio, next episode, PiP |
-| 7 | Admin | Sources CRUD + sync, profils CRUD + assignation sources, modales |
-| 8 | Animations | 11 catégories d'animations, principes, performance, outils |
+| #   | Prompt         | Contenu                                                                                |
+| --- | -------------- | -------------------------------------------------------------------------------------- |
+| 1   | Design System  | Couleurs, typo, espaces, 12 composants de base avec tous les états                     |
+| 2   | Onboarding     | Setup wizard 2 étapes, sélection profil, saisie PIN                                    |
+| 3   | Home           | Hero billboard, rows de contenu, sections catégories, empty state                      |
+| 4   | Catalogues     | Live TV, Films, Séries — grilles, search, filtres, skeleton loading                    |
+| 5   | Pages détail   | Film detail hero, série detail + saisons/épisodes, contenu similaire                   |
+| 6   | Player Premium | Contrôles complets, panneau sous-titres customisable, panneau audio, next episode, PiP |
+| 7   | Admin          | Sources CRUD + sync, profils CRUD + assignation sources, modales                       |
+| 8   | Animations     | 11 catégories d'animations, principes, performance, outils                             |

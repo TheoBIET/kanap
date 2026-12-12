@@ -1,4 +1,3 @@
-import { useTranslation } from "react-i18next";
 import {
   Captions,
   ChevronLeft,
@@ -16,9 +15,12 @@ import {
   Volume1,
   Volume2,
   VolumeX,
-} from "lucide-react";
-import { cn } from "@/shared/utils/cn";
-import type { PlayerPanel } from "./VideoPlayer";
+} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+
+import { cn } from '@/shared/utils/cn';
+
+import type { PlayerPanel } from './VideoPlayer';
 
 interface PlayerControlsProps {
   title?: string;
@@ -50,21 +52,21 @@ interface PlayerControlsProps {
 }
 
 function formatTime(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
   const s = Math.floor(seconds % 60);
-  const mm = h > 0 ? String(m).padStart(2, "0") : String(m);
-  return `${h > 0 ? `${h}:` : ""}${mm}:${String(s).padStart(2, "0")}`;
+  const mm = h > 0 ? String(m).padStart(2, '0') : String(m);
+  return `${h > 0 ? `${h}:` : ''}${mm}:${String(s).padStart(2, '0')}`;
 }
 
 const iconButton =
-  "inline-flex h-11 w-11 items-center justify-center rounded-full text-white/85 transition-all hover:bg-white/15 hover:text-white focus-visible:scale-110 focus-visible:bg-white focus-visible:text-black focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30";
+  'inline-flex h-11 w-11 items-center justify-center rounded-full text-white/85 transition-all hover:bg-white/15 hover:text-white focus-visible:scale-110 focus-visible:bg-white focus-visible:text-black focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30';
 
 const pillButton = (active: boolean) =>
   cn(
-    "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-all focus-visible:scale-105 focus-visible:bg-white focus-visible:text-black focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30",
-    active ? "bg-white/20 text-white" : "text-white/80 hover:bg-white/15 hover:text-white",
+    'inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-all focus-visible:scale-105 focus-visible:bg-white focus-visible:text-black focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30',
+    active ? 'bg-white/20 text-white' : 'text-white/80 hover:bg-white/15 hover:text-white',
   );
 
 export function PlayerControls({
@@ -104,26 +106,24 @@ export function PlayerControls({
       {/* Top: back, title */}
       <div className="absolute inset-x-0 top-0 flex items-start justify-between bg-gradient-to-b from-black/80 via-black/30 to-transparent px-10 pt-8 pb-16">
         <div className="flex min-w-0 items-center gap-4">
-          <button onClick={onBack} aria-label={t("player.back")} className={iconButton}>
+          <button onClick={onBack} aria-label={t('player.back')} className={iconButton}>
             <ChevronLeft size={28} />
           </button>
-          {title && (
-            <h1 className="truncate text-xl font-semibold text-white drop-shadow">{title}</h1>
-          )}
+          {title && <h1 className="truncate text-xl font-semibold text-white drop-shadow">{title}</h1>}
           {isLive && (
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded bg-accent px-2 py-0.5 text-xs font-bold tracking-wider text-white uppercase">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-              {t("player.live")}
+              {t('player.live')}
             </span>
           )}
         </div>
         <button
-          onClick={() => onTogglePanel("info")}
-          aria-pressed={activePanel === "info"}
-          className={pillButton(activePanel === "info")}
+          onClick={() => onTogglePanel('info')}
+          aria-pressed={activePanel === 'info'}
+          className={pillButton(activePanel === 'info')}
         >
           <Info size={18} />
-          <span>{t("player.info")}</span>
+          <span>{t('player.info')}</span>
         </button>
       </div>
 
@@ -133,8 +133,8 @@ export function PlayerControls({
           onPreviousChannel && (
             <button
               onClick={onPreviousChannel}
-              aria-label={t("player.previous_channel")}
-              className={cn(iconButton, "pointer-events-auto h-14 w-14 bg-black/30")}
+              aria-label={t('player.previous_channel')}
+              className={cn(iconButton, 'pointer-events-auto h-14 w-14 bg-black/30')}
             >
               <ChevronUp size={28} />
             </button>
@@ -142,8 +142,8 @@ export function PlayerControls({
         ) : (
           <button
             onClick={() => onSeekBy(-10)}
-            aria-label={t("player.rewind")}
-            className={cn(iconButton, "pointer-events-auto h-14 w-14 bg-black/30")}
+            aria-label={t('player.rewind')}
+            className={cn(iconButton, 'pointer-events-auto h-14 w-14 bg-black/30')}
           >
             <RotateCcw size={26} />
           </button>
@@ -151,8 +151,8 @@ export function PlayerControls({
         <button
           data-player-primary
           onClick={onTogglePlay}
-          aria-label={isPlaying ? t("player.pause") : t("player.play")}
-          className={cn(iconButton, "pointer-events-auto h-20 w-20 bg-black/40")}
+          aria-label={isPlaying ? t('player.pause') : t('player.play')}
+          className={cn(iconButton, 'pointer-events-auto h-20 w-20 bg-black/40')}
         >
           {isPlaying ? (
             <Pause size={38} fill="currentColor" />
@@ -164,8 +164,8 @@ export function PlayerControls({
           onNextChannel && (
             <button
               onClick={onNextChannel}
-              aria-label={t("player.next_channel")}
-              className={cn(iconButton, "pointer-events-auto h-14 w-14 bg-black/30")}
+              aria-label={t('player.next_channel')}
+              className={cn(iconButton, 'pointer-events-auto h-14 w-14 bg-black/30')}
             >
               <ChevronDown size={28} />
             </button>
@@ -173,8 +173,8 @@ export function PlayerControls({
         ) : (
           <button
             onClick={() => onSeekBy(10)}
-            aria-label={t("player.forward")}
-            className={cn(iconButton, "pointer-events-auto h-14 w-14 bg-black/30")}
+            aria-label={t('player.forward')}
+            className={cn(iconButton, 'pointer-events-auto h-14 w-14 bg-black/30')}
           >
             <RotateCw size={26} />
           </button>
@@ -188,7 +188,7 @@ export function PlayerControls({
             <div
               role="slider"
               tabIndex={0}
-              aria-label={t("player.seek_bar")}
+              aria-label={t('player.seek_bar')}
               aria-valuemin={0}
               aria-valuemax={Math.round(duration)}
               aria-valuenow={Math.round(currentTime)}
@@ -218,9 +218,7 @@ export function PlayerControls({
               />
             </div>
             <span className="min-w-[4.5rem] text-right font-mono text-sm text-white/80 tabular-nums">
-              {duration > 0
-                ? `-${formatTime(Math.max(0, duration - currentTime))}`
-                : formatTime(currentTime)}
+              {duration > 0 ? `-${formatTime(Math.max(0, duration - currentTime))}` : formatTime(currentTime)}
             </span>
           </div>
         )}
@@ -229,29 +227,17 @@ export function PlayerControls({
           <div className="flex items-center gap-1">
             <button
               onClick={onTogglePlay}
-              aria-label={isPlaying ? t("player.pause") : t("player.play")}
+              aria-label={isPlaying ? t('player.pause') : t('player.play')}
               className={iconButton}
             >
-              {isPlaying ? (
-                <Pause size={22} fill="currentColor" />
-              ) : (
-                <Play size={22} fill="currentColor" />
-              )}
+              {isPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}
             </button>
             {!isLive && (
               <>
-                <button
-                  onClick={() => onSeekBy(-10)}
-                  aria-label={t("player.rewind")}
-                  className={iconButton}
-                >
+                <button onClick={() => onSeekBy(-10)} aria-label={t('player.rewind')} className={iconButton}>
                   <RotateCcw size={20} />
                 </button>
-                <button
-                  onClick={() => onSeekBy(10)}
-                  aria-label={t("player.forward")}
-                  className={iconButton}
-                >
+                <button onClick={() => onSeekBy(10)} aria-label={t('player.forward')} className={iconButton}>
                   <RotateCw size={20} />
                 </button>
               </>
@@ -259,7 +245,7 @@ export function PlayerControls({
             <div className="group/volume flex items-center">
               <button
                 onClick={onToggleMute}
-                aria-label={isMuted ? t("player.unmute") : t("player.mute")}
+                aria-label={isMuted ? t('player.unmute') : t('player.mute')}
                 className={iconButton}
               >
                 <VolumeIcon size={22} />
@@ -270,7 +256,7 @@ export function PlayerControls({
                 max="1"
                 step="0.05"
                 value={isMuted ? 0 : volume}
-                aria-label={t("player.volume")}
+                aria-label={t('player.volume')}
                 data-nav-ignore
                 tabIndex={-1}
                 onChange={(event) => onVolumeChange(Number(event.target.value))}
@@ -284,31 +270,31 @@ export function PlayerControls({
               <button onClick={onPlayNext} className={pillButton(false)}>
                 <SkipForward size={18} fill="currentColor" />
                 <span>
-                  {t("player.next_episode")} · {nextLabel}
+                  {t('player.next_episode')} · {nextLabel}
                 </span>
               </button>
             )}
             <button
-              onClick={() => onTogglePanel("subtitles")}
+              onClick={() => onTogglePanel('subtitles')}
               disabled={subtitleCount === 0}
-              aria-pressed={activePanel === "subtitles"}
-              className={pillButton(activePanel === "subtitles" || subtitleEnabled)}
+              aria-pressed={activePanel === 'subtitles'}
+              className={pillButton(activePanel === 'subtitles' || subtitleEnabled)}
             >
               <Captions size={18} />
-              <span>{t("player.subtitles")}</span>
+              <span>{t('player.subtitles')}</span>
             </button>
             <button
-              onClick={() => onTogglePanel("audio")}
+              onClick={() => onTogglePanel('audio')}
               disabled={audioCount < 2}
-              aria-pressed={activePanel === "audio"}
-              className={pillButton(activePanel === "audio")}
+              aria-pressed={activePanel === 'audio'}
+              className={pillButton(activePanel === 'audio')}
             >
               <Languages size={18} />
-              <span>{t("player.audio")}</span>
+              <span>{t('player.audio')}</span>
             </button>
             <button
               onClick={onToggleFullscreen}
-              aria-label={isFullscreen ? t("player.exit_fullscreen") : t("player.fullscreen")}
+              aria-label={isFullscreen ? t('player.exit_fullscreen') : t('player.fullscreen')}
               className={iconButton}
             >
               {isFullscreen ? <Minimize size={20} /> : <Maximize size={20} />}

@@ -1,6 +1,7 @@
-import { useEffect } from "react";
-import { focusInitialElement } from "../tv/useRemoteNavigation";
-import { focusElement } from "../tv/spatialNavigation";
+import { useEffect } from 'react';
+
+import { focusElement } from '../tv/spatialNavigation';
+import { focusInitialElement } from '../tv/useRemoteNavigation';
 
 /** The element the app focused by itself on arrival (not the user's choice). */
 let autoFocused: Element | null = null;
@@ -27,8 +28,8 @@ export function usePrimaryFocus(ready: boolean) {
   useEffect(() => {
     if (!ready) return;
     const frame = requestAnimationFrame(() => {
-      if (document.querySelector("[data-nav-scope]")) return;
-      const target = document.querySelector<HTMLElement>("[data-autofocus]");
+      if (document.querySelector('[data-nav-scope]')) return;
+      const target = document.querySelector<HTMLElement>('[data-autofocus]');
       const active = document.activeElement;
       if (!target || target === active) return;
       if (nothingFocused(active) || active === autoFocused) {

@@ -1,9 +1,10 @@
-import i18n from "i18next";
-import { initReactI18next } from "react-i18next";
-import fr from "./fr.json";
-import en from "./en.json";
+import i18n from 'i18next';
+import { initReactI18next } from 'react-i18next';
 
-export const SUPPORTED_LOCALES = ["fr", "en"] as const;
+import en from './en.json';
+import fr from './fr.json';
+
+export const SUPPORTED_LOCALES = ['fr', 'en'] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 /** The saved locale wins; otherwise French on French systems, English elsewhere. */
@@ -12,14 +13,14 @@ export function resolveLocale(saved: string | null | undefined, systemLanguage: 
   if (normalized && (SUPPORTED_LOCALES as readonly string[]).includes(normalized)) {
     return normalized as Locale;
   }
-  return systemLanguage.toLowerCase().startsWith("fr") ? "fr" : "en";
+  return systemLanguage.toLowerCase().startsWith('fr') ? 'fr' : 'en';
 }
 
 function syncDocumentLanguage(language: string) {
   document.documentElement.lang = language;
 }
 
-i18n.on("languageChanged", syncDocumentLanguage);
+i18n.on('languageChanged', syncDocumentLanguage);
 
 i18n.use(initReactI18next).init({
   resources: {
@@ -27,7 +28,7 @@ i18n.use(initReactI18next).init({
     en: { translation: en },
   },
   lng: resolveLocale(null, navigator.language),
-  fallbackLng: "en",
+  fallbackLng: 'en',
   interpolation: {
     escapeValue: false,
   },

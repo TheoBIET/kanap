@@ -1,15 +1,16 @@
-import type { QueryClient } from "@tanstack/react-query";
-import { invoke } from "@tauri-apps/api/core";
-import { reconcileActiveProfile, useProfileStore } from "../stores/profileStore";
-import type { Profile } from "../types/profile";
-import { queryKeys } from "./queryKeys";
+import type { QueryClient } from '@tanstack/react-query';
+import { invoke } from '@tauri-apps/api/core';
+
+import { reconcileActiveProfile, useProfileStore } from '../stores/profileStore';
+import type { Profile } from '../types/profile';
+import { queryKeys } from './queryKeys';
 
 const PROFILES_STALE_TIME = 30 * 1000;
 
 export function profilesQueryOptions() {
   return {
     queryKey: queryKeys.profiles(),
-    queryFn: () => invoke<Profile[]>("get_profiles"),
+    queryFn: () => invoke<Profile[]>('get_profiles'),
     staleTime: PROFILES_STALE_TIME,
   };
 }

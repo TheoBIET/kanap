@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient } from '@tanstack/react-query';
 
 /** The single query cache of the app, shared by React and the router guards. */
 export const queryClient = new QueryClient({

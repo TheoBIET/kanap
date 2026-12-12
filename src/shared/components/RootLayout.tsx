@@ -1,11 +1,12 @@
-import { useCallback, useEffect } from "react";
-import { Outlet, useRouter } from "@tanstack/react-router";
-import { useRemoteNavigation } from "../tv/useRemoteNavigation";
-import { focusScreenOnArrival } from "../hooks/useScreenFocus";
-import { UpdateModal } from "./UpdateModal";
+import { Outlet, useRouter } from '@tanstack/react-router';
+import { useCallback, useEffect } from 'react';
+
+import { focusScreenOnArrival } from '../hooks/useScreenFocus';
+import { useRemoteNavigation } from '../tv/useRemoteNavigation';
+import { UpdateModal } from './UpdateModal';
 
 /** Screens where "Back" has nowhere to go: the remote's Back key does nothing. */
-const BACK_STOPS = new Set(["/", "/profiles", "/setup"]);
+const BACK_STOPS = new Set(['/', '/profiles', '/setup']);
 
 export function RootLayout() {
   const router = useRouter();
@@ -16,7 +17,7 @@ export function RootLayout() {
     if (router.history.canGoBack()) {
       router.history.back();
     } else {
-      void router.navigate({ to: "/profiles" });
+      void router.navigate({ to: '/profiles' });
     }
   }, [router]);
 
@@ -24,7 +25,7 @@ export function RootLayout() {
 
   useEffect(
     () =>
-      router.subscribe("onResolved", () => {
+      router.subscribe('onResolved', () => {
         requestAnimationFrame(focusScreenOnArrival);
       }),
     [router],

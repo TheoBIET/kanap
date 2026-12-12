@@ -1,5 +1,6 @@
-import type { QueryClient } from "@tanstack/react-query";
-import { queryKeys } from "./queryKeys";
+import type { QueryClient } from '@tanstack/react-query';
+
+import { queryKeys } from './queryKeys';
 
 /**
  * What to refresh after each kind of mutation. Keeping the rules here means
@@ -17,10 +18,7 @@ export function invalidateCatalog(client: QueryClient) {
 
 /** A source was deleted, (un)assigned, or a profile's active source changed. */
 export function invalidateSources(client: QueryClient) {
-  return Promise.all([
-    client.invalidateQueries({ queryKey: ["profile"] }),
-    invalidateCatalog(client),
-  ]);
+  return Promise.all([client.invalidateQueries({ queryKey: ['profile'] }), invalidateCatalog(client)]);
 }
 
 /** A profile was created, edited or deleted (name, PIN, adult filter…). */

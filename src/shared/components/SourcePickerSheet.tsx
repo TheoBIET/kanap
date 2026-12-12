@@ -1,8 +1,9 @@
-import { useEffect, useRef } from "react";
-import { useTranslation } from "react-i18next";
-import { X, Star, Play, Check } from "lucide-react";
-import { cn } from "../utils/cn";
-import type { StreamSourceInfo } from "../types/tmdb";
+import { X, Star, Play, Check } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { StreamSourceInfo } from '../types/tmdb';
+import { cn } from '../utils/cn';
 
 interface SourcePickerSheetProps {
   /** Render the sheet only while it is open: it animates in on mount. */
@@ -15,30 +16,24 @@ interface SourcePickerSheetProps {
 }
 
 /** Bottom sheet listing the versions of a title (same TMDB id). */
-export function SourcePickerSheet({
-  onClose,
-  sources,
-  onSelect,
-  currentStreamId,
-  title,
-}: SourcePickerSheetProps) {
+export function SourcePickerSheet({ onClose, sources, onSelect, currentStreamId, title }: SourcePickerSheetProps) {
   const { t } = useTranslation();
   const listRef = useRef<HTMLDivElement>(null);
   const returnFocusRef = useRef<Element | null>(null);
 
   useEffect(() => {
     returnFocusRef.current = document.activeElement;
-    listRef.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+    listRef.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === 'Escape') {
         event.preventDefault();
         onClose();
       }
     };
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener('keydown', handleKeyDown);
       const previous = returnFocusRef.current;
       if (previous instanceof HTMLElement && document.contains(previous)) {
         previous.focus({ preventScroll: true });
@@ -46,9 +41,7 @@ export function SourcePickerSheet({
     };
   }, [onClose]);
 
-  const sorted = [...sources].sort((a, b) =>
-    a.is_recommended === b.is_recommended ? 0 : a.is_recommended ? -1 : 1,
-  );
+  const sorted = [...sources].sort((a, b) => (a.is_recommended === b.is_recommended ? 0 : a.is_recommended ? -1 : 1));
 
   return (
     <div
@@ -56,25 +49,25 @@ export function SourcePickerSheet({
       role="dialog"
       aria-modal="true"
       aria-labelledby="source-picker-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-md animate-[fade-in_200ms_ease-out]"
+      className="fixed inset-0 z-50 flex animate-[fade-in_200ms_ease-out] items-end justify-center bg-black/70 backdrop-blur-md"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[36rem] rounded-t-2xl border-t border-border bg-bg-tertiary shadow-[0_-8px_24px_rgba(0,0,0,0.5)] animate-[sheet-in_300ms_ease-out]">
-        <div className="flex justify-center pb-1 pt-3">
+      <div className="w-full max-w-[36rem] animate-[sheet-in_300ms_ease-out] rounded-t-2xl border-t border-border bg-bg-tertiary shadow-[0_-8px_24px_rgba(0,0,0,0.5)]">
+        <div className="flex justify-center pt-3 pb-1">
           <div className="h-1 w-10 rounded-full bg-white/20" />
         </div>
 
-        <div className="flex items-center justify-between px-6 pb-3 pt-2">
+        <div className="flex items-center justify-between px-6 pt-2 pb-3">
           <h2 id="source-picker-title" className="text-base font-semibold text-text-primary">
-            {title ?? t("home.choose_source")}
+            {title ?? t('home.choose_source')}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label={t("common.close")}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary cursor-pointer"
+            aria-label={t('common.close')}
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
           >
             <X size={18} />
           </button>
@@ -90,10 +83,8 @@ export function SourcePickerSheet({
                 onClick={() => onSelect(source.stream_id, source.stream_type)}
                 aria-current={current || undefined}
                 className={cn(
-                  "focus-soft flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors cursor-pointer",
-                  source.is_recommended
-                    ? "bg-accent/10 hover:bg-accent/20"
-                    : "hover:bg-surface-hover",
+                  'flex w-full cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors focus-soft',
+                  source.is_recommended ? 'bg-accent/10 hover:bg-accent/20' : 'hover:bg-surface-hover',
                 )}
               >
                 {current ? (
@@ -105,7 +96,7 @@ export function SourcePickerSheet({
                 {source.is_recommended && (
                   <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-accent">
                     <Star size={12} className="fill-accent" />
-                    {t("home.recommended")}
+                    {t('home.recommended')}
                   </span>
                 )}
               </button>

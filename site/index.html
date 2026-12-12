@@ -23,21 +23,21 @@
     <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin />
     <style>
       @font-face {
-        font-family: "Fraunces";
-        src: url("fonts/fraunces.woff2") format("woff2");
+        font-family: 'Fraunces';
+        src: url('fonts/fraunces.woff2') format('woff2');
         font-weight: 100 900;
         font-display: swap;
       }
       @font-face {
-        font-family: "Fraunces";
-        src: url("fonts/fraunces-italic.woff2") format("woff2");
+        font-family: 'Fraunces';
+        src: url('fonts/fraunces-italic.woff2') format('woff2');
         font-weight: 100 900;
         font-style: italic;
         font-display: swap;
       }
       @font-face {
-        font-family: "Instrument Sans";
-        src: url("fonts/instrument-sans.woff2") format("woff2");
+        font-family: 'Instrument Sans';
+        src: url('fonts/instrument-sans.woff2') format('woff2');
         font-weight: 400 700;
         font-display: swap;
       }
@@ -51,8 +51,8 @@
         --cream-2: rgb(246 237 228 / 0.68);
         --cream-3: rgb(246 237 228 / 0.42);
         --line: rgb(246 237 228 / 0.1);
-        --display: "Fraunces", Georgia, serif;
-        --body: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+        --display: 'Fraunces', Georgia, serif;
+        --body: 'Instrument Sans', 'Helvetica Neue', Arial, sans-serif;
         --gutter: clamp(1.25rem, 5vw, 5rem);
         --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
       }
@@ -73,7 +73,7 @@
       }
       /* Film grain over everything, very faint. */
       body::after {
-        content: "";
+        content: '';
         position: fixed;
         inset: -50%;
         pointer-events: none;
@@ -126,8 +126,8 @@
         font-family: var(--display);
         font-weight: 600;
         font-variation-settings:
-          "SOFT" 100,
-          "WONK" 0;
+          'SOFT' 100,
+          'WONK' 0;
         letter-spacing: -0.02em;
         line-height: 1.02;
         margin: 0;
@@ -138,8 +138,8 @@
       em {
         font-style: italic;
         font-variation-settings:
-          "SOFT" 100,
-          "WONK" 1;
+          'SOFT' 100,
+          'WONK' 1;
       }
       .red {
         background: linear-gradient(100deg, var(--ember), var(--velvet) 70%);
@@ -455,7 +455,7 @@
           box-shadow 0.35s var(--ease);
       }
       .tile.progress::after {
-        content: "";
+        content: '';
         position: absolute;
         left: 0;
         bottom: 0;
@@ -540,9 +540,7 @@
       }
 
       .features {
-        background:
-          radial-gradient(ellipse 60% 50% at 0% 0%, rgb(229 18 43 / 0.12), transparent 70%),
-          var(--ground-2);
+        background: radial-gradient(ellipse 60% 50% at 0% 0%, rgb(229 18 43 / 0.12), transparent 70%), var(--ground-2);
         border-block: 1px solid var(--line);
       }
       .features header,
@@ -675,11 +673,7 @@
 
       .private {
         text-align: center;
-        background: radial-gradient(
-          ellipse 50% 70% at 50% 100%,
-          rgb(229 18 43 / 0.16),
-          transparent 70%
-        );
+        background: radial-gradient(ellipse 50% 70% at 50% 100%, rgb(229 18 43 / 0.16), transparent 70%);
       }
       .private h2 {
         max-width: 18ch;
@@ -731,7 +725,7 @@
         font: 600 1.35rem/1.3 var(--display);
       }
       .faq summary::after {
-        content: "+";
+        content: '+';
         color: var(--ember);
         transition: transform 0.3s var(--ease);
       }
@@ -833,9 +827,8 @@
         <div class="wrap">
           <h1 id="title">Your IPTV,<em class="red">on the couch.</em></h1>
           <p class="lede">
-            Kanap turns your Xtream Codes subscription into a real streaming app: a profile for
-            everyone, posters and trailers, and a player that picks up exactly where you left off.
-            Remote in hand.
+            Kanap turns your Xtream Codes subscription into a real streaming app: a profile for everyone, posters and
+            trailers, and a player that picks up exactly where you left off. Remote in hand.
           </p>
           <div class="cta">
             <a class="btn btn-primary" href="#download">
@@ -854,9 +847,7 @@
             </a>
             <a class="btn btn-ghost" href="https://github.com/TheoBIET/kanap">Read the code</a>
           </div>
-          <p class="platforms">
-            <span data-version>Free</span> · macOS · Windows · Linux · Android TV
-          </p>
+          <p class="platforms"><span data-version>Free</span> · macOS · Windows · Linux · Android TV</p>
         </div>
 
         <div class="room" aria-hidden="true">
@@ -866,15 +857,13 @@
                 <div class="meta">
                   <div class="tag">Continue watching</div>
                   <div class="title">The Long Evening</div>
-                  <div class="desc">
-                    Season 2 · Episode 4. You stopped at 31:12, right before the good part.
-                  </div>
+                  <div class="desc">Season 2 · Episode 4. You stopped at 31:12, right before the good part.</div>
                   <div class="play">▶ Resume</div>
                 </div>
               </div>
               <div class="topbar">
-                <b>Kanap</b><span>Home</span><span>Live TV</span><span>Films</span
-                ><span>Series</span><span class="avatar"></span>
+                <b>Kanap</b><span>Home</span><span>Live TV</span><span>Films</span><span>Series</span
+                ><span class="avatar"></span>
               </div>
               <div class="rows">
                 <div>
@@ -900,39 +889,18 @@
                       class="tile progress"
                       style="--p: 12%; background: linear-gradient(135deg, #2b2d42, #8d99ae)"
                     ></div>
-                    <div
-                      class="tile"
-                      style="background: linear-gradient(135deg, #4a0d1a, #e5122b)"
-                    ></div>
+                    <div class="tile" style="background: linear-gradient(135deg, #4a0d1a, #e5122b)"></div>
                   </div>
                 </div>
                 <div>
                   <div class="row-label">Tonight on live TV</div>
                   <div class="tiles" data-row>
-                    <div
-                      class="tile"
-                      style="background: linear-gradient(135deg, #1a1a2e, #e94560)"
-                    ></div>
-                    <div
-                      class="tile"
-                      style="background: linear-gradient(135deg, #283c63, #f85f73)"
-                    ></div>
-                    <div
-                      class="tile"
-                      style="background: linear-gradient(135deg, #222831, #00adb5)"
-                    ></div>
-                    <div
-                      class="tile"
-                      style="background: linear-gradient(135deg, #3d2c2e, #c8b6a6)"
-                    ></div>
-                    <div
-                      class="tile"
-                      style="background: linear-gradient(135deg, #2d132c, #ee4540)"
-                    ></div>
-                    <div
-                      class="tile"
-                      style="background: linear-gradient(135deg, #1b262c, #3282b8)"
-                    ></div>
+                    <div class="tile" style="background: linear-gradient(135deg, #1a1a2e, #e94560)"></div>
+                    <div class="tile" style="background: linear-gradient(135deg, #283c63, #f85f73)"></div>
+                    <div class="tile" style="background: linear-gradient(135deg, #222831, #00adb5)"></div>
+                    <div class="tile" style="background: linear-gradient(135deg, #3d2c2e, #c8b6a6)"></div>
+                    <div class="tile" style="background: linear-gradient(135deg, #2d132c, #ee4540)"></div>
+                    <div class="tile" style="background: linear-gradient(135deg, #1b262c, #3282b8)"></div>
                   </div>
                 </div>
               </div>
@@ -965,8 +933,8 @@
             <p class="eyebrow">How it feels</p>
             <h2 id="evening-title">An evening, in <em class="red">three presses.</em></h2>
             <p>
-              No menus to fight, no list of four thousand channels named in capitals. Kanap does the
-              sorting so the evening starts in seconds.
+              No menus to fight, no list of four thousand channels named in capitals. Kanap does the sorting so the
+              evening starts in seconds.
             </p>
           </div>
           <ol class="steps">
@@ -974,9 +942,8 @@
               <div>
                 <h3>Pick your profile</h3>
                 <p>
-                  Everyone has their own: avatar, colour, history, favourites, subtitles. A PIN if
-                  you want one, and adult categories hidden for the kids, everywhere, search
-                  included.
+                  Everyone has their own: avatar, colour, history, favourites, subtitles. A PIN if you want one, and
+                  adult categories hidden for the kids, everywhere, search included.
                 </p>
               </div>
             </li>
@@ -984,8 +951,8 @@
               <div>
                 <h3>Press <kbd>OK</kbd> on “Continue watching”</h3>
                 <p>
-                  The film starts again at the exact second you stopped, on the TV or on your
-                  laptop. Series open on the right episode.
+                  The film starts again at the exact second you stopped, on the TV or on your laptop. Series open on the
+                  right episode.
                 </p>
               </div>
             </li>
@@ -1006,9 +973,7 @@
         <div class="wrap">
           <div class="section-head reveal">
             <p class="eyebrow">Features</p>
-            <h2 id="features-title">
-              Everything a streaming app does. <em>On your subscription.</em>
-            </h2>
+            <h2 id="features-title">Everything a streaming app does. <em>On your subscription.</em></h2>
           </div>
           <div class="grid">
             <div class="card reveal">
@@ -1026,8 +991,8 @@
               </svg>
               <h3>A home page worth opening</h3>
               <p>
-                Trending, by genre, what you were watching: rows built from your catalogue and
-                dressed by TMDB with posters, synopses, cast and trailers.
+                Trending, by genre, what you were watching: rows built from your catalogue and dressed by TMDB with
+                posters, synopses, cast and trailers.
               </p>
             </div>
             <div class="card reveal">
@@ -1047,8 +1012,8 @@
               </svg>
               <h3>Live TV with a guide</h3>
               <p>
-                What's on now and next on every channel, zapping with the channel keys, and the
-                whole list a press away without leaving the picture.
+                What's on now and next on every channel, zapping with the channel keys, and the whole list a press away
+                without leaving the picture.
               </p>
             </div>
             <div class="card reveal">
@@ -1066,8 +1031,8 @@
               </svg>
               <h3>Search that understands</h3>
               <p>
-                “Amelie” finds <em>Amélie</em>. Titles that start with your words come first. Fast
-                on catalogues of tens of thousands of titles, because it all lives on your machine.
+                “Amelie” finds <em>Amélie</em>. Titles that start with your words come first. Fast on catalogues of tens
+                of thousands of titles, because it all lives on your machine.
               </p>
             </div>
             <div class="card reveal">
@@ -1084,8 +1049,8 @@
               </svg>
               <h3>A player that plays everything</h3>
               <p>
-                MKV, HEVC and multi-language files are remuxed on the fly. Switch audio tracks,
-                style subtitles, seek anywhere.
+                MKV, HEVC and multi-language files are remuxed on the fly. Switch audio tracks, style subtitles, seek
+                anywhere.
               </p>
             </div>
             <div class="card reveal">
@@ -1102,8 +1067,8 @@
               </svg>
               <h3>Your categories, your order</h3>
               <p>
-                Choose which countries and categories show up, sync once, refresh when you like.
-                Several providers? Each profile picks its own.
+                Choose which countries and categories show up, sync once, refresh when you like. Several providers? Each
+                profile picks its own.
               </p>
             </div>
             <div class="card reveal">
@@ -1139,22 +1104,13 @@
             <h2 id="remote-title">Made for the remote, <em class="red">not adapted to it.</em></h2>
             <ul class="keys">
               <li>
-                <b>Arrows</b
-                ><span
-                  >Move through every screen; the selected card is obvious from three metres.</span
-                >
+                <b>Arrows</b><span>Move through every screen; the selected card is obvious from three metres.</span>
               </li>
+              <li><b>OK</b><span>Open, play, pause. The first press only wakes the controls.</span></li>
               <li>
-                <b>OK</b><span>Open, play, pause. The first press only wakes the controls.</span>
+                <b>Left / Right in the player</b><span>Ten seconds back or ahead; keep pressing to go further.</span>
               </li>
-              <li>
-                <b>Left / Right in the player</b
-                ><span>Ten seconds back or ahead; keep pressing to go further.</span>
-              </li>
-              <li>
-                <b>Back</b
-                ><span>Closes what is open, then goes back. Never quits by surprise.</span>
-              </li>
+              <li><b>Back</b><span>Closes what is open, then goes back. Never quits by surprise.</span></li>
             </ul>
           </div>
         </div>
@@ -1165,9 +1121,8 @@
           <p class="eyebrow">Private by design</p>
           <h2 id="private-title">Your credentials never leave <em>your machine.</em></h2>
           <p>
-            Provider passwords are encrypted on your device. Video goes through a small server that
-            runs inside the app, so the interface never even sees your provider's address. No
-            account, no tracking, no cloud.
+            Provider passwords are encrypted on your device. Video goes through a small server that runs inside the app,
+            so the interface never even sees your provider's address. No account, no tracking, no cloud.
           </p>
         </div>
       </section>
@@ -1177,10 +1132,7 @@
           <div class="section-head reveal">
             <p class="eyebrow">Download</p>
             <h2 id="download-title">Pull up a seat.</h2>
-            <p>
-              Kanap is free. It brings no channels or films: you need your own Xtream Codes
-              subscription.
-            </p>
+            <p>Kanap is free. It brings no channels or films: you need your own Xtream Codes subscription.</p>
           </div>
           <div class="grid">
             <a class="card reveal" href="https://github.com/TheoBIET/kanap/releases/latest">
@@ -1201,8 +1153,8 @@
             </a>
           </div>
           <p class="note">
-            Not signed by Apple or Microsoft yet: on macOS, right-click the app and choose Open the
-            first time. On desktop, installing
+            Not signed by Apple or Microsoft yet: on macOS, right-click the app and choose Open the first time. On
+            desktop, installing
             <a href="https://ffmpeg.org/download.html">ffmpeg</a> lets Kanap play MKV and AVI files.
           </p>
         </div>
@@ -1217,29 +1169,29 @@
           <details>
             <summary>Does Kanap come with channels or films?</summary>
             <p>
-              No. Kanap is a player, like a TV without an antenna. It plays what your own Xtream
-              Codes subscription gives you, and it does not recommend or sell any provider.
+              No. Kanap is a player, like a TV without an antenna. It plays what your own Xtream Codes subscription
+              gives you, and it does not recommend or sell any provider.
             </p>
           </details>
           <details>
             <summary>Which subscriptions work?</summary>
             <p>
-              Any provider that gives you an Xtream Codes access: a server address, a username and a
-              password. M3U playlists alone are not supported yet.
+              Any provider that gives you an Xtream Codes access: a server address, a username and a password. M3U
+              playlists alone are not supported yet.
             </p>
           </details>
           <details>
             <summary>Where do posters and synopses come from?</summary>
             <p>
-              From TMDB, with a free API key you add in the settings. Without one, Kanap still works
-              with what your provider sends.
+              From TMDB, with a free API key you add in the settings. Without one, Kanap still works with what your
+              provider sends.
             </p>
           </details>
           <details>
             <summary>Why the name?</summary>
             <p>
-              “Kanap” is how the French say <em>canapé</em> when nobody is listening: the couch,
-              where the evening happens.
+              “Kanap” is how the French say <em>canapé</em> when nobody is listening: the couch, where the evening
+              happens.
             </p>
           </details>
         </div>

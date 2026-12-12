@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect } from 'react';
+
 import {
   KEY_DIRECTIONS,
   activeScope,
@@ -6,17 +7,17 @@ import {
   focusElement,
   focusableElements,
   scrollableAncestor,
-} from "./spatialNavigation";
+} from './spatialNavigation';
 
 /** Keys a TV remote sends for "Back" (Android TV maps it to Escape in WebViews too). */
-const BACK_KEYS = new Set(["Escape", "GoBack", "BrowserBack", "Backspace"]);
+const BACK_KEYS = new Set(['Escape', 'GoBack', 'BrowserBack', 'Backspace']);
 const SCROLL_STEP_RATIO = 0.6;
 
 function isTextField(element: Element | null): element is HTMLInputElement | HTMLTextAreaElement {
   if (element instanceof HTMLTextAreaElement) return true;
   return (
     element instanceof HTMLInputElement &&
-    !["button", "checkbox", "radio", "range", "submit", "reset", "color"].includes(element.type)
+    !['button', 'checkbox', 'radio', 'range', 'submit', 'reset', 'color'].includes(element.type)
   );
 }
 
@@ -24,14 +25,14 @@ function isTextField(element: Element | null): element is HTMLInputElement | HTM
 function caretCanMove(field: HTMLInputElement | HTMLTextAreaElement, key: string) {
   const { selectionStart, selectionEnd, value } = field;
   if (selectionStart === null || selectionEnd === null) return false;
-  if (key === "ArrowLeft") return selectionStart > 0 || selectionEnd > 0;
-  if (key === "ArrowRight") return selectionEnd < value.length;
+  if (key === 'ArrowLeft') return selectionStart > 0 || selectionEnd > 0;
+  if (key === 'ArrowRight') return selectionEnd < value.length;
   return false;
 }
 
 /** A component that handles the arrow keys itself (the video player) owns them. */
 function navigationCaptured() {
-  return document.querySelector("[data-nav-capture]") !== null;
+  return document.querySelector('[data-nav-capture]') !== null;
 }
 
 /** Focus the preferred element of the current screen when nothing is focused. */
@@ -39,7 +40,7 @@ export function focusInitialElement() {
   const focused = document.activeElement;
   if (focused && focused !== document.body && document.contains(focused)) return true;
   const scope = activeScope(null);
-  const preferred = (scope as ParentNode).querySelector<HTMLElement>("[data-autofocus]");
+  const preferred = (scope as ParentNode).querySelector<HTMLElement>('[data-autofocus]');
   const target = preferred ?? focusableElements(scope)[0];
   if (target) {
     focusElement(target);
@@ -68,7 +69,7 @@ export function useRemoteNavigation({ onBack }: Options) {
 
       if (direction) {
         if (isTextField(focused) && caretCanMove(focused, event.key)) return;
-        if (focused instanceof HTMLSelectElement && (direction === "up" || direction === "down")) {
+        if (focused instanceof HTMLSelectElement && (direction === 'up' || direction === 'down')) {
           return;
         }
         event.preventDefault();
@@ -86,10 +87,9 @@ export function useRemoteNavigation({ onBack }: Options) {
         // scroll so more content appears, then try again.
         const scroller = scrollableAncestor(focused, direction);
         if (scroller) {
-          const vertical = direction === "up" || direction === "down";
-          const sign = direction === "up" || direction === "left" ? -1 : 1;
-          const step =
-            (vertical ? scroller.clientHeight : scroller.clientWidth) * SCROLL_STEP_RATIO;
+          const vertical = direction === 'up' || direction === 'down';
+          const sign = direction === 'up' || direction === 'left' ? -1 : 1;
+          const step = (vertical ? scroller.clientHeight : scroller.clientWidth) * SCROLL_STEP_RATIO;
           scroller.scrollBy({
             top: vertical ? sign * step : 0,
             left: vertical ? 0 : sign * step,
@@ -102,7 +102,7 @@ export function useRemoteNavigation({ onBack }: Options) {
         return;
       }
 
-      if (event.key === "Enter" && focused && focused !== document.body) {
+      if (event.key === 'Enter' && focused && focused !== document.body) {
         // Native controls already activate on Enter; custom ones need a click.
         const native =
           focused instanceof HTMLButtonElement ||
@@ -118,16 +118,16 @@ export function useRemoteNavigation({ onBack }: Options) {
       }
 
       if (BACK_KEYS.has(event.key)) {
-        if (event.key === "Backspace" && isTextField(focused)) return;
+        if (event.key === 'Backspace' && isTextField(focused)) return;
         // Open dialogs listen for Escape themselves; let them close first.
-        if (document.querySelector("[data-nav-scope]")) return;
+        if (document.querySelector('[data-nav-scope]')) return;
         event.preventDefault();
         onBack();
       }
     };
 
     // Bubble phase on window: components that call preventDefault() win.
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onBack]);
 }

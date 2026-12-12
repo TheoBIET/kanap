@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
-import { Spinner } from "./Spinner";
-import { gridLayout, shouldLoadMore } from "./virtualGridLayout";
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+
+import { Spinner } from './Spinner';
+import { gridLayout, shouldLoadMore } from './virtualGridLayout';
 
 interface VirtualGridProps<T> {
   items: T[];
@@ -48,21 +49,17 @@ export function VirtualGrid<T>({
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    const scroller = container.closest<HTMLElement>("[data-scroll-container]");
+    const scroller = container.closest<HTMLElement>('[data-scroll-container]');
 
     // ResizeObserver also reports the initial size, right after observe().
     const measure = () => {
       setScrollElement(scroller);
       const offsetTop = scroller
-        ? container.getBoundingClientRect().top -
-          scroller.getBoundingClientRect().top +
-          scroller.scrollTop
+        ? container.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
         : 0;
       const next = { width: container.clientWidth, rem: rootFontSize(), offsetTop };
       setMetrics((current) =>
-        current.width === next.width &&
-        current.rem === next.rem &&
-        Math.abs(current.offsetTop - next.offsetTop) < 1
+        current.width === next.width && current.rem === next.rem && Math.abs(current.offsetTop - next.offsetTop) < 1
           ? current
           : next,
       );

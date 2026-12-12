@@ -1,12 +1,12 @@
-import { cn } from "../utils/cn";
+import { cn } from '../utils/cn';
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "icon" | "glass";
-export type ButtonSize = "sm" | "md" | "lg" | "xl";
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'icon' | 'glass';
+export type ButtonSize = 'sm' | 'md' | 'lg' | 'xl';
 
 /** Class names of a button, shared by <Button> and links styled as buttons. */
 export function buttonClasses({
-  variant = "primary",
-  size = "md",
+  variant = 'primary',
+  size = 'md',
   className,
 }: {
   variant?: ButtonVariant;
@@ -14,25 +14,23 @@ export function buttonClasses({
   className?: string;
 } = {}) {
   return cn(
-    "inline-flex items-center justify-center gap-2 font-semibold rounded-lg transition-[background-color,color,box-shadow,scale] duration-200 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer select-none",
+    'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-semibold transition-[background-color,color,box-shadow,scale] duration-200 select-none disabled:cursor-not-allowed disabled:opacity-50',
     {
-      "bg-accent hover:bg-accent-hover text-white hover:shadow-[0_0_20px_var(--color-accent-muted)]":
-        variant === "primary",
-      "bg-white/[0.04] hover:bg-surface-hover text-text-primary border border-border-default":
-        variant === "secondary",
-      "bg-transparent hover:bg-surface-hover text-text-secondary hover:text-text-primary":
-        variant === "ghost",
-      "bg-error hover:bg-red-700 text-white": variant === "danger",
-      "rounded-full bg-transparent hover:bg-white/10 text-text-secondary": variant === "icon",
-      "bg-white/15 hover:bg-white/25 text-white backdrop-blur-md": variant === "glass",
+      'bg-accent text-white hover:bg-accent-hover hover:shadow-[0_0_20px_var(--color-accent-muted)]':
+        variant === 'primary',
+      'border border-border-default bg-white/[0.04] text-text-primary hover:bg-surface-hover': variant === 'secondary',
+      'bg-transparent text-text-secondary hover:bg-surface-hover hover:text-text-primary': variant === 'ghost',
+      'bg-error text-white hover:bg-red-700': variant === 'danger',
+      'rounded-full bg-transparent text-text-secondary hover:bg-white/10': variant === 'icon',
+      'bg-white/15 text-white backdrop-blur-md hover:bg-white/25': variant === 'glass',
     },
-    variant === "icon"
-      ? "w-10 h-10 p-0"
+    variant === 'icon'
+      ? 'h-10 w-10 p-0'
       : {
-          "px-3 py-1.5 text-sm h-8": size === "sm",
-          "px-5 py-2 text-sm h-10": size === "md",
-          "px-6 py-3 text-base h-12": size === "lg",
-          "px-8 py-4 text-base h-14": size === "xl",
+          'h-8 px-3 py-1.5 text-sm': size === 'sm',
+          'h-10 px-5 py-2 text-sm': size === 'md',
+          'h-12 px-6 py-3 text-base': size === 'lg',
+          'h-14 px-8 py-4 text-base': size === 'xl',
         },
     className,
   );

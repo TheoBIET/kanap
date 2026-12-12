@@ -1,13 +1,13 @@
 export interface StreamSourceInfo {
   stream_id: number;
-  stream_type: "vod" | "series";
+  stream_type: 'vod' | 'series';
   name: string;
   is_recommended: boolean;
 }
 
 export interface HomeRowItem {
   tmdb_id: number;
-  media_type: "movie" | "tv";
+  media_type: 'movie' | 'tv';
   title: string;
   poster_path: string | null;
   backdrop_path: string | null;
@@ -15,7 +15,7 @@ export interface HomeRowItem {
   release_date: string;
   overview: string;
   stream_id: number;
-  stream_type: "vod" | "series";
+  stream_type: 'vod' | 'series';
   available_sources?: StreamSourceInfo[];
 }
 
@@ -83,7 +83,7 @@ export interface TmdbTvDetail {
 
 export interface ContinueWatchingItem {
   stream_id: number;
-  stream_type: "vod" | "series";
+  stream_type: 'vod' | 'series';
   name: string;
   poster_path: string;
   tmdb_id: number;
@@ -96,7 +96,7 @@ export interface ContinueWatchingItem {
 
 export interface WatchAgainItem {
   stream_id: number;
-  stream_type: "vod" | "series";
+  stream_type: 'vod' | 'series';
   name: string;
   poster_path: string;
   tmdb_id: number;
@@ -104,7 +104,7 @@ export interface WatchAgainItem {
 
 export interface FavoriteItem {
   stream_id: number;
-  stream_type: "vod" | "series";
+  stream_type: 'vod' | 'series';
   name: string;
   poster_path: string;
   tmdb_id: number;
