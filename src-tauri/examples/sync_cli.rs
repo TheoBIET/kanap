@@ -1,7 +1,7 @@
-//! CLI tool to run Xtream source sync outside of Tauri.
+//! Runs an Xtream source sync outside of Tauri, for debugging. An example, so it is never bundled with the app.
 //! Usage:
-//!   cargo run --bin sync-cli -- --url http://example.com --username user --password pass
-//!   cargo run --bin sync-cli -- --db-path /path/to/kanap.db --source-id 2
+//!   cargo run --example sync_cli -- --url http://example.com --username user --password pass
+//!   cargo run --example sync_cli -- --db-path /path/to/kanap.db --source-id 2
 
 use clap::Parser;
 use rusqlite::{params, Connection};

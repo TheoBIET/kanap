@@ -72,7 +72,7 @@ jobs:
       matrix:
         include:
           - { name: macOS, os: macos-latest, args: --target universal-apple-darwin }
-          - { name: Linux, os: ubuntu-22.04, args: --bundles deb, appimage }
+          - { name: Linux, os: ubuntu-22.04, args: '--bundles deb,appimage' }
           - { name: Windows, os: windows-latest, args: '' }
     steps:
       - uses: actions/checkout@v4
@@ -127,6 +127,9 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
+        with:
+          # The default also asks for `tools`, which current command-line tools no longer ship.
+          packages: platform-tools
       - name: Install the NDK
         run: sdkmanager --install "ndk;27.2.12479018"
       - uses: dtolnay/rust-toolchain@stable
