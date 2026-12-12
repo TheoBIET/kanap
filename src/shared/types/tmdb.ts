@@ -50,17 +50,6 @@ export interface TmdbSeasonSummary {
   air_date: string | null;
 }
 
-export interface TmdbEpisode {
-  id: number;
-  episode_number: number;
-  name: string;
-  overview: string;
-  still_path: string | null;
-  air_date: string | null;
-  vote_average: number;
-  runtime: number | null;
-}
-
 export interface TmdbMovieDetail {
   id: number;
   title: string;
@@ -90,15 +79,6 @@ export interface TmdbTvDetail {
   cast: TmdbCastMember[];
   seasons: TmdbSeasonSummary[];
   similar: HomeRowItem[];
-}
-
-export interface TmdbSeason {
-  season_number: number;
-  name: string;
-  overview: string;
-  poster_path: string | null;
-  air_date: string | null;
-  episodes: TmdbEpisode[];
 }
 
 export interface ContinueWatchingItem {
