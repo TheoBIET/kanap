@@ -1,0 +1,20 @@
+name: Feature request
+description: Something Kanap should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What do you want to do
+      description: The situation and what gets in your way today.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+  - type: textarea
+    id: prior
+    attributes:
+      label: Prior art
+      description: How another app does it, with a screenshot if you have one.
