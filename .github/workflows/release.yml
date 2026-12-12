@@ -23,7 +23,7 @@ jobs:
       notes: ${{ steps.notes.outputs.notes }}
       id: ${{ steps.draft.outputs.id }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Release notes from the changelog
         id: notes
         run: |
@@ -75,7 +75,7 @@ jobs:
           - { name: Linux, os: ubuntu-22.04, args: '--bundles deb,appimage' }
           - { name: Windows, os: windows-latest, args: '' }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Tauri system dependencies
         if: runner.os == 'Linux'
         run: |
@@ -116,7 +116,7 @@ jobs:
     needs: release
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
