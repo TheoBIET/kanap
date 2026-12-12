@@ -80,10 +80,11 @@ export const queryKeys = {
     continueWatching: (scope: Scope) => [...watchKey(scope), "continue"] as const,
     watchAgain: (scope: Scope) => [...watchKey(scope), "again"] as const,
     favorites: (scope: Scope) => [...watchKey(scope), "favorites"] as const,
-    progress: (profileId: number | undefined, streamType: StreamType, streamId: number) =>
-      ["watch", profileId ?? null, "progress", streamType, streamId] as const,
-    seriesProgress: (profileId: number | undefined, seriesId: number) =>
-      ["watch", profileId ?? null, "series-progress", seriesId] as const,
+    // History is per active source: stream ids of two sources may collide.
+    progress: (scope: Scope, streamType: StreamType, streamId: number) =>
+      [...watchKey(scope), "progress", streamType, streamId] as const,
+    seriesProgress: (scope: Scope, seriesId: number) =>
+      [...watchKey(scope), "series-progress", seriesId] as const,
   },
 
   tmdb: {

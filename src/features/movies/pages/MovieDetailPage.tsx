@@ -52,7 +52,7 @@ function MovieDetail({ vodId }: { vodId: number }) {
   const hasTmdbId = isValidTmdbId(tmdbId);
   const tmdbQuery = useTmdbMovieDetail(tmdbId);
   const { data: versions } = useMovieVersions(tmdbId);
-  const { data: watchProgress } = useMovieProgress(scope.scope?.profileId, vodId);
+  const { data: watchProgress } = useMovieProgress(vodId);
 
   const tmdbSettled = !hasTmdbId || !tmdbQuery.isPending;
   const ready = !!vodQuery.data && tmdbSettled;

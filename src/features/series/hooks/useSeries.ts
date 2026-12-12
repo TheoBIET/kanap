@@ -106,11 +106,16 @@ export function useSeriesVersions(tmdbId: string | undefined) {
 }
 
 /** Last watched episode of a series, to resume it. */
-export function useSeriesProgress(profileId: number | undefined, seriesId: number) {
+export function useSeriesProgress(seriesId: number) {
+  const { scope } = useCatalogScope();
   return useQuery({
-    queryKey: queryKeys.watch.seriesProgress(profileId, seriesId),
-    queryFn: () => invoke<SeriesProgress | null>("get_series_progress", { profileId, seriesId }),
-    enabled: profileId != null && seriesId > 0,
+    queryKey: queryKeys.watch.seriesProgress(scope, seriesId),
+    queryFn: () =>
+      invoke<SeriesProgress | null>("get_series_progress", {
+        profileId: scope!.profileId,
+        seriesId,
+      }),
+    enabled: scope != null && seriesId > 0,
     staleTime: 0,
   });
 }

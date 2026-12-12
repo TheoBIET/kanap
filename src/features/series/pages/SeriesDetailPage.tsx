@@ -46,7 +46,7 @@ function SeriesDetail({ seriesId }: { seriesId: number }) {
   const hasTmdbId = isValidTmdbId(tmdbId);
   const tmdbQuery = useTmdbTvDetail(tmdbId);
   const { data: versions } = useSeriesVersions(tmdbId);
-  const progressQuery = useSeriesProgress(scope.scope?.profileId, seriesId);
+  const progressQuery = useSeriesProgress(seriesId);
 
   const tmdbSettled = !hasTmdbId || !tmdbQuery.isPending;
   const ready = !!seriesQuery.data && tmdbSettled && !progressQuery.isPending;

@@ -104,16 +104,17 @@ export function useMovieVersions(tmdbId: string | undefined) {
   });
 }
 
-export function useMovieProgress(profileId: number | undefined, vodId: number) {
+export function useMovieProgress(vodId: number) {
+  const { scope } = useCatalogScope();
   return useQuery({
-    queryKey: queryKeys.watch.progress(profileId, "vod", vodId),
+    queryKey: queryKeys.watch.progress(scope, "vod", vodId),
     queryFn: () =>
       invoke<WatchProgress | null>("get_watch_progress", {
-        profileId,
+        profileId: scope!.profileId,
         streamId: vodId,
         streamType: "vod",
       }),
-    enabled: profileId != null && vodId > 0,
+    enabled: scope != null && vodId > 0,
     staleTime: 0,
   });
 }

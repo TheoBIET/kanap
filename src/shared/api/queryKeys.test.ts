@@ -41,8 +41,12 @@ describe("queryKeys", () => {
   it("nests watch keys under the profile prefix", () => {
     const prefix = queryKeys.watch.profile(1);
     expect(queryKeys.watch.favorites(scopeA).slice(0, 2)).toEqual(prefix);
-    expect(queryKeys.watch.progress(1, "vod", 7).slice(0, 2)).toEqual(prefix);
-    expect(queryKeys.watch.seriesProgress(1, 9).slice(0, 2)).toEqual(prefix);
+    expect(queryKeys.watch.progress({ profileId: 1, sourceId: 2 }, "vod", 7).slice(0, 2)).toEqual(
+      prefix,
+    );
+    expect(queryKeys.watch.seriesProgress({ profileId: 1, sourceId: 2 }, 9).slice(0, 2)).toEqual(
+      prefix,
+    );
   });
 });
 
