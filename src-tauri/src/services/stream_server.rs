@@ -85,9 +85,7 @@ pub fn unseal(token: &str) -> Option<String> {
         return None;
     }
     let (nonce, ciphertext) = bytes.split_at(12);
-    let plain = sealing_cipher()
-        .decrypt(Nonce::from_slice(nonce), ciphertext)
-        .ok()?;
+    let plain = sealing_cipher().decrypt(Nonce::from_slice(nonce), ciphertext).ok()?;
     String::from_utf8(plain).ok()
 }
 
@@ -182,12 +180,7 @@ const FORWARDED_RESPONSE_HEADERS: [&str; 5] = [
     "last-modified",
 ];
 
-async fn proxy(
-    token: String,
-    method: warp::http::Method,
-    headers: HeaderMap,
-    port: u16,
-) -> Response<Body> {
+async fn proxy(token: String, method: warp::http::Method, headers: HeaderMap, port: u16) -> Response<Body> {
     let Some(upstream) = unseal(&token) else {
         return error_response(StatusCode::NOT_FOUND, "Unknown stream");
     };
@@ -212,8 +205,7 @@ async fn proxy(
         }
     };
 
-    let status =
-        StatusCode::from_u16(response.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
+    let status = StatusCode::from_u16(response.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
     let final_url = response.url().clone();
     let content_type = response
         .headers()
@@ -255,10 +247,7 @@ pub async fn start_stream_server() -> u16 {
     let health = warp::path("health").map(|| "ok");
 
     let mut no_cache = HeaderMap::new();
-    no_cache.insert(
-        "cache-control",
-        HeaderValue::from_static("no-cache, no-store"),
-    );
+    no_cache.insert("cache-control", HeaderValue::from_static("no-cache, no-store"));
     let files = warp::path("files")
         .and(warp::fs::dir(streams_dir()))
         .with(warp::reply::with::headers(no_cache));
@@ -517,12 +506,7 @@ fn remux_args(request: &RemuxRequest, playlist: &Path) -> Vec<String> {
     ]);
     if request.transcode_video {
         if cfg!(target_os = "macos") {
-            args.extend([
-                "-c:v".into(),
-                "h264_videotoolbox".into(),
-                "-b:v".into(),
-                "8M".into(),
-            ]);
+            args.extend(["-c:v".into(), "h264_videotoolbox".into(), "-b:v".into(), "8M".into()]);
         } else {
             args.extend([
                 "-c:v".into(),
@@ -605,9 +589,7 @@ pub async fn start_remux(jobs: &StreamJobs, request: RemuxRequest<'_>) -> Result
     let deadline = tokio::time::Instant::now() + START_TIMEOUT;
     loop {
         tokio::time::sleep(Duration::from_millis(400)).await;
-        let content = tokio::fs::read_to_string(&playlist)
-            .await
-            .unwrap_or_default();
+        let content = tokio::fs::read_to_string(&playlist).await.unwrap_or_default();
         let segments = content.lines().filter(|l| l.ends_with(".ts")).count();
         let finished = content.contains("#EXT-X-ENDLIST");
         if segments >= MIN_SEGMENTS || (finished && segments > 0) {
@@ -617,10 +599,7 @@ pub async fn start_remux(jobs: &StreamJobs, request: RemuxRequest<'_>) -> Result
             if segments > 0 {
                 return Ok(format!("{}/playlist.m3u8", session));
             }
-            let detail = stderr_tail
-                .lock()
-                .map(|t| t.trim().to_string())
-                .unwrap_or_default();
+            let detail = stderr_tail.lock().map(|t| t.trim().to_string()).unwrap_or_default();
             eprintln!("[remux] ffmpeg exited ({}): {}", status, detail);
             return Err("STREAM_UNAVAILABLE".to_string());
         }

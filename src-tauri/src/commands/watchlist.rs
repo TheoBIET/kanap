@@ -59,7 +59,15 @@ pub fn save_progress(
             progress = excluded.progress,
             duration = CASE WHEN excluded.duration > 0 THEN excluded.duration ELSE duration END,
             last_watched = excluded.last_watched",
-        params![profile_id, source_id, stream_type, stream_id, series_id, progress, duration],
+        params![
+            profile_id,
+            source_id,
+            stream_type,
+            stream_id,
+            series_id,
+            progress,
+            duration
+        ],
     )?;
     Ok(())
 }
@@ -177,13 +185,7 @@ pub fn continue_watching(
         LIMIT ?5";
     let mut stmt = db.prepare(sql)?;
     let rows = stmt.query_map(
-        params![
-            profile_id,
-            source_id,
-            STARTED_AFTER_SECS,
-            WATCHED_RATIO,
-            ROW_LIMIT
-        ],
+        params![profile_id, source_id, STARTED_AFTER_SECS, WATCHED_RATIO, ROW_LIMIT],
         |row| {
             Ok(ContinueWatchingItem {
                 stream_type: row.get(0)?,
@@ -202,10 +204,7 @@ pub fn continue_watching(
 }
 
 #[tauri::command(async)]
-pub fn get_continue_watching(
-    state: State<'_, AppState>,
-    profile_id: i64,
-) -> Result<Vec<ContinueWatchingItem>, String> {
+pub fn get_continue_watching(state: State<'_, AppState>, profile_id: i64) -> Result<Vec<ContinueWatchingItem>, String> {
     let source = state.active_source(profile_id)?;
     let db = state.conn()?;
     continue_watching(&db, profile_id, source.id).map_err(|e| e.to_string())
@@ -213,10 +212,7 @@ pub fn get_continue_watching(
 
 /// Films watched to the end and series with a finished episode, most recent first.
 #[tauri::command(async)]
-pub fn get_watch_again(
-    state: State<'_, AppState>,
-    profile_id: i64,
-) -> Result<Vec<WatchAgainItem>, String> {
+pub fn get_watch_again(state: State<'_, AppState>, profile_id: i64) -> Result<Vec<WatchAgainItem>, String> {
     let source = state.active_source(profile_id)?;
     let db = state.conn()?;
     let sql = "
@@ -236,21 +232,17 @@ pub fn get_watch_again(
         LIMIT ?4";
     let mut stmt = db.prepare(sql).map_err(|e| e.to_string())?;
     let rows = stmt
-        .query_map(
-            params![profile_id, source.id, WATCHED_RATIO, ROW_LIMIT],
-            |row| {
-                Ok(WatchAgainItem {
-                    stream_type: row.get(0)?,
-                    stream_id: row.get(1)?,
-                    name: row.get(2)?,
-                    poster_path: row.get::<_, Option<String>>(3)?.unwrap_or_default(),
-                    tmdb_id: parse_tmdb(row.get(4)?),
-                })
-            },
-        )
+        .query_map(params![profile_id, source.id, WATCHED_RATIO, ROW_LIMIT], |row| {
+            Ok(WatchAgainItem {
+                stream_type: row.get(0)?,
+                stream_id: row.get(1)?,
+                name: row.get(2)?,
+                poster_path: row.get::<_, Option<String>>(3)?.unwrap_or_default(),
+                tmdb_id: parse_tmdb(row.get(4)?),
+            })
+        })
         .map_err(|e| e.to_string())?;
-    rows.collect::<rusqlite::Result<_>>()
-        .map_err(|e| e.to_string())
+    rows.collect::<rusqlite::Result<_>>().map_err(|e| e.to_string())
 }
 
 #[tauri::command(async)]
@@ -300,10 +292,7 @@ pub fn is_favorite(
 }
 
 #[tauri::command(async)]
-pub fn get_favorites(
-    state: State<'_, AppState>,
-    profile_id: i64,
-) -> Result<Vec<FavoriteItem>, String> {
+pub fn get_favorites(state: State<'_, AppState>, profile_id: i64) -> Result<Vec<FavoriteItem>, String> {
     let source = state.active_source(profile_id)?;
     let db = state.conn()?;
     let sql = "
@@ -329,8 +318,7 @@ pub fn get_favorites(
             })
         })
         .map_err(|e| e.to_string())?;
-    rows.collect::<rusqlite::Result<_>>()
-        .map_err(|e| e.to_string())
+    rows.collect::<rusqlite::Result<_>>().map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -365,10 +353,7 @@ mod tests {
         let series = items.iter().find(|i| i.stream_type == "series").unwrap();
         assert_eq!(series.stream_id, 7);
         assert_eq!(series.episode_id, Some(702));
-        assert_eq!(
-            series_progress(&conn, 1, 1, 7).unwrap().unwrap().episode_id,
-            702
-        );
+        assert_eq!(series_progress(&conn, 1, 1, 7).unwrap().unwrap().episode_id, 702);
     }
 
     #[test]

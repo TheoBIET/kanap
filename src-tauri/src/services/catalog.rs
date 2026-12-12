@@ -69,16 +69,12 @@ fn escape_like(query: &str) -> String {
         .replace('_', "\\_")
 }
 
-const ADULT_MARKERS: [&str; 8] = [
-    "xxx", "adult", "adulte", "18+", "+18", "porn", "erotic", "erotique",
-];
+const ADULT_MARKERS: [&str; 8] = ["xxx", "adult", "adulte", "18+", "+18", "porn", "erotic", "erotique"];
 
 /// Heuristic used by providers that do not flag adult content per item.
 pub fn is_adult_category(name: &str) -> bool {
     let normalized = normalize_search(name);
-    ADULT_MARKERS
-        .iter()
-        .any(|marker| normalized.contains(marker))
+    ADULT_MARKERS.iter().any(|marker| normalized.contains(marker))
 }
 
 /// SQL condition selecting the categories a profile may see: the source's
@@ -301,10 +297,7 @@ fn write_categories(
     categories: &[XtreamCategory],
 ) -> rusqlite::Result<()> {
     let table = kind.categories_table();
-    tx.execute(
-        &format!("DELETE FROM {table} WHERE source_id = ?1"),
-        params![source_id],
-    )?;
+    tx.execute(&format!("DELETE FROM {table} WHERE source_id = ?1"), params![source_id])?;
     let mut insert = tx.prepare(&format!(
         "INSERT OR REPLACE INTO {table} (source_id, category_id, category_name, parent_id, is_adult)
          VALUES (?1, ?2, ?3, ?4, ?5)"
@@ -462,19 +455,13 @@ pub fn write_catalog(
 }
 
 fn compute_stats(conn: &Connection, source_id: i64) -> rusqlite::Result<CatalogStats> {
-    let count = |sql: &str| -> rusqlite::Result<u64> {
-        conn.query_row(sql, params![source_id], |row| row.get(0))
-    };
+    let count = |sql: &str| -> rusqlite::Result<u64> { conn.query_row(sql, params![source_id], |row| row.get(0)) };
     Ok(CatalogStats {
         live_count: count("SELECT COUNT(*) FROM live_streams WHERE source_id = ?1")?,
         vod_count: count("SELECT COUNT(*) FROM vod_streams WHERE source_id = ?1")?,
         series_count: count("SELECT COUNT(*) FROM series_list WHERE source_id = ?1")?,
-        vod_tmdb_count: count(
-            "SELECT COUNT(*) FROM vod_streams WHERE source_id = ?1 AND tmdb NOT IN ('', '0')",
-        )?,
-        series_tmdb_count: count(
-            "SELECT COUNT(*) FROM series_list WHERE source_id = ?1 AND tmdb NOT IN ('', '0')",
-        )?,
+        vod_tmdb_count: count("SELECT COUNT(*) FROM vod_streams WHERE source_id = ?1 AND tmdb NOT IN ('', '0')")?,
+        series_tmdb_count: count("SELECT COUNT(*) FROM series_list WHERE source_id = ?1 AND tmdb NOT IN ('', '0')")?,
     })
 }
 
@@ -490,9 +477,7 @@ pub fn backfill_derived_columns(tx: &Connection) -> rusqlite::Result<()> {
             let rows = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
             rows.collect::<rusqlite::Result<_>>()?
         };
-        let mut update = tx.prepare(&format!(
-            "UPDATE {table} SET search_name = ?1 WHERE rowid = ?2"
-        ))?;
+        let mut update = tx.prepare(&format!("UPDATE {table} SET search_name = ?1 WHERE rowid = ?2"))?;
         for (rowid, name) in rows {
             update.execute(params![normalize_search(&name), rowid])?;
         }
@@ -503,8 +488,7 @@ pub fn backfill_derived_columns(tx: &Connection) -> rusqlite::Result<()> {
             let rows = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
             rows.collect::<rusqlite::Result<_>>()?
         };
-        let mut update =
-            tx.prepare(&format!("UPDATE {cats} SET is_adult = ?1 WHERE rowid = ?2"))?;
+        let mut update = tx.prepare(&format!("UPDATE {cats} SET is_adult = ?1 WHERE rowid = ?2"))?;
         for (rowid, name) in categories {
             update.execute(params![is_adult_category(&name), rowid])?;
         }
@@ -560,11 +544,8 @@ mod tests {
             [],
         )
         .unwrap();
-        conn.execute(
-            "INSERT INTO profiles (id, name, hide_adult) VALUES (1, 'kid', 1)",
-            [],
-        )
-        .unwrap();
+        conn.execute("INSERT INTO profiles (id, name, hide_adult) VALUES (1, 'kid', 1)", [])
+            .unwrap();
         conn
     }
 
@@ -583,10 +564,7 @@ mod tests {
 
     #[test]
     fn normalizes_search_text() {
-        assert_eq!(
-            normalize_search("  Pokémon   LÉGENDES "),
-            "pokemon legendes"
-        );
+        assert_eq!(normalize_search("  Pokémon   LÉGENDES "), "pokemon legendes");
         assert_eq!(escape_like("100%_x"), "100\\%\\_x");
     }
 
@@ -648,8 +626,7 @@ mod tests {
             category_id: None,
             query: Some("pokemon"),
         };
-        let all: PaginatedResponse<VodStream> =
-            list(&conn, 1, Kind::Vod, false, &filter, Page::new(1, 50)).unwrap();
+        let all: PaginatedResponse<VodStream> = list(&conn, 1, Kind::Vod, false, &filter, Page::new(1, 50)).unwrap();
         assert_eq!(all.total, 2);
 
         let filtered: PaginatedResponse<VodStream> =
@@ -677,8 +654,7 @@ mod tests {
             category_id: Some("10"),
             query: None,
         };
-        let page: PaginatedResponse<LiveStream> =
-            list(&conn, 1, Kind::Live, true, &filter, Page::new(0, 50)).unwrap();
+        let page: PaginatedResponse<LiveStream> = list(&conn, 1, Kind::Live, true, &filter, Page::new(0, 50)).unwrap();
         assert_eq!(page.total, 1);
         assert_eq!(page.page, 1);
         assert!(hide_adult(&conn, 1));

@@ -5,10 +5,7 @@ use crate::AppState;
 use tauri::State;
 
 #[tauri::command(async)]
-pub fn get_vod_categories(
-    state: State<'_, AppState>,
-    profile_id: i64,
-) -> Result<Vec<XtreamCategory>, String> {
+pub fn get_vod_categories(state: State<'_, AppState>, profile_id: i64) -> Result<Vec<XtreamCategory>, String> {
     let source = state.active_source(profile_id)?;
     let db = state.conn()?;
     let hide_adult = catalog::hide_adult(&db, profile_id);
@@ -69,11 +66,7 @@ pub fn get_vod_stream_by_id(
 }
 
 #[tauri::command]
-pub async fn get_vod_info(
-    state: State<'_, AppState>,
-    profile_id: i64,
-    vod_id: i64,
-) -> Result<VodInfo, String> {
+pub async fn get_vod_info(state: State<'_, AppState>, profile_id: i64, vod_id: i64) -> Result<VodInfo, String> {
     let (_, client) = state.active_client(profile_id)?;
     client.get_vod_info(vod_id).await.map_err(|e| e.to_string())
 }

@@ -53,9 +53,7 @@ pub async fn prepare_playback(
         other => return Err(format!("Unknown playback kind: {}", other)),
     };
 
-    let native = extension
-        .as_deref()
-        .is_some_and(|ext| NATIVE_CONTAINERS.contains(&ext));
+    let native = extension.as_deref().is_some_and(|ext| NATIVE_CONTAINERS.contains(&ext));
     if native || !stream_server::ffmpeg_available() {
         // Without ffmpeg (Android, or not installed) the WebView gets the file
         // as is; it plays what its decoders support.

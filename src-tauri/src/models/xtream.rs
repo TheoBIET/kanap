@@ -19,10 +19,7 @@ fn flex_i64<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Result<i
     let v = serde_json::Value::deserialize(deserializer)?;
     Ok(match &v {
         serde_json::Value::Number(n) => n.as_i64().unwrap_or_else(|| value_to_f64(&v) as i64),
-        serde_json::Value::String(s) => s
-            .trim()
-            .parse::<i64>()
-            .unwrap_or_else(|_| value_to_f64(&v) as i64),
+        serde_json::Value::String(s) => s.trim().parse::<i64>().unwrap_or_else(|_| value_to_f64(&v) as i64),
         _ => value_to_f64(&v) as i64,
     })
 }
@@ -35,9 +32,7 @@ fn flex_f64<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Result<f
 }
 
 /// Deserializes category_ids: can be [1,2], 1, "1", [], or null → Vec<i64>
-fn flex_vec_i64<'de, D: Deserializer<'de>>(
-    deserializer: D,
-) -> std::result::Result<Vec<i64>, D::Error> {
+fn flex_vec_i64<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Vec<i64>, D::Error> {
     let v = serde_json::Value::deserialize(deserializer)?;
     match &v {
         serde_json::Value::Array(arr) => Ok(arr
@@ -61,9 +56,7 @@ fn flex_vec_i64<'de, D: Deserializer<'de>>(
 }
 
 /// Deserializes a value that can be anything → String
-fn flex_string<'de, D: Deserializer<'de>>(
-    deserializer: D,
-) -> std::result::Result<String, D::Error> {
+fn flex_string<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Result<String, D::Error> {
     let v = serde_json::Value::deserialize(deserializer)?;
     match &v {
         serde_json::Value::String(s) => Ok(s.clone()),
@@ -75,9 +68,7 @@ fn flex_string<'de, D: Deserializer<'de>>(
 }
 
 /// Deserializes backdrop_path: can be an array of strings, a single string, or null
-fn flex_vec_string<'de, D: Deserializer<'de>>(
-    deserializer: D,
-) -> std::result::Result<Vec<String>, D::Error> {
+fn flex_vec_string<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Vec<String>, D::Error> {
     let v = serde_json::Value::deserialize(deserializer)?;
     match &v {
         serde_json::Value::Array(arr) => Ok(arr

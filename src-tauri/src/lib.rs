@@ -19,10 +19,9 @@ pub fn run() {
 
     builder
         .setup(|app| {
-            let (db, db_path) =
-                services::database::init_db(app.handle()).expect("Failed to initialize database");
-            let encryption_key = services::crypto::get_or_create_key(app.handle())
-                .expect("Failed to initialize encryption key");
+            let (db, db_path) = services::database::init_db(app.handle()).expect("Failed to initialize database");
+            let encryption_key =
+                services::crypto::get_or_create_key(app.handle()).expect("Failed to initialize encryption key");
             app.manage(AppState::new(db, db_path, encryption_key));
 
             if let Ok(cache_dir) = app.path().app_cache_dir() {

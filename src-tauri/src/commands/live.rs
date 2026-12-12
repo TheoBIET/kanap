@@ -5,10 +5,7 @@ use crate::AppState;
 use tauri::State;
 
 #[tauri::command(async)]
-pub fn get_live_categories(
-    state: State<'_, AppState>,
-    profile_id: i64,
-) -> Result<Vec<XtreamCategory>, String> {
+pub fn get_live_categories(state: State<'_, AppState>, profile_id: i64) -> Result<Vec<XtreamCategory>, String> {
     let source = state.active_source(profile_id)?;
     let db = state.conn()?;
     let hide_adult = catalog::hide_adult(&db, profile_id);
@@ -93,8 +90,5 @@ pub async fn get_short_epg(
     limit: Option<i32>,
 ) -> Result<ShortEpgResponse, String> {
     let (_, client) = state.active_client(profile_id)?;
-    client
-        .get_short_epg(stream_id, limit)
-        .await
-        .map_err(|e| e.to_string())
+    client.get_short_epg(stream_id, limit).await.map_err(|e| e.to_string())
 }

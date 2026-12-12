@@ -5,10 +5,7 @@ use crate::AppState;
 use tauri::State;
 
 #[tauri::command(async)]
-pub fn get_series_categories(
-    state: State<'_, AppState>,
-    profile_id: i64,
-) -> Result<Vec<XtreamCategory>, String> {
+pub fn get_series_categories(state: State<'_, AppState>, profile_id: i64) -> Result<Vec<XtreamCategory>, String> {
     let source = state.active_source(profile_id)?;
     let db = state.conn()?;
     let hide_adult = catalog::hide_adult(&db, profile_id);
@@ -24,8 +21,7 @@ fn list_series(
     let source = state.active_source(profile_id)?;
     let db = state.conn()?;
     let hide_adult = catalog::hide_adult(&db, profile_id);
-    catalog::list(&db, source.id, Kind::Series, hide_adult, &filter, page)
-        .map_err(|e| e.to_string())
+    catalog::list(&db, source.id, Kind::Series, hide_adult, &filter, page).map_err(|e| e.to_string())
 }
 
 #[tauri::command(async)]
@@ -65,8 +61,5 @@ pub async fn get_series_info(
     series_id: i64,
 ) -> Result<SeriesInfo, String> {
     let (_, client) = state.active_client(profile_id)?;
-    client
-        .get_series_info(series_id)
-        .await
-        .map_err(|e| e.to_string())
+    client.get_series_info(series_id).await.map_err(|e| e.to_string())
 }

@@ -5,10 +5,7 @@ use std::collections::HashMap;
 use tauri::State;
 
 #[tauri::command(async)]
-pub fn save_app_settings(
-    state: State<'_, AppState>,
-    settings: HashMap<String, String>,
-) -> Result<(), String> {
+pub fn save_app_settings(state: State<'_, AppState>, settings: HashMap<String, String>) -> Result<(), String> {
     let db = state.conn()?;
     for (key, value) in &settings {
         db.execute(
@@ -46,9 +43,7 @@ pub fn get_active_categories(
 ) -> Result<Vec<String>, String> {
     let db = state.conn()?;
     let mut stmt = db
-        .prepare(
-            "SELECT category_id FROM active_categories WHERE source_id = ? AND category_type = ?",
-        )
+        .prepare("SELECT category_id FROM active_categories WHERE source_id = ? AND category_type = ?")
         .map_err(|e| e.to_string())?;
     let ids = stmt
         .query_map(params![source_id, category_type], |row| row.get(0))

@@ -20,10 +20,7 @@ pub async fn sync_source(app_handle: tauri::AppHandle, source_id: i64) -> Result
 }
 
 #[tauri::command]
-pub async fn sync_source_active(
-    app_handle: tauri::AppHandle,
-    source_id: i64,
-) -> Result<(), String> {
+pub async fn sync_source_active(app_handle: tauri::AppHandle, source_id: i64) -> Result<(), String> {
     run_sync(&app_handle, source_id, SyncMode::ActiveOnly).await
 }
 

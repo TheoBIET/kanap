@@ -64,11 +64,7 @@ impl XtreamClient {
 
     /// Build a player_api.php URL for `action` with extra query parameters.
     fn api_url(&self, action: Option<&str>, params: &[(&str, &str)]) -> String {
-        let mut url = format!(
-            "{}/player_api.php?{}",
-            self.base_url,
-            self.credentials_query()
-        );
+        let mut url = format!("{}/player_api.php?{}", self.base_url, self.credentials_query());
         if let Some(action) = action {
             url.push_str("&action=");
             url.push_str(&urlencoding::encode(action));
@@ -93,10 +89,7 @@ impl XtreamClient {
 
         let status = response.status();
         if !status.is_success() {
-            return Err(AppError::Xtream(format!(
-                "Server returned status: {}",
-                status
-            )));
+            return Err(AppError::Xtream(format!("Server returned status: {}", status)));
         }
 
         let bytes = response
@@ -110,17 +103,9 @@ impl XtreamClient {
         let text = self.get_text(url).await?;
         serde_json::from_str::<T>(&text).map_err(|err| {
             let detail = if serde_json::from_str::<serde_json::Value>(&text).is_ok() {
-                format!(
-                    "Unexpected response format: {} | {}",
-                    err,
-                    snippet(&text, 300)
-                )
+                format!("Unexpected response format: {} | {}", err, snippet(&text, 300))
             } else {
-                format!(
-                    "Response is not valid JSON: {} | {}",
-                    err,
-                    snippet(&text, 200)
-                )
+                format!("Response is not valid JSON: {} | {}", err, snippet(&text, 200))
             };
             AppError::Xtream(detail)
         })
@@ -141,44 +126,36 @@ impl XtreamClient {
     // --- Categories ---
 
     pub async fn get_live_categories(&self) -> Result<Vec<XtreamCategory>> {
-        self.get_json(&self.api_url(Some("get_live_categories"), &[]))
-            .await
+        self.get_json(&self.api_url(Some("get_live_categories"), &[])).await
     }
 
     pub async fn get_vod_categories(&self) -> Result<Vec<XtreamCategory>> {
-        self.get_json(&self.api_url(Some("get_vod_categories"), &[]))
-            .await
+        self.get_json(&self.api_url(Some("get_vod_categories"), &[])).await
     }
 
     pub async fn get_series_categories(&self) -> Result<Vec<XtreamCategory>> {
-        self.get_json(&self.api_url(Some("get_series_categories"), &[]))
-            .await
+        self.get_json(&self.api_url(Some("get_series_categories"), &[])).await
     }
 
     // --- Streams ---
 
     fn category_params(category_id: Option<&str>) -> Vec<(&'static str, &str)> {
-        category_id
-            .map(|id| vec![("category_id", id)])
-            .unwrap_or_default()
+        category_id.map(|id| vec![("category_id", id)]).unwrap_or_default()
     }
 
     pub async fn get_live_streams(&self, category_id: Option<&str>) -> Result<Vec<LiveStream>> {
         let params = Self::category_params(category_id);
-        self.get_json(&self.api_url(Some("get_live_streams"), &params))
-            .await
+        self.get_json(&self.api_url(Some("get_live_streams"), &params)).await
     }
 
     pub async fn get_vod_streams(&self, category_id: Option<&str>) -> Result<Vec<VodStream>> {
         let params = Self::category_params(category_id);
-        self.get_json(&self.api_url(Some("get_vod_streams"), &params))
-            .await
+        self.get_json(&self.api_url(Some("get_vod_streams"), &params)).await
     }
 
     pub async fn get_series(&self, category_id: Option<&str>) -> Result<Vec<Series>> {
         let params = Self::category_params(category_id);
-        self.get_json(&self.api_url(Some("get_series"), &params))
-            .await
+        self.get_json(&self.api_url(Some("get_series"), &params)).await
     }
 
     pub async fn get_vod_info(&self, vod_id: i64) -> Result<VodInfo> {
@@ -195,19 +172,14 @@ impl XtreamClient {
 
     // --- EPG ---
 
-    pub async fn get_short_epg(
-        &self,
-        stream_id: i64,
-        limit: Option<i32>,
-    ) -> Result<ShortEpgResponse> {
+    pub async fn get_short_epg(&self, stream_id: i64, limit: Option<i32>) -> Result<ShortEpgResponse> {
         let id = stream_id.to_string();
         let limit = limit.map(|l| l.to_string());
         let mut params = vec![("stream_id", id.as_str())];
         if let Some(limit) = &limit {
             params.push(("limit", limit.as_str()));
         }
-        self.get_json(&self.api_url(Some("get_short_epg"), &params))
-            .await
+        self.get_json(&self.api_url(Some("get_short_epg"), &params)).await
     }
 
     // --- Stream URLs (no HTTP call). They contain credentials: never send

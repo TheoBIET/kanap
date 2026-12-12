@@ -104,9 +104,7 @@ pub fn get_by_id(conn: &Connection, id: i64) -> Result<Profile> {
             })
         })
         .map_err(|e| match e {
-            rusqlite::Error::QueryReturnedNoRows => {
-                AppError::NotFound(format!("Profile with id {} not found", id))
-            }
+            rusqlite::Error::QueryReturnedNoRows => AppError::NotFound(format!("Profile with id {} not found", id)),
             other => AppError::Database(other.to_string()),
         })?;
 
@@ -158,29 +156,16 @@ pub fn update(
     get_by_id(conn, id)?;
 
     if let Some(name) = name {
-        conn.execute(
-            "UPDATE profiles SET name = ?1 WHERE id = ?2",
-            params![name, id],
-        )?;
+        conn.execute("UPDATE profiles SET name = ?1 WHERE id = ?2", params![name, id])?;
     }
 
     if let Some(avatar) = avatar {
-        conn.execute(
-            "UPDATE profiles SET avatar = ?1 WHERE id = ?2",
-            params![avatar, id],
-        )?;
+        conn.execute("UPDATE profiles SET avatar = ?1 WHERE id = ?2", params![avatar, id])?;
     }
 
     if let Some(pin) = pin {
-        let pin_value = if pin.is_empty() {
-            None
-        } else {
-            Some(hash_pin(pin))
-        };
-        conn.execute(
-            "UPDATE profiles SET pin = ?1 WHERE id = ?2",
-            params![pin_value, id],
-        )?;
+        let pin_value = if pin.is_empty() { None } else { Some(hash_pin(pin)) };
+        conn.execute("UPDATE profiles SET pin = ?1 WHERE id = ?2", params![pin_value, id])?;
     }
 
     if let Some(avatar_style) = avatar_style {
@@ -215,16 +200,16 @@ pub fn update(
 }
 
 pub fn delete(conn: &Connection, id: i64) -> Result<()> {
-    let (is_admin, admins): (bool, i64) = conn.query_row(
-        "SELECT p.is_admin, (SELECT COUNT(*) FROM profiles WHERE is_admin = 1) FROM profiles p WHERE p.id = ?1",
-        params![id],
-        |row| Ok((row.get::<_, i64>(0)? != 0, row.get(1)?)),
-    ).map_err(|e| match e {
-        rusqlite::Error::QueryReturnedNoRows => {
-            AppError::NotFound(format!("Profile with id {} not found", id))
-        }
-        other => AppError::Database(other.to_string()),
-    })?;
+    let (is_admin, admins): (bool, i64) = conn
+        .query_row(
+            "SELECT p.is_admin, (SELECT COUNT(*) FROM profiles WHERE is_admin = 1) FROM profiles p WHERE p.id = ?1",
+            params![id],
+            |row| Ok((row.get::<_, i64>(0)? != 0, row.get(1)?)),
+        )
+        .map_err(|e| match e {
+            rusqlite::Error::QueryReturnedNoRows => AppError::NotFound(format!("Profile with id {} not found", id)),
+            other => AppError::Database(other.to_string()),
+        })?;
     if is_admin && admins <= 1 {
         return Err(AppError::Validation(
             "The last administrator profile cannot be deleted".to_string(),
@@ -232,21 +217,16 @@ pub fn delete(conn: &Connection, id: i64) -> Result<()> {
     }
     let affected = conn.execute("DELETE FROM profiles WHERE id = ?1", params![id])?;
     if affected == 0 {
-        return Err(AppError::NotFound(format!(
-            "Profile with id {} not found",
-            id
-        )));
+        return Err(AppError::NotFound(format!("Profile with id {} not found", id)));
     }
     Ok(())
 }
 
 pub fn verify_pin(conn: &Connection, profile_id: i64, pin: &str) -> Result<bool> {
     let stored_pin: Option<String> = conn
-        .query_row(
-            "SELECT pin FROM profiles WHERE id = ?1",
-            params![profile_id],
-            |row| row.get(0),
-        )
+        .query_row("SELECT pin FROM profiles WHERE id = ?1", params![profile_id], |row| {
+            row.get(0)
+        })
         .map_err(|e| match e {
             rusqlite::Error::QueryReturnedNoRows => {
                 AppError::NotFound(format!("Profile with id {} not found", profile_id))
@@ -272,11 +252,7 @@ pub fn verify_pin(conn: &Connection, profile_id: i64, pin: &str) -> Result<bool>
 }
 
 pub fn has_any_admin(conn: &Connection) -> Result<bool> {
-    let count: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM profiles WHERE is_admin = 1",
-        [],
-        |row| row.get(0),
-    )?;
+    let count: i64 = conn.query_row("SELECT COUNT(*) FROM profiles WHERE is_admin = 1", [], |row| row.get(0))?;
 
     Ok(count > 0)
 }
@@ -295,22 +271,9 @@ mod tests {
     #[test]
     fn pins_are_hashed_and_verified() {
         let conn = db();
-        let p = create(
-            &conn,
-            "Kid",
-            None,
-            false,
-            Some("1234"),
-            None,
-            None,
-            true,
-            None,
-        )
-        .unwrap();
+        let p = create(&conn, "Kid", None, false, Some("1234"), None, None, true, None).unwrap();
         let stored: String = conn
-            .query_row("SELECT pin FROM profiles WHERE id = ?1", [p.id], |r| {
-                r.get(0)
-            })
+            .query_row("SELECT pin FROM profiles WHERE id = ?1", [p.id], |r| r.get(0))
             .unwrap();
         assert!(stored.starts_with(PIN_HASH_PREFIX));
         assert!(verify_pin(&conn, p.id, "1234").unwrap());
@@ -320,11 +283,8 @@ mod tests {
     #[test]
     fn legacy_plaintext_pins_are_upgraded() {
         let conn = db();
-        conn.execute(
-            "INSERT INTO profiles (id, name, pin) VALUES (5, 'Old', '4321')",
-            [],
-        )
-        .unwrap();
+        conn.execute("INSERT INTO profiles (id, name, pin) VALUES (5, 'Old', '4321')", [])
+            .unwrap();
         assert!(verify_pin(&conn, 5, "4321").unwrap());
         let stored: String = conn
             .query_row("SELECT pin FROM profiles WHERE id = 5", [], |r| r.get(0))

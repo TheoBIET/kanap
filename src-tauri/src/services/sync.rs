@@ -162,16 +162,10 @@ where
     )
 }
 
-fn active_selection(
-    state: &AppState,
-    source_id: i64,
-    kind: Kind,
-) -> Result<HashSet<String>, String> {
+fn active_selection(state: &AppState, source_id: i64, kind: Kind) -> Result<HashSet<String>, String> {
     let db = state.conn()?;
     let mut stmt = db
-        .prepare(
-            "SELECT category_id FROM active_categories WHERE source_id = ?1 AND category_type = ?2",
-        )
+        .prepare("SELECT category_id FROM active_categories WHERE source_id = ?1 AND category_type = ?2")
         .map_err(|e| e.to_string())?;
     let ids = stmt
         .query_map(params![source_id, kind.key()], |row| row.get(0))
@@ -202,12 +196,7 @@ pub async fn run_sync(app: &AppHandle, source_id: i64, mode: SyncMode) -> Result
     result
 }
 
-async fn sync_inner(
-    state: &AppState,
-    progress: &Progress<'_>,
-    source_id: i64,
-    mode: SyncMode,
-) -> Result<(), String> {
+async fn sync_inner(state: &AppState, progress: &Progress<'_>, source_id: i64, mode: SyncMode) -> Result<(), String> {
     let client: XtreamClient = state.source_client(source_id)?;
     let start = Instant::now();
 
@@ -219,10 +208,7 @@ async fn sync_inner(
     };
 
     progress.step(1, "sync.step.live_categories", 0);
-    let live_categories = client
-        .get_live_categories()
-        .await
-        .map_err(|e| e.to_string())?;
+    let live_categories = client.get_live_categories().await.map_err(|e| e.to_string())?;
     progress.step(1, "sync.step.live_categories", live_categories.len() as u64);
     let (live, live_failed) = fetch_items(
         &live_categories,
@@ -238,10 +224,7 @@ async fn sync_inner(
     .await;
 
     progress.step(3, "sync.step.vod_categories", 0);
-    let vod_categories = client
-        .get_vod_categories()
-        .await
-        .map_err(|e| e.to_string())?;
+    let vod_categories = client.get_vod_categories().await.map_err(|e| e.to_string())?;
     progress.step(3, "sync.step.vod_categories", vod_categories.len() as u64);
     let (vod, vod_failed) = fetch_items(
         &vod_categories,
@@ -257,15 +240,8 @@ async fn sync_inner(
     .await;
 
     progress.step(5, "sync.step.series_categories", 0);
-    let series_categories = client
-        .get_series_categories()
-        .await
-        .map_err(|e| e.to_string())?;
-    progress.step(
-        5,
-        "sync.step.series_categories",
-        series_categories.len() as u64,
-    );
+    let series_categories = client.get_series_categories().await.map_err(|e| e.to_string())?;
+    progress.step(5, "sync.step.series_categories", series_categories.len() as u64);
     let (series, series_failed) = fetch_items(
         &series_categories,
         &selection(Kind::Series)?,
@@ -280,8 +256,7 @@ async fn sync_inner(
     .await;
 
     let failed_categories = live_failed + vod_failed + series_failed;
-    let attempted =
-        live.kept_categories.len() + vod.kept_categories.len() + series.kept_categories.len();
+    let attempted = live.kept_categories.len() + vod.kept_categories.len() + series.kept_categories.len();
     if attempted > 0 && failed_categories as usize == attempted {
         return Err("The provider did not answer for any category".to_string());
     }

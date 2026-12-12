@@ -37,10 +37,7 @@ impl AppState {
 
     pub fn conn(&self) -> Result<MutexGuard<'_, Connection>, String> {
         // A panic while holding the lock must not brick the app: recover the guard.
-        Ok(self
-            .db
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()))
+        Ok(self.db.lock().unwrap_or_else(|poisoned| poisoned.into_inner()))
     }
 
     pub fn stream_port(&self) -> u16 {
@@ -57,8 +54,8 @@ impl AppState {
     pub fn source_client(&self, source_id: i64) -> Result<XtreamClient, String> {
         let db = self.conn()?;
         let source = models::source::get_by_id(&db, source_id).map_err(|e| e.to_string())?;
-        let password = models::source::get_decrypted_password(&db, source.id, &self.encryption_key)
-            .map_err(|e| e.to_string())?;
+        let password =
+            models::source::get_decrypted_password(&db, source.id, &self.encryption_key).map_err(|e| e.to_string())?;
         Ok(XtreamClient::new(&source.url, &source.username, &password))
     }
 

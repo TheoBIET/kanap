@@ -72,10 +72,7 @@ fn import_legacy_data(data_dir: &Path) {
         }
     }
     // The key decrypts the stored provider passwords: without it they are lost.
-    let (old_key, key) = (
-        old_dir.join(".encryption_key"),
-        data_dir.join(".encryption_key"),
-    );
+    let (old_key, key) = (old_dir.join(".encryption_key"), data_dir.join(".encryption_key"));
     if old_key.exists() && !key.exists() {
         if let Err(e) = fs::copy(&old_key, &key) {
             eprintln!("Warning: failed to copy the encryption key: {e}");
@@ -266,10 +263,7 @@ fn migration_1_base(conn: &Connection) -> Result<()> {
     ] {
         add_column(conn, "profiles", definition)?;
     }
-    conn.execute(
-        "UPDATE profiles SET avatar_seed = name WHERE avatar_seed IS NULL",
-        [],
-    )?;
+    conn.execute("UPDATE profiles SET avatar_seed = name WHERE avatar_seed IS NULL", [])?;
     Ok(())
 }
 
@@ -348,8 +342,7 @@ fn migration_2_revamp(conn: &Connection) -> Result<()> {
         ",
     )?;
 
-    crate::services::catalog::backfill_derived_columns(conn)
-        .map_err(|e| AppError::Database(e.to_string()))
+    crate::services::catalog::backfill_derived_columns(conn).map_err(|e| AppError::Database(e.to_string()))
 }
 
 #[cfg(test)]
@@ -400,16 +393,12 @@ mod tests {
 
         run_migrations(&mut conn).unwrap();
 
-        let version: i64 = conn
-            .query_row("PRAGMA user_version", [], |r| r.get(0))
-            .unwrap();
+        let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
         assert_eq!(version, MIGRATIONS.len() as i64);
         let history: (i64, i64) = conn
-            .query_row(
-                "SELECT COUNT(*), MIN(source_id) FROM watch_history",
-                [],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )
+            .query_row("SELECT COUNT(*), MIN(source_id) FROM watch_history", [], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
             .unwrap();
         assert_eq!(history, (1, 7));
         let favorite_source: i64 = conn
@@ -433,9 +422,7 @@ mod tests {
         let path = std::env::var("KANAP_DB_COPY").expect("KANAP_DB_COPY");
         let mut conn = open_connection(Path::new(&path)).unwrap();
         run_migrations(&mut conn).unwrap();
-        let version: i64 = conn
-            .query_row("PRAGMA user_version", [], |r| r.get(0))
-            .unwrap();
+        let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
         assert_eq!(version, MIGRATIONS.len() as i64);
     }
 }

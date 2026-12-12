@@ -62,9 +62,7 @@ impl TmdbClient {
 
             if response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
                 if retries >= 2 {
-                    return Err(AppError::Tmdb(
-                        "TMDB rate limit exceeded after retries".to_string(),
-                    ));
+                    return Err(AppError::Tmdb("TMDB rate limit exceeded after retries".to_string()));
                 }
                 let wait = response
                     .headers()
@@ -78,15 +76,13 @@ impl TmdbClient {
             }
 
             if !response.status().is_success() {
-                return Err(AppError::Tmdb(format!(
-                    "TMDB returned status: {}",
-                    response.status()
-                )));
+                return Err(AppError::Tmdb(format!("TMDB returned status: {}", response.status())));
             }
 
-            let text = response.text().await.map_err(|e| {
-                AppError::Tmdb(format!("Failed to read response: {}", e.without_url()))
-            })?;
+            let text = response
+                .text()
+                .await
+                .map_err(|e| AppError::Tmdb(format!("Failed to read response: {}", e.without_url())))?;
 
             return serde_json::from_str::<T>(&text)
                 .map_err(|e| AppError::Tmdb(format!("Failed to parse TMDB response: {}", e)));
@@ -107,26 +103,15 @@ impl TmdbClient {
         self.get_json("/trending/tv/week", "").await
     }
 
-    pub async fn discover_movies(
-        &self,
-        genre_id: i64,
-        sort_by: &str,
-    ) -> Result<TmdbPageResult<TmdbMovie>> {
+    pub async fn discover_movies(&self, genre_id: i64, sort_by: &str) -> Result<TmdbPageResult<TmdbMovie>> {
         self.get_json(
             "/discover/movie",
-            &format!(
-                "with_genres={}&sort_by={}&vote_count.gte=100",
-                genre_id, sort_by
-            ),
+            &format!("with_genres={}&sort_by={}&vote_count.gte=100", genre_id, sort_by),
         )
         .await
     }
 
-    pub async fn discover_tv(
-        &self,
-        genre_id: Option<i64>,
-        sort_by: &str,
-    ) -> Result<TmdbPageResult<TmdbTvShow>> {
+    pub async fn discover_tv(&self, genre_id: Option<i64>, sort_by: &str) -> Result<TmdbPageResult<TmdbTvShow>> {
         let params = match genre_id {
             Some(g) => format!("with_genres={}&sort_by={}&vote_count.gte=100", g, sort_by),
             None => format!("sort_by={}&vote_count.gte=100", sort_by),
@@ -137,8 +122,7 @@ impl TmdbClient {
     // --- Detail endpoints ---
 
     pub async fn movie_videos(&self, tmdb_id: i64) -> Result<TmdbVideosResponse> {
-        self.get_json(&format!("/movie/{}/videos", tmdb_id), "")
-            .await
+        self.get_json(&format!("/movie/{}/videos", tmdb_id), "").await
     }
 
     pub async fn tv_videos(&self, tmdb_id: i64) -> Result<TmdbVideosResponse> {
@@ -150,13 +134,11 @@ impl TmdbClient {
     }
 
     pub async fn movie_credits(&self, tmdb_id: i64) -> Result<TmdbCredits> {
-        self.get_json(&format!("/movie/{}/credits", tmdb_id), "")
-            .await
+        self.get_json(&format!("/movie/{}/credits", tmdb_id), "").await
     }
 
     pub async fn movie_similar(&self, tmdb_id: i64) -> Result<TmdbPageResult<TmdbMovie>> {
-        self.get_json(&format!("/movie/{}/similar", tmdb_id), "")
-            .await
+        self.get_json(&format!("/movie/{}/similar", tmdb_id), "").await
     }
 
     pub async fn tv_details(&self, tmdb_id: i64) -> Result<TmdbTvDetailRaw> {
@@ -178,8 +160,7 @@ impl TmdbClient {
 
     /// Test the API key by calling /configuration
     pub async fn test_connection(&self) -> Result<bool> {
-        let result: std::result::Result<serde_json::Value, _> =
-            self.get_json("/configuration", "").await;
+        let result: std::result::Result<serde_json::Value, _> = self.get_json("/configuration", "").await;
         Ok(result.is_ok())
     }
 }

@@ -66,75 +66,69 @@ fn step_label(step: u8) -> &'static str {
 async fn main() {
     let args = Args::parse();
 
-    let (url, username, password) = if let (Some(url), Some(username), Some(password)) =
-        (&args.url, &args.username, &args.password)
-    {
-        (url.clone(), username.clone(), password.clone())
-    } else if let (Some(db_path), Some(source_id)) = (&args.db_path, args.source_id) {
-        // Read from database
-        let conn = Connection::open(db_path).expect("Failed to open database");
-        let (url, username, password_encrypted): (String, String, String) = conn
-            .query_row(
-                "SELECT url, username, password_encrypted FROM sources WHERE id = ?",
-                params![source_id],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-            )
-            .expect("Source not found in database");
+    let (url, username, password) =
+        if let (Some(url), Some(username), Some(password)) = (&args.url, &args.username, &args.password) {
+            (url.clone(), username.clone(), password.clone())
+        } else if let (Some(db_path), Some(source_id)) = (&args.db_path, args.source_id) {
+            // Read from database
+            let conn = Connection::open(db_path).expect("Failed to open database");
+            let (url, username, password_encrypted): (String, String, String) = conn
+                .query_row(
+                    "SELECT url, username, password_encrypted FROM sources WHERE id = ?",
+                    params![source_id],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                )
+                .expect("Source not found in database");
 
-        // Try to decrypt password
-        let password = if let Some(key_path) = &args.key_path {
-            let key_bytes = std::fs::read(key_path).expect("Failed to read key file");
-            if key_bytes.len() != 32 {
-                panic!("Key file must be exactly 32 bytes, got {}", key_bytes.len());
-            }
-            let mut key = [0u8; 32];
-            key.copy_from_slice(&key_bytes);
-            kanap_lib::services::crypto::decrypt(&password_encrypted, &key)
-                .expect("Failed to decrypt password")
-        } else {
-            // Try common key locations
-            let home = std::env::var("HOME").unwrap_or_default();
-            let possible_paths = vec![
-                format!(
-                    "{}/Library/Application Support/dev.theobiet.kanap/.encryption_key",
-                    home
-                ),
-                // Earlier names of the app.
-                format!(
-                    "{}/Library/Application Support/com.thbiet.xtreamify/.encryption_key",
-                    home
-                ),
-                format!(
-                    "{}/Library/Application Support/com.thbiet.xtreamed/.encryption_key",
-                    home
-                ),
-            ];
-            let mut decrypted = None;
-            for path in &possible_paths {
-                if let Ok(key_bytes) = std::fs::read(path) {
-                    if key_bytes.len() == 32 {
-                        let mut key = [0u8; 32];
-                        key.copy_from_slice(&key_bytes);
-                        if let Ok(pwd) =
-                            kanap_lib::services::crypto::decrypt(&password_encrypted, &key)
-                        {
-                            println!("  Found key at: {}", path);
-                            decrypted = Some(pwd);
-                            break;
+            // Try to decrypt password
+            let password = if let Some(key_path) = &args.key_path {
+                let key_bytes = std::fs::read(key_path).expect("Failed to read key file");
+                if key_bytes.len() != 32 {
+                    panic!("Key file must be exactly 32 bytes, got {}", key_bytes.len());
+                }
+                let mut key = [0u8; 32];
+                key.copy_from_slice(&key_bytes);
+                kanap_lib::services::crypto::decrypt(&password_encrypted, &key).expect("Failed to decrypt password")
+            } else {
+                // Try common key locations
+                let home = std::env::var("HOME").unwrap_or_default();
+                let possible_paths = vec![
+                    format!(
+                        "{}/Library/Application Support/dev.theobiet.kanap/.encryption_key",
+                        home
+                    ),
+                    // Earlier names of the app.
+                    format!(
+                        "{}/Library/Application Support/com.thbiet.xtreamify/.encryption_key",
+                        home
+                    ),
+                    format!(
+                        "{}/Library/Application Support/com.thbiet.xtreamed/.encryption_key",
+                        home
+                    ),
+                ];
+                let mut decrypted = None;
+                for path in &possible_paths {
+                    if let Ok(key_bytes) = std::fs::read(path) {
+                        if key_bytes.len() == 32 {
+                            let mut key = [0u8; 32];
+                            key.copy_from_slice(&key_bytes);
+                            if let Ok(pwd) = kanap_lib::services::crypto::decrypt(&password_encrypted, &key) {
+                                println!("  Found key at: {}", path);
+                                decrypted = Some(pwd);
+                                break;
+                            }
                         }
                     }
                 }
-            }
-            decrypted.expect(
-                "Could not decrypt password. Use --key-path or provide --password directly.",
-            )
-        };
+                decrypted.expect("Could not decrypt password. Use --key-path or provide --password directly.")
+            };
 
-        (url, username, password)
-    } else {
-        eprintln!("Provide either --url/--username/--password or --db-path/--source-id");
-        std::process::exit(1);
-    };
+            (url, username, password)
+        } else {
+            eprintln!("Provide either --url/--username/--password or --db-path/--source-id");
+            std::process::exit(1);
+        };
 
     println!("=== Xtream Sync CLI ===");
     println!("URL: {}", url);
@@ -224,10 +218,7 @@ async fn main() {
                         );
                     }
                 }
-                println!(
-                    "\n  OK — {} total streams ({} category errors)",
-                    total, errors
-                );
+                println!("\n  OK — {} total streams ({} category errors)", total, errors);
             }
             3 => match client.get_vod_categories().await {
                 Ok(cats) => {
@@ -272,10 +263,7 @@ async fn main() {
                         );
                     }
                 }
-                println!(
-                    "\n  OK — {} total streams ({} category errors)",
-                    total, errors
-                );
+                println!("\n  OK — {} total streams ({} category errors)", total, errors);
             }
             5 => match client.get_series_categories().await {
                 Ok(cats) => {
@@ -320,10 +308,7 @@ async fn main() {
                         );
                     }
                 }
-                println!(
-                    "\n  OK — {} total series ({} category errors)",
-                    total, errors
-                );
+                println!("\n  OK — {} total series ({} category errors)", total, errors);
             }
             _ => eprintln!("  Unknown step {}", step),
         }
@@ -340,9 +325,6 @@ fn dump_items<T: serde::Serialize>(items: &[T], count: usize) {
     }
     for (i, item) in items.iter().take(count).enumerate() {
         println!("  --- Item {} ---", i + 1);
-        println!(
-            "  {}",
-            serde_json::to_string_pretty(item).unwrap_or_default()
-        );
+        println!("  {}", serde_json::to_string_pretty(item).unwrap_or_default());
     }
 }

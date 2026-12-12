@@ -24,9 +24,7 @@ pub fn unassign(conn: &Connection, profile_id: i64, source_id: i64) -> Result<()
         params![profile_id, source_id],
     )?;
     if affected == 0 {
-        return Err(AppError::NotFound(
-            "Profile-source assignment not found".to_string(),
-        ));
+        return Err(AppError::NotFound("Profile-source assignment not found".to_string()));
     }
     ensure_active(conn, profile_id)
 }
@@ -39,8 +37,7 @@ pub fn set_active(conn: &Connection, profile_id: i64, source_id: i64) -> Result<
     )?;
     if !assigned {
         return Err(AppError::NotFound(
-            "Profile-source assignment not found. Assign the source to the profile first."
-                .to_string(),
+            "Profile-source assignment not found. Assign the source to the profile first.".to_string(),
         ));
     }
     // One statement: the profile is never left without an active source.
@@ -172,8 +169,7 @@ mod tests {
         assign(&conn, 1, 2).unwrap();
         unassign(&conn, 1, 1).unwrap();
         assert_eq!(active(&conn), Some(2));
-        conn.execute("DELETE FROM sources WHERE id = 2", [])
-            .unwrap();
+        conn.execute("DELETE FROM sources WHERE id = 2", []).unwrap();
         ensure_active_for_all(&conn).unwrap();
         assert_eq!(active(&conn), None);
     }

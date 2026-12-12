@@ -70,11 +70,7 @@ pub fn delete_profile(state: State<'_, AppState>, id: i64) -> Result<(), String>
 }
 
 #[tauri::command(async)]
-pub fn verify_pin(
-    state: State<'_, AppState>,
-    profile_id: i64,
-    pin: String,
-) -> Result<bool, String> {
+pub fn verify_pin(state: State<'_, AppState>, profile_id: i64, pin: String) -> Result<bool, String> {
     let db = state.conn()?;
     profile::verify_pin(&db, profile_id, &pin).map_err(|e| e.to_string())
 }

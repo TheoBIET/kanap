@@ -25,17 +25,14 @@ pub fn save_tmdb_api_key(state: State<'_, AppState>, api_key: String) -> Result<
 pub fn get_tmdb_api_key(state: State<'_, AppState>) -> Result<Option<String>, String> {
     let db = state.conn()?;
     let encrypted: Option<String> = db
-        .query_row(
-            "SELECT value FROM app_settings WHERE key = 'tmdb_api_key'",
-            [],
-            |row| row.get(0),
-        )
+        .query_row("SELECT value FROM app_settings WHERE key = 'tmdb_api_key'", [], |row| {
+            row.get(0)
+        })
         .ok();
 
     match encrypted {
         Some(enc) => {
-            let decrypted =
-                crypto::decrypt(&enc, &state.encryption_key).map_err(|e| e.to_string())?;
+            let decrypted = crypto::decrypt(&enc, &state.encryption_key).map_err(|e| e.to_string())?;
             Ok(Some(decrypted))
         }
         None => Ok(None),
@@ -46,11 +43,9 @@ pub fn get_tmdb_api_key(state: State<'_, AppState>) -> Result<Option<String>, St
 fn stored_api_key(state: &AppState) -> Result<Option<String>, String> {
     let db = state.conn()?;
     let encrypted: Option<String> = db
-        .query_row(
-            "SELECT value FROM app_settings WHERE key = 'tmdb_api_key'",
-            [],
-            |row| row.get(0),
-        )
+        .query_row("SELECT value FROM app_settings WHERE key = 'tmdb_api_key'", [], |row| {
+            row.get(0)
+        })
         .optional()
         .map_err(|e| e.to_string())?;
     encrypted
@@ -237,10 +232,7 @@ fn pick_best_source<'a>(sources: &'a [StreamSource], locale: &str) -> (usize, &'
 }
 
 /// Build available_sources field (None if single source, Some if multiple)
-fn build_available_sources(
-    sources: &[StreamSource],
-    locale: &str,
-) -> Option<Vec<StreamSourceInfo>> {
+fn build_available_sources(sources: &[StreamSource], locale: &str) -> Option<Vec<StreamSourceInfo>> {
     if sources.len() <= 1 {
         return None;
     }
@@ -269,11 +261,7 @@ fn get_cached_list(db: &rusqlite::Connection, cache_key: &str) -> Option<String>
     .ok()
 }
 
-fn store_list_cache(
-    db: &rusqlite::Connection,
-    cache_key: &str,
-    data_json: &str,
-) -> Result<(), String> {
+fn store_list_cache(db: &rusqlite::Connection, cache_key: &str, data_json: &str) -> Result<(), String> {
     db.execute(
         "INSERT OR REPLACE INTO tmdb_list_cache (cache_key, data_json, fetched_at) VALUES (?1, ?2, datetime('now'))",
         params![cache_key, data_json],
@@ -285,10 +273,7 @@ fn store_list_cache(
 async fn fetch_home_row(client: &TmdbClient, config: &RowConfig) -> Result<String, String> {
     let json = if config.trending {
         if config.media_type == "movie" {
-            let result = client
-                .trending_movies_week()
-                .await
-                .map_err(|e| e.to_string())?;
+            let result = client.trending_movies_week().await.map_err(|e| e.to_string())?;
             serde_json::to_string(&result.results)
         } else {
             let result = client.trending_tv_week().await.map_err(|e| e.to_string())?;
@@ -311,11 +296,7 @@ async fn fetch_home_row(client: &TmdbClient, config: &RowConfig) -> Result<Strin
 }
 
 #[tauri::command]
-pub async fn get_home_rows(
-    state: State<'_, AppState>,
-    profile_id: i64,
-    language: String,
-) -> Result<HomeData, String> {
+pub async fn get_home_rows(state: State<'_, AppState>, profile_id: i64, language: String) -> Result<HomeData, String> {
     // Preferred country of a stream ("FR - …") follows the app language.
     let locale = language.clone();
 
@@ -323,11 +304,9 @@ pub async fn get_home_rows(
         let db = state.conn()?;
 
         let encrypted: Option<String> = db
-            .query_row(
-                "SELECT value FROM app_settings WHERE key = 'tmdb_api_key'",
-                [],
-                |row| row.get(0),
-            )
+            .query_row("SELECT value FROM app_settings WHERE key = 'tmdb_api_key'", [], |row| {
+                row.get(0)
+            })
             .ok();
 
         let api_key = match encrypted {
@@ -344,11 +323,7 @@ pub async fn get_home_rows(
             .map_err(|e| e.to_string())?
             .ok_or_else(|| "No active source for this profile".to_string())?;
 
-        let lookup = build_tmdb_lookup(
-            &db,
-            source.id,
-            crate::services::catalog::hide_adult(&db, profile_id),
-        )?;
+        let lookup = build_tmdb_lookup(&db, source.id, crate::services::catalog::hide_adult(&db, profile_id))?;
 
         (api_key, source.id, lookup)
     };
@@ -526,22 +501,12 @@ pub async fn get_tmdb_movie_detail(
     let details: TmdbMovieDetailRaw = {
         let cached = {
             let db = state.conn()?;
-            get_cached_detail(
-                &db,
-                tmdb_id,
-                "movie",
-                "details",
-                &language,
-                DETAIL_CACHE_TTL,
-            )
+            get_cached_detail(&db, tmdb_id, "movie", "details", &language, DETAIL_CACHE_TTL)
         };
         match cached {
             Some(json) => serde_json::from_str(&json).map_err(|e| e.to_string())?,
             None => {
-                let detail = client
-                    .movie_details(tmdb_id)
-                    .await
-                    .map_err(|e| e.to_string())?;
+                let detail = client.movie_details(tmdb_id).await.map_err(|e| e.to_string())?;
                 let json = serde_json::to_string(&detail).map_err(|e| e.to_string())?;
                 let db = state.conn()?;
                 let _ = store_detail_cache(&db, tmdb_id, "movie", "details", &language, &json);
@@ -554,22 +519,12 @@ pub async fn get_tmdb_movie_detail(
     let credits: TmdbCredits = {
         let cached = {
             let db = state.conn()?;
-            get_cached_detail(
-                &db,
-                tmdb_id,
-                "movie",
-                "credits",
-                &language,
-                DETAIL_CACHE_TTL,
-            )
+            get_cached_detail(&db, tmdb_id, "movie", "credits", &language, DETAIL_CACHE_TTL)
         };
         match cached {
             Some(json) => serde_json::from_str(&json).map_err(|e| e.to_string())?,
             None => {
-                let cred = client
-                    .movie_credits(tmdb_id)
-                    .await
-                    .map_err(|e| e.to_string())?;
+                let cred = client.movie_credits(tmdb_id).await.map_err(|e| e.to_string())?;
                 let json = serde_json::to_string(&cred).map_err(|e| e.to_string())?;
                 let db = state.conn()?;
                 let _ = store_detail_cache(&db, tmdb_id, "movie", "credits", &language, &json);
@@ -582,14 +537,7 @@ pub async fn get_tmdb_movie_detail(
     let similar: Vec<HomeRowItem> = {
         let cached = {
             let db = state.conn()?;
-            get_cached_detail(
-                &db,
-                tmdb_id,
-                "movie",
-                "similar",
-                &language,
-                DETAIL_CACHE_TTL,
-            )
+            get_cached_detail(&db, tmdb_id, "movie", "similar", &language, DETAIL_CACHE_TTL)
         };
         let similar_movies: Vec<TmdbMovie> = match cached {
             Some(json) => serde_json::from_str(&json).unwrap_or_default(),
@@ -605,11 +553,7 @@ pub async fn get_tmdb_movie_detail(
         };
 
         let db = state.conn()?;
-        let lookup = build_tmdb_lookup(
-            &db,
-            source_id,
-            crate::services::catalog::hide_adult(&db, profile_id),
-        )?;
+        let lookup = build_tmdb_lookup(&db, source_id, crate::services::catalog::hide_adult(&db, profile_id))?;
 
         let locale = language.clone();
         similar_movies
@@ -681,10 +625,7 @@ pub async fn get_tmdb_tv_detail(
         match cached {
             Some(json) => serde_json::from_str(&json).map_err(|e| e.to_string())?,
             None => {
-                let detail = client
-                    .tv_details(tmdb_id)
-                    .await
-                    .map_err(|e| e.to_string())?;
+                let detail = client.tv_details(tmdb_id).await.map_err(|e| e.to_string())?;
                 let json = serde_json::to_string(&detail).map_err(|e| e.to_string())?;
                 let db = state.conn()?;
                 let _ = store_detail_cache(&db, tmdb_id, "tv", "details", &language, &json);
@@ -702,10 +643,7 @@ pub async fn get_tmdb_tv_detail(
         match cached {
             Some(json) => serde_json::from_str(&json).map_err(|e| e.to_string())?,
             None => {
-                let cred = client
-                    .tv_credits(tmdb_id)
-                    .await
-                    .map_err(|e| e.to_string())?;
+                let cred = client.tv_credits(tmdb_id).await.map_err(|e| e.to_string())?;
                 let json = serde_json::to_string(&cred).map_err(|e| e.to_string())?;
                 let db = state.conn()?;
                 let _ = store_detail_cache(&db, tmdb_id, "tv", "credits", &language, &json);
@@ -734,11 +672,7 @@ pub async fn get_tmdb_tv_detail(
         };
 
         let db = state.conn()?;
-        let lookup = build_tmdb_lookup(
-            &db,
-            source_id,
-            crate::services::catalog::hide_adult(&db, profile_id),
-        )?;
+        let lookup = build_tmdb_lookup(&db, source_id, crate::services::catalog::hide_adult(&db, profile_id))?;
 
         let locale = language.clone();
         similar_shows
@@ -870,14 +804,7 @@ pub async fn get_tmdb_trailer(
     // Check cache
     let cached = {
         let db = state.conn()?;
-        get_cached_detail(
-            &db,
-            tmdb_id,
-            &media_type,
-            endpoint,
-            &language,
-            DETAIL_CACHE_TTL,
-        )
+        get_cached_detail(&db, tmdb_id, &media_type, endpoint, &language, DETAIL_CACHE_TTL)
     };
 
     if let Some(json) = cached {
@@ -920,18 +847,12 @@ fn find_best_trailer(videos: &[crate::models::tmdb::TmdbVideo]) -> Option<String
     }
 
     // Any trailer
-    if let Some(v) = youtube_videos
-        .iter()
-        .find(|v| v.r#type.eq_ignore_ascii_case("trailer"))
-    {
+    if let Some(v) = youtube_videos.iter().find(|v| v.r#type.eq_ignore_ascii_case("trailer")) {
         return Some(v.key.clone());
     }
 
     // Any teaser
-    if let Some(v) = youtube_videos
-        .iter()
-        .find(|v| v.r#type.eq_ignore_ascii_case("teaser"))
-    {
+    if let Some(v) = youtube_videos.iter().find(|v| v.r#type.eq_ignore_ascii_case("teaser")) {
         return Some(v.key.clone());
     }
 
