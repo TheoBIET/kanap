@@ -8,8 +8,7 @@ const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1_000; // 4 hours
 
 export function useUpdateChecker() {
   const started = useRef(false);
-  const { status, setStatus, setAvailable, setProgress, setError, update } =
-    useUpdateStore();
+  const { status, setStatus, setAvailable, setProgress, setError, update } = useUpdateStore();
 
   const checkForUpdate = useCallback(async () => {
     try {

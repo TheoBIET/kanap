@@ -5,16 +5,8 @@ import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "lucide-react";
 import { Spinner } from "@/shared/components/Spinner";
 import { useProfileStore } from "@/shared/stores/profileStore";
-import type {
-  TmdbMovieDetail,
-  TmdbTvDetail,
-  WatchProgress,
-} from "@/shared/types/tmdb";
-import type {
-  PreparedStream,
-  MediaTrack,
-  PlayerSession,
-} from "@/shared/types/player";
+import type { TmdbMovieDetail, TmdbTvDetail, WatchProgress } from "@/shared/types/tmdb";
+import type { PreparedStream, MediaTrack, PlayerSession } from "@/shared/types/player";
 import type {
   Episode,
   LiveStream,
@@ -43,10 +35,7 @@ function mergeTracks(primary: MediaTrack[], secondary: MediaTrack[]) {
   return Array.from(trackMap.values());
 }
 
-function findNextEpisode(
-  episodesBySeason: Record<string, Episode[]>,
-  currentEpisodeId: number,
-) {
+function findNextEpisode(episodesBySeason: Record<string, Episode[]>, currentEpisodeId: number) {
   const flattened = Object.values(episodesBySeason)
     .flat()
     .sort((a, b) => {
@@ -55,10 +44,8 @@ function findNextEpisode(
       }
       return a.episode_num - b.episode_num;
     });
-  const currentIndex = flattened.findIndex(
-    (episode) => Number(episode.id) === currentEpisodeId,
-  );
-  return currentIndex >= 0 ? flattened[currentIndex + 1] ?? null : null;
+  const currentIndex = flattened.findIndex((episode) => Number(episode.id) === currentEpisodeId);
+  return currentIndex >= 0 ? (flattened[currentIndex + 1] ?? null) : null;
 }
 
 function isValidTmdbId(tmdbId: string | undefined) {
@@ -71,12 +58,10 @@ export function PlayerShell(props: PlayerShellProps) {
   const profileId = useProfileStore((state) => state.activeProfile?.id);
   const subtitlePreferences = usePlayerPreferencesStore((state) =>
     profileId
-      ? state.subtitleByProfile[String(profileId)] ?? defaultSubtitlePreferences
+      ? (state.subtitleByProfile[String(profileId)] ?? defaultSubtitlePreferences)
       : defaultSubtitlePreferences,
   );
-  const setSubtitlePreferences = usePlayerPreferencesStore(
-    (state) => state.setSubtitlePreferences,
-  );
+  const setSubtitlePreferences = usePlayerPreferencesStore((state) => state.setSubtitlePreferences);
   const resetSubtitlePreferences = usePlayerPreferencesStore(
     (state) => state.resetSubtitlePreferences,
   );
@@ -85,9 +70,7 @@ export function PlayerShell(props: PlayerShellProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [loadingStatus, setLoadingStatus] = useState("Chargement...");
   const [error, setError] = useState<string | null>(null);
-  const [activePanel, setActivePanel] = useState<"info" | "subtitles" | "audio" | null>(
-    null,
-  );
+  const [activePanel, setActivePanel] = useState<"info" | "subtitles" | "audio" | null>(null);
   const [selectedAudioTrackId, setSelectedAudioTrackId] = useState<string | null>(null);
   const [discoveredTracks, setDiscoveredTracks] = useState<MediaTrack[]>([]);
   const [backendAudioTrackId, setBackendAudioTrackId] = useState<string | null>(null);
@@ -242,8 +225,7 @@ export function PlayerShell(props: PlayerShellProps) {
             throw new Error("Épisode introuvable");
           }
 
-          const seasonEpisodes =
-            info.episodes[String(currentEpisode.season)] ?? [];
+          const seasonEpisodes = info.episodes[String(currentEpisode.season)] ?? [];
           const extension = currentEpisode.container_extension || "mkv";
           const remoteUrl = await invoke<string>("get_series_stream_url", {
             profileId,
@@ -644,11 +626,7 @@ export function PlayerShell(props: PlayerShellProps) {
         subtitlePreferences={subtitlePreferences}
         activePanel={activePanel}
         nextLabel={nextLabel}
-        onPlayNext={
-          nextEpisode
-            ? () => handleSelectEpisode(String(nextEpisode.id))
-            : undefined
-        }
+        onPlayNext={nextEpisode ? () => handleSelectEpisode(String(nextEpisode.id)) : undefined}
         onToggleInfo={() => handleTogglePanel("info")}
         onToggleSubtitles={() => handleTogglePanel("subtitles")}
         onToggleAudio={() => handleTogglePanel("audio")}
@@ -665,13 +643,9 @@ export function PlayerShell(props: PlayerShellProps) {
               selectedSubtitleTrackId={selectedSubtitleTrackId}
               selectedAudioTrackId={selectedAudioTrackId}
               onClose={() => setActivePanel(null)}
-              onSelectSubtitle={(trackId) =>
-                setSubtitlePreferences(profileId, { trackId })
-              }
+              onSelectSubtitle={(trackId) => setSubtitlePreferences(profileId, { trackId })}
               onSelectAudio={handleSelectAudio}
-              onSubtitlePreferenceChange={(patch) =>
-                setSubtitlePreferences(profileId, patch)
-              }
+              onSubtitlePreferenceChange={(patch) => setSubtitlePreferences(profileId, patch)}
               onSubtitleReset={() => resetSubtitlePreferences(profileId)}
               onZap={handleZap}
               onSelectEpisode={handleSelectEpisode}

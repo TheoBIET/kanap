@@ -78,7 +78,9 @@ export function SeriesDetailPage() {
       streamId: Number(seriesId),
       streamType: "series",
     });
-    queryClient.invalidateQueries({ queryKey: ["is-favorite", activeProfile.id, seriesId, "series"] });
+    queryClient.invalidateQueries({
+      queryKey: ["is-favorite", activeProfile.id, seriesId, "series"],
+    });
     queryClient.invalidateQueries({ queryKey: ["favorites-list"] });
   };
 
@@ -89,9 +91,7 @@ export function SeriesDetailPage() {
   }
 
   const info = seriesInfo.info;
-  const seasons = Object.keys(seriesInfo.episodes).sort(
-    (a, b) => Number(a) - Number(b),
-  );
+  const seasons = Object.keys(seriesInfo.episodes).sort((a, b) => Number(a) - Number(b));
   const activeSeason = selectedSeason || seasons[0] || "1";
   const episodes = seriesInfo.episodes[activeSeason] || [];
 
@@ -150,9 +150,7 @@ export function SeriesDetailPage() {
                     {g.name}
                   </span>
                 ))
-              : info.genre && (
-                  <span className="text-text-secondary">{info.genre}</span>
-                )}
+              : info.genre && <span className="text-text-secondary">{info.genre}</span>}
             {info.episode_run_time && (
               <span className="flex items-center gap-1.5 text-text-secondary">
                 <Clock size={14} />
@@ -161,11 +159,8 @@ export function SeriesDetailPage() {
             )}
             {seasons.length > 0 && (
               <span className="text-text-secondary">
-                {tmdbDetail?.number_of_seasons || seasons.length}{" "}
-                {t("series.season")}
-                {(tmdbDetail?.number_of_seasons || seasons.length) > 1
-                  ? "s"
-                  : ""}
+                {tmdbDetail?.number_of_seasons || seasons.length} {t("series.season")}
+                {(tmdbDetail?.number_of_seasons || seasons.length) > 1 ? "s" : ""}
               </span>
             )}
           </div>
@@ -226,10 +221,7 @@ export function SeriesDetailPage() {
               onClick={handleToggleFavorite}
               className="w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors cursor-pointer"
             >
-              <Heart
-                size={20}
-                className={isFav ? "text-accent fill-accent" : "text-white"}
-              />
+              <Heart size={20} className={isFav ? "text-accent fill-accent" : "text-white"} />
             </button>
           </div>
         </div>
@@ -257,17 +249,13 @@ export function SeriesDetailPage() {
       {/* Content */}
       <div className="px-12 py-8">
         {overview && (
-          <p className="text-text-secondary leading-relaxed max-w-3xl mb-8">
-            {overview}
-          </p>
+          <p className="text-text-secondary leading-relaxed max-w-3xl mb-8">{overview}</p>
         )}
 
         {/* Cast section (TMDB) */}
         {tmdbDetail?.cast && tmdbDetail.cast.length > 0 && (
           <div className="mb-8">
-            <h3 className="text-lg font-semibold text-text-primary mb-4">
-              {t("series.cast")}
-            </h3>
+            <h3 className="text-lg font-semibold text-text-primary mb-4">{t("series.cast")}</h3>
             <div className="flex gap-5 overflow-x-auto scrollbar-hide pb-2">
               {tmdbDetail.cast.map((member) => (
                 <CastCard key={member.id} member={member} />
@@ -333,11 +321,7 @@ export function SeriesDetailPage() {
                 </span>
                 <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/40 transition-colors">
                   <div className="w-10 h-10 rounded-full bg-white/80 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Play
-                      size={16}
-                      className="text-black ml-0.5"
-                      fill="black"
-                    />
+                    <Play size={16} className="text-black ml-0.5" fill="black" />
                   </div>
                 </div>
               </div>
@@ -369,15 +353,10 @@ export function SeriesDetailPage() {
       {/* Similar content (TMDB) */}
       {tmdbDetail?.similar && tmdbDetail.similar.length > 0 && (
         <div className="px-12 pb-8">
-          <h3 className="text-lg font-semibold text-text-primary mb-4">
-            {t("home.similar")}
-          </h3>
+          <h3 className="text-lg font-semibold text-text-primary mb-4">{t("home.similar")}</h3>
           <div className="flex gap-4 overflow-x-auto scrollbar-hide pb-2">
             {tmdbDetail.similar.map((item) => (
-              <ContentCard
-                key={`${item.tmdb_id}-${item.stream_type}`}
-                item={item}
-              />
+              <ContentCard key={`${item.tmdb_id}-${item.stream_type}`} item={item} />
             ))}
           </div>
         </div>

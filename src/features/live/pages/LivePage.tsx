@@ -6,11 +6,7 @@ import { Spinner } from "@/shared/components/Spinner";
 import { VirtualGrid } from "@/shared/components/VirtualGrid";
 import { cn } from "@/shared/utils/cn";
 import { useHeaderSearch } from "@/shared/components/AppLayout";
-import {
-  useLiveCategories,
-  useLiveStreams,
-  useSearchLiveStreams,
-} from "../hooks/useLiveData";
+import { useLiveCategories, useLiveStreams, useSearchLiveStreams } from "../hooks/useLiveData";
 import type { LiveStream } from "@/shared/types/xtream";
 
 export function LivePage() {
@@ -42,8 +38,7 @@ export function LivePage() {
   const searchQueryResult = useSearchLiveStreams(debouncedSearch);
 
   const activeQuery = isSearching ? searchQueryResult : categoryQuery;
-  const { items, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage, total } =
-    activeQuery;
+  const { items, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage, total } = activeQuery;
   const headerSearch = useMemo(
     () => ({
       placeholder: t("live.search_channels"),

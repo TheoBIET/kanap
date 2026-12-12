@@ -55,13 +55,8 @@ export function HeroCarousel({ items }: { items: HomeRowItem[] }) {
   if (!item) return null;
 
   const detailPath =
-    item.stream_type === "vod"
-      ? `/movies/${item.stream_id}`
-      : `/series/${item.stream_id}`;
-  const playerPath =
-    item.stream_type === "vod"
-      ? `/movies/${item.stream_id}/play`
-      : detailPath;
+    item.stream_type === "vod" ? `/movies/${item.stream_id}` : `/series/${item.stream_id}`;
+  const playerPath = item.stream_type === "vod" ? `/movies/${item.stream_id}/play` : detailPath;
 
   return (
     <div
@@ -134,9 +129,7 @@ export function HeroCarousel({ items }: { items: HomeRowItem[] }) {
         </div>
 
         {item.overview && (
-          <p className="text-sm text-text-secondary mb-6 line-clamp-3">
-            {item.overview}
-          </p>
+          <p className="text-sm text-text-secondary mb-6 line-clamp-3">{item.overview}</p>
         )}
 
         <div className="flex items-center gap-4">
@@ -144,11 +137,7 @@ export function HeroCarousel({ items }: { items: HomeRowItem[] }) {
             <Play size={18} className="mr-2" />
             {t("movies.play")}
           </Button>
-          <Button
-            variant="secondary"
-            size="lg"
-            onClick={() => navigate({ to: detailPath })}
-          >
+          <Button variant="secondary" size="lg" onClick={() => navigate({ to: detailPath })}>
             <Info size={18} className="mr-2" />
             {t("home.more_info")}
           </Button>

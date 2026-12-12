@@ -28,8 +28,7 @@ export function Button({
           "bg-transparent hover:bg-surface-hover text-text-secondary hover:text-text-primary":
             variant === "ghost",
           "bg-error hover:bg-red-700 text-white": variant === "danger",
-          "rounded-full bg-transparent hover:bg-white/10 text-text-secondary":
-            variant === "icon",
+          "rounded-full bg-transparent hover:bg-white/10 text-text-secondary": variant === "icon",
         },
         variant === "icon"
           ? "w-10 h-10 p-0"

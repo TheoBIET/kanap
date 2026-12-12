@@ -3,11 +3,7 @@ import { useTranslation } from "react-i18next";
 import { X, Star } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { tmdbPoster, tmdbProfile } from "@/shared/utils/tmdb";
-import type {
-  MediaTrack,
-  PlayerSession,
-  SubtitlePreferences,
-} from "@/shared/types/player";
+import type { MediaTrack, PlayerSession, SubtitlePreferences } from "@/shared/types/player";
 
 interface PlayerSidePanelProps {
   activePanel: "info" | "subtitles" | "audio";
@@ -28,14 +24,7 @@ interface PlayerSidePanelProps {
   onSelectSeriesSimilar: (seriesId: number) => void;
 }
 
-const TEXT_COLORS = [
-  "#ffffff",
-  "#facc15",
-  "#22c55e",
-  "#22d3ee",
-  "#f472b6",
-  "#111111",
-];
+const TEXT_COLORS = ["#ffffff", "#facc15", "#22c55e", "#22d3ee", "#f472b6", "#111111"];
 
 const BACKGROUND_COLORS = [
   "rgba(0, 0, 0, 0)",
@@ -44,13 +33,7 @@ const BACKGROUND_COLORS = [
   "rgba(0, 0, 0, 1)",
 ];
 
-function PanelSection({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) {
+function PanelSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="border-t border-white/6 pt-5">
       <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-white/45">
@@ -94,9 +77,7 @@ function RadioList({
           />
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-medium">{item.label}</span>
-            {item.meta && (
-              <span className="mt-1 block text-xs text-white/45">{item.meta}</span>
-            )}
+            {item.meta && <span className="mt-1 block text-xs text-white/45">{item.meta}</span>}
           </span>
         </button>
       ))}
@@ -156,8 +137,7 @@ export function PlayerSidePanel({
       backgroundColor: subtitlePreferences.backgroundColor,
       fontFamily,
       fontSize: `${Math.max(50, subtitlePreferences.size) / 100}rem`,
-      fontVariant:
-        subtitlePreferences.fontFamily === "small-caps" ? "small-caps" : undefined,
+      fontVariant: subtitlePreferences.fontFamily === "small-caps" ? "small-caps" : undefined,
     } satisfies CSSProperties;
   }, [subtitlePreferences]);
 
@@ -166,9 +146,7 @@ export function PlayerSidePanel({
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between border-b border-white/8 px-6 py-5">
           <div>
-            <p className="text-xs uppercase tracking-[0.18em] text-white/40">
-              Xtreamify
-            </p>
+            <p className="text-xs uppercase tracking-[0.18em] text-white/40">Xtreamify</p>
             <h2 className="mt-1 text-xl font-semibold text-white">{panelTitle}</h2>
           </div>
           <button
@@ -245,9 +223,7 @@ export function PlayerSidePanel({
                       ).map(([value, label]) => (
                         <button
                           key={value}
-                          onClick={() =>
-                            onSubtitlePreferenceChange({ fontFamily: value })
-                          }
+                          onClick={() => onSubtitlePreferenceChange({ fontFamily: value })}
                           className={cn(
                             "rounded-xl border px-3 py-2 text-sm transition-colors",
                             subtitlePreferences.fontFamily === value
@@ -281,16 +257,12 @@ export function PlayerSidePanel({
                   </div>
 
                   <div>
-                    <p className="mb-2 text-sm text-white/70">
-                      {t("player.background")}
-                    </p>
+                    <p className="mb-2 text-sm text-white/70">{t("player.background")}</p>
                     <div className="grid grid-cols-2 gap-2">
                       {BACKGROUND_COLORS.map((color, index) => (
                         <button
                           key={`${color}-${index}`}
-                          onClick={() =>
-                            onSubtitlePreferenceChange({ backgroundColor: color })
-                          }
+                          onClick={() => onSubtitlePreferenceChange({ backgroundColor: color })}
                           className={cn(
                             "rounded-xl border px-3 py-2 text-sm transition-colors",
                             subtitlePreferences.backgroundColor === color
@@ -378,7 +350,11 @@ export function PlayerSidePanel({
                       ))}
                     </div>
                   )}
-                  <p>{session.tmdbDetail?.overview || session.movie.plot || session.movie.description}</p>
+                  <p>
+                    {session.tmdbDetail?.overview ||
+                      session.movie.plot ||
+                      session.movie.description}
+                  </p>
                 </div>
               </PanelSection>
 
@@ -396,12 +372,8 @@ export function PlayerSidePanel({
                         ) : null}
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-white">
-                          {member.name}
-                        </p>
-                        <p className="truncate text-xs text-white/45">
-                          {member.character}
-                        </p>
+                        <p className="truncate text-sm font-medium text-white">{member.name}</p>
+                        <p className="truncate text-xs text-white/45">{member.character}</p>
                       </div>
                     </div>
                   ))}
@@ -429,9 +401,7 @@ export function PlayerSidePanel({
                           ) : null}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-white">
-                            {item.title}
-                          </p>
+                          <p className="truncate text-sm font-medium text-white">{item.title}</p>
                           <p className="mt-1 flex items-center gap-1 text-xs text-white/45">
                             <Star size={12} className="fill-current" />
                             {item.vote_average.toFixed(1)}
@@ -451,8 +421,8 @@ export function PlayerSidePanel({
                 <div className="space-y-2 text-sm text-white/70">
                   <p className="text-lg font-semibold text-white">{session.title}</p>
                   <p>
-                    {t("series.season")} {session.currentEpisode.season} •{" "}
-                    {t("series.episode")} {session.currentEpisode.episode_num}
+                    {t("series.season")} {session.currentEpisode.season} • {t("series.episode")}{" "}
+                    {session.currentEpisode.episode_num}
                   </p>
                   <p>{session.tmdbDetail?.overview || session.series.plot}</p>
                 </div>
@@ -504,9 +474,7 @@ export function PlayerSidePanel({
                           ) : null}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-white">
-                            {item.title}
-                          </p>
+                          <p className="truncate text-sm font-medium text-white">{item.title}</p>
                           <p className="mt-1 text-xs text-white/45">
                             {item.release_date?.split("-")[0]}
                           </p>
@@ -560,9 +528,7 @@ export function PlayerSidePanel({
                         <p className="text-xs uppercase tracking-[0.16em] text-white/35">
                           {item.start.slice(11, 16)} - {item.end.slice(11, 16)}
                         </p>
-                        <p className="mt-2 text-sm font-medium text-white">
-                          {item.title}
-                        </p>
+                        <p className="mt-2 text-sm font-medium text-white">{item.title}</p>
                         {item.description && (
                           <p className="mt-2 text-xs leading-relaxed text-white/45">
                             {item.description}

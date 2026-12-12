@@ -93,9 +93,7 @@ export function ProfileSelectPage() {
       className="min-h-screen bg-bg-primary flex flex-col items-center justify-center p-4"
       style={{ background: "radial-gradient(ellipse at center, #1a1a1a 0%, #0D0D0D 70%)" }}
     >
-      <h1 className="text-5xl font-bold text-text-primary mb-12">
-        {t("profiles.who_watching")}
-      </h1>
+      <h1 className="text-5xl font-bold text-text-primary mb-12">{t("profiles.who_watching")}</h1>
 
       {/* Profiles grid */}
       <div className="flex flex-wrap justify-center gap-10 mb-14">
@@ -106,11 +104,7 @@ export function ProfileSelectPage() {
             className="group flex flex-col items-center gap-3 cursor-pointer focus:outline-none opacity-80 hover:opacity-100 transition-all duration-200"
           >
             <div className="rounded-full transition-all duration-200 group-hover:scale-110 group-hover:ring-2 group-hover:ring-accent group-hover:shadow-[0_0_24px_var(--color-accent-muted)] group-focus-visible:ring-2 group-focus-visible:ring-accent">
-              <DiceBearAvatar
-                style={profile.avatar_style}
-                seed={profile.avatar_seed}
-                size={120}
-              />
+              <DiceBearAvatar style={profile.avatar_style} seed={profile.avatar_seed} size={120} />
             </div>
             <span className="text-sm font-medium text-text-secondary group-hover:text-text-primary transition-colors">
               {profile.name}

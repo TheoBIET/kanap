@@ -2,11 +2,7 @@ import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
 import { useProfileStore } from "@/shared/stores/profileStore";
 import { useTranslation } from "react-i18next";
-import type {
-  XtreamCategory,
-  VodStream,
-  VodInfo,
-} from "@/shared/types/xtream";
+import type { XtreamCategory, VodStream, VodInfo } from "@/shared/types/xtream";
 import type { PaginatedResponse } from "@/shared/types/pagination";
 import type { TmdbMovieDetail } from "@/shared/types/tmdb";
 
@@ -17,8 +13,7 @@ export function useVodCategories() {
 
   return useQuery({
     queryKey: ["vod-categories", profileId],
-    queryFn: () =>
-      invoke<XtreamCategory[]>("get_vod_categories", { profileId }),
+    queryFn: () => invoke<XtreamCategory[]>("get_vod_categories", { profileId }),
     enabled: !!profileId,
   });
 }

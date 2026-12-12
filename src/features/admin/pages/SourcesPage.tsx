@@ -47,12 +47,10 @@ export function SourcesPage() {
   const [editingSource, setEditingSource] = useState<Source | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Source | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [connectionStatuses, setConnectionStatuses] = useState<
-    Record<number, ConnectionStatus>
-  >({});
-  const [sourceStats, setSourceStats] = useState<Record<number, SourceStats>>(
+  const [connectionStatuses, setConnectionStatuses] = useState<Record<number, ConnectionStatus>>(
     {},
   );
+  const [sourceStats, setSourceStats] = useState<Record<number, SourceStats>>({});
   const [syncSourceId, setSyncSourceId] = useState<number | null>(null);
 
   const fetchSources = useCallback(async () => {
@@ -165,9 +163,7 @@ export function SourcesPage() {
           >
             <ChevronLeft size={18} />
           </Link>
-          <h2 className="text-2xl font-bold text-text-primary">
-            Sources IPTV
-          </h2>
+          <h2 className="text-2xl font-bold text-text-primary">Sources IPTV</h2>
         </div>
         <Button onClick={openAddModal} size="md">
           <Plus size={16} className="mr-1.5" />
@@ -180,9 +176,7 @@ export function SourcesPage() {
         <div className="flex flex-col items-center justify-center py-20 text-text-secondary">
           <WifiOff size={48} className="mb-4 opacity-50" />
           <p className="text-lg mb-2">{t("admin.no_sources")}</p>
-          <p className="text-sm mb-6 text-text-muted">
-            {t("admin.no_sources_hint")}
-          </p>
+          <p className="text-sm mb-6 text-text-muted">{t("admin.no_sources_hint")}</p>
           <Button onClick={openAddModal}>
             <Plus size={16} className="mr-1.5" />
             {t("admin.add_source")}
@@ -194,31 +188,20 @@ export function SourcesPage() {
           {sources.map((source) => {
             const stats = sourceStats[source.id];
             return (
-              <div
-                key={source.id}
-                className="bg-bg-secondary border border-border rounded-xl p-5"
-              >
+              <div key={source.id} className="bg-bg-secondary border border-border rounded-xl p-5">
                 <div className="flex items-start justify-between">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
                       <Wifi size={16} className="text-accent shrink-0" />
-                      <h3 className="font-semibold text-text-primary truncate">
-                        {source.name}
-                      </h3>
+                      <h3 className="font-semibold text-text-primary truncate">{source.name}</h3>
                     </div>
-                    <p className="text-sm text-text-secondary truncate">
-                      {source.url}
-                    </p>
-                    <p className="text-sm text-text-muted mt-0.5">
-                      {source.username}
-                    </p>
+                    <p className="text-sm text-text-secondary truncate">{source.url}</p>
+                    <p className="text-sm text-text-muted mt-0.5">{source.username}</p>
                   </div>
 
                   <div className="flex items-center gap-2 ml-4 shrink-0">
                     <div className="w-5 flex items-center justify-center">
-                      {renderConnectionIcon(
-                        connectionStatuses[source.id] ?? "idle",
-                      )}
+                      {renderConnectionIcon(connectionStatuses[source.id] ?? "idle")}
                     </div>
                     <Button
                       variant="ghost"
@@ -228,26 +211,14 @@ export function SourcesPage() {
                     >
                       {t("admin.test_connection")}
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setSyncSourceId(source.id)}
-                    >
+                    <Button variant="ghost" size="sm" onClick={() => setSyncSourceId(source.id)}>
                       <RefreshCw size={14} className="mr-1" />
                       {t("sync.refresh")}
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => openEditModal(source)}
-                    >
+                    <Button variant="ghost" size="sm" onClick={() => openEditModal(source)}>
                       <Pencil size={14} />
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setDeleteTarget(source)}
-                    >
+                    <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(source)}>
                       <Trash2 size={14} className="text-red-400" />
                     </Button>
                   </div>
@@ -267,13 +238,11 @@ export function SourcesPage() {
                         <>
                           <span className="flex items-center gap-1">
                             <Tv size={12} />
-                            {stats.live_count.toLocaleString()}{" "}
-                            {t("sync.stats_channels")}
+                            {stats.live_count.toLocaleString()} {t("sync.stats_channels")}
                           </span>
                           <span className="flex items-center gap-1">
                             <Film size={12} />
-                            {stats.vod_count.toLocaleString()}{" "}
-                            {t("sync.stats_movies")}
+                            {stats.vod_count.toLocaleString()} {t("sync.stats_movies")}
                             {stats.vod_tmdb_percent > 0 && (
                               <span className="text-success">
                                 ({stats.vod_tmdb_percent.toFixed(0)}% TMDB)
@@ -282,8 +251,7 @@ export function SourcesPage() {
                           </span>
                           <span className="flex items-center gap-1">
                             <Clapperboard size={12} />
-                            {stats.series_count.toLocaleString()}{" "}
-                            {t("sync.stats_series")}
+                            {stats.series_count.toLocaleString()} {t("sync.stats_series")}
                             {stats.series_tmdb_percent > 0 && (
                               <span className="text-success">
                                 ({stats.series_tmdb_percent.toFixed(0)}% TMDB)
@@ -323,9 +291,7 @@ export function SourcesPage() {
         onClose={() => setDeleteTarget(null)}
         title={t("common.confirm")}
       >
-        <p className="text-text-secondary mb-6">
-          {t("admin.delete_source_confirm")}
-        </p>
+        <p className="text-text-secondary mb-6">{t("admin.delete_source_confirm")}</p>
         <div className="flex justify-end gap-3">
           <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
             {t("common.cancel")}

@@ -2,35 +2,35 @@
 
 @theme {
   /* Background layers (deepest → elevated) */
-  --color-bg-primary: #0D0D0D;
+  --color-bg-primary: #0d0d0d;
   --color-bg-secondary: #161616;
-  --color-bg-tertiary: #1E1E1E;
-  --color-bg-hover: #FFFFFF0D;
-  --color-bg-overlay: #000000B3;
+  --color-bg-tertiary: #1e1e1e;
+  --color-bg-hover: #ffffff0d;
+  --color-bg-overlay: #000000b3;
 
   /* Accent */
-  --color-accent: #E50914;
-  --color-accent-hover: #FF0A16;
-  --color-accent-muted: #E5091433;
+  --color-accent: #e50914;
+  --color-accent-hover: #ff0a16;
+  --color-accent-muted: #e5091433;
 
   /* Text (white at varying opacities) */
-  --color-text-primary: #FFFFFF;
-  --color-text-secondary: #FFFFFFB3;
-  --color-text-muted: #FFFFFF80;
-  --color-text-disabled: #FFFFFF4D;
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #ffffffb3;
+  --color-text-muted: #ffffff80;
+  --color-text-disabled: #ffffff4d;
 
   /* Borders */
-  --color-border: #FFFFFF0F;
-  --color-border-default: #FFFFFF26;
+  --color-border: #ffffff0f;
+  --color-border-default: #ffffff26;
 
   /* Surfaces */
-  --color-surface-active: #FFFFFF14;
-  --color-surface-hover: #FFFFFF0D;
+  --color-surface-active: #ffffff14;
+  --color-surface-hover: #ffffff0d;
 
   /* Semantic */
-  --color-success: #46D369;
-  --color-warning: #E5A00D;
-  --color-error: #DC2626;
+  --color-success: #46d369;
+  --color-warning: #e5a00d;
+  --color-error: #dc2626;
 
   /* Typography */
   --font-sans: "Inter", "Helvetica Neue", Arial, sans-serif;
@@ -59,29 +59,48 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #FFFFFF26;
+  background: #ffffff26;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #FFFFFF40;
+  background: #ffffff40;
 }
 
 /* Animations */
 @keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-6px); }
-  40%, 80% { transform: translateX(6px); }
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
 }
 
 @keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
 }
 
 @keyframes fade-in-up {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Utility classes */
@@ -95,7 +114,7 @@ body {
 
 /* Skeleton shimmer */
 .skeleton-shimmer {
-  background: linear-gradient(90deg, transparent 0%, #FFFFFF0D 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, #ffffff0d 50%, transparent 100%);
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
 }
@@ -119,7 +138,9 @@ body {
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

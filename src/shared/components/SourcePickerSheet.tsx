@@ -11,12 +11,7 @@ interface SourcePickerSheetProps {
   onSelect: (streamId: number, streamType: string) => void;
 }
 
-export function SourcePickerSheet({
-  open,
-  onClose,
-  sources,
-  onSelect,
-}: SourcePickerSheetProps) {
+export function SourcePickerSheet({ open, onClose, sources, onSelect }: SourcePickerSheetProps) {
   const { t } = useTranslation();
   const overlayRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -78,9 +73,7 @@ export function SourcePickerSheet({
         </div>
 
         <div className="flex items-center justify-between px-6 pt-2 pb-3">
-          <h2 className="text-base font-semibold text-text-primary">
-            {t("home.choose_source")}
-          </h2>
+          <h2 className="text-base font-semibold text-text-primary">{t("home.choose_source")}</h2>
           <button
             onClick={onClose}
             className="w-8 h-8 flex items-center justify-center rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
@@ -107,9 +100,7 @@ export function SourcePickerSheet({
               }}
             >
               <Play size={16} className="text-text-muted shrink-0" />
-              <span className="flex-1 text-sm text-text-primary truncate">
-                {source.name}
-              </span>
+              <span className="flex-1 text-sm text-text-primary truncate">{source.name}</span>
               {source.is_recommended && (
                 <span className="flex items-center gap-1 text-xs text-accent font-medium shrink-0">
                   <Star size={12} className="fill-accent" />

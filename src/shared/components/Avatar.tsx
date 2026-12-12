@@ -20,8 +20,7 @@ interface AvatarProps {
 
 export function Avatar({ name, avatar, size = "md", className }: AvatarProps) {
   const colorIndex =
-    name.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0) %
-    COLORS.length;
+    name.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0) % COLORS.length;
   const initials = name
     .split(" ")
     .map((w) => w[0])
@@ -41,11 +40,7 @@ export function Avatar({ name, avatar, size = "md", className }: AvatarProps) {
       <img
         src={avatar}
         alt={name}
-        className={cn(
-          "rounded-full object-cover",
-          sizeClasses[size],
-          className,
-        )}
+        className={cn("rounded-full object-cover", sizeClasses[size], className)}
       />
     );
   }

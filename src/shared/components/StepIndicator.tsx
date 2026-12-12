@@ -6,11 +6,7 @@ interface StepIndicatorProps {
   labels: string[];
 }
 
-export function StepIndicator({
-  currentStep,
-  totalSteps,
-  labels,
-}: StepIndicatorProps) {
+export function StepIndicator({ currentStep, totalSteps, labels }: StepIndicatorProps) {
   return (
     <div className="flex items-start justify-center">
       {Array.from({ length: totalSteps }, (_, index) => (

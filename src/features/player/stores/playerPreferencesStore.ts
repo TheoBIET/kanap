@@ -29,17 +29,14 @@ export const usePlayerPreferencesStore = create<PlayerPreferencesStore>()(
         if (!profileId) {
           return defaultSubtitlePreferences;
         }
-        return (
-          get().subtitleByProfile[String(profileId)] ?? defaultSubtitlePreferences
-        );
+        return get().subtitleByProfile[String(profileId)] ?? defaultSubtitlePreferences;
       },
       setSubtitlePreferences: (profileId, patch) => {
         if (!profileId) {
           return;
         }
         const key = String(profileId);
-        const current =
-          get().subtitleByProfile[key] ?? defaultSubtitlePreferences;
+        const current = get().subtitleByProfile[key] ?? defaultSubtitlePreferences;
         set((state) => ({
           subtitleByProfile: {
             ...state.subtitleByProfile,

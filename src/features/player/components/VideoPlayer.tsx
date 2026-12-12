@@ -325,9 +325,11 @@ export function VideoPlayer({
         available: true,
       }));
 
-      const maybeAudioTracks = (video as HTMLMediaElement & {
-        audioTracks?: ArrayLike<{ label?: string; language?: string; enabled?: boolean }>;
-      }).audioTracks;
+      const maybeAudioTracks = (
+        video as HTMLMediaElement & {
+          audioTracks?: ArrayLike<{ label?: string; language?: string; enabled?: boolean }>;
+        }
+      ).audioTracks;
 
       const discoveredAudioTracks = maybeAudioTracks
         ? Array.from(maybeAudioTracks).map((track, index) => ({
@@ -352,7 +354,8 @@ export function VideoPlayer({
 
     const updateBufferedState = () => {
       const nextMediaDuration = getFiniteDuration(video.duration);
-      const nextDuration = getFiniteDuration(knownDuration) || sourceStartOffset + nextMediaDuration;
+      const nextDuration =
+        getFiniteDuration(knownDuration) || sourceStartOffset + nextMediaDuration;
 
       if (nextMediaDuration > 0) {
         setMediaDuration(nextMediaDuration);
@@ -385,7 +388,8 @@ export function VideoPlayer({
     const handleTimeUpdate = () => {
       const nextCurrentTime = sourceStartOffset + video.currentTime;
       const nextMediaDuration = getFiniteDuration(video.duration);
-      const nextDuration = getFiniteDuration(knownDuration) || sourceStartOffset + nextMediaDuration;
+      const nextDuration =
+        getFiniteDuration(knownDuration) || sourceStartOffset + nextMediaDuration;
 
       setCurrentTime(nextCurrentTime);
       if (nextMediaDuration > 0) {
@@ -502,9 +506,11 @@ export function VideoPlayer({
     }
 
     if (video && selectedAudioTrackId?.startsWith("native-audio:")) {
-      const maybeAudioTracks = (video as HTMLMediaElement & {
-        audioTracks?: ArrayLike<{ enabled?: boolean }>;
-      }).audioTracks;
+      const maybeAudioTracks = (
+        video as HTMLMediaElement & {
+          audioTracks?: ArrayLike<{ enabled?: boolean }>;
+        }
+      ).audioTracks;
       if (maybeAudioTracks) {
         const selectedIndex = Number(selectedAudioTrackId.split(":")[1] || "0");
         Array.from(maybeAudioTracks).forEach((track, index) => {
@@ -538,8 +544,7 @@ export function VideoPlayer({
       setIsFullscreen(!!document.fullscreenElement);
     };
     document.addEventListener("fullscreenchange", handleFullscreenChange);
-    return () =>
-      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
   }, []);
 
   useEffect(() => {
@@ -604,15 +609,12 @@ export function VideoPlayer({
       return;
     }
 
-    const maxSeekTime = isLive ? time : effectiveDuration || sourceStartOffset + getFiniteDuration(video.duration) || time;
+    const maxSeekTime = isLive
+      ? time
+      : effectiveDuration || sourceStartOffset + getFiniteDuration(video.duration) || time;
     const nextTime = Math.max(0, Math.min(time, maxSeekTime));
 
-    if (
-      !isLive &&
-      streamKind === "hls" &&
-      onSeekOutsideBuffered &&
-      !isSeekingOutsideBuffered
-    ) {
+    if (!isLive && streamKind === "hls" && onSeekOutsideBuffered && !isSeekingOutsideBuffered) {
       const seekable = video.seekable;
       const seekableStart =
         seekable.length > 0 ? sourceStartOffset + seekable.start(0) : sourceStartOffset;
@@ -683,10 +685,7 @@ export function VideoPlayer({
       )}
       onMouseMove={resetHideTimeout}
       onClick={(event) => {
-        if (
-          event.target === event.currentTarget ||
-          event.target === videoRef.current
-        ) {
+        if (event.target === event.currentTarget || event.target === videoRef.current) {
           togglePlay();
         }
       }}
@@ -777,9 +776,7 @@ export function VideoPlayer({
       </div>
 
       {sidePanel && (
-        <div className="absolute inset-y-0 right-0 z-30 w-full max-w-[420px]">
-          {sidePanel}
-        </div>
+        <div className="absolute inset-y-0 right-0 z-30 w-full max-w-[420px]">{sidePanel}</div>
       )}
     </div>
   );

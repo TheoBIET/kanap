@@ -6,11 +6,7 @@ import { Spinner } from "@/shared/components/Spinner";
 import { VirtualGrid } from "@/shared/components/VirtualGrid";
 import { cn } from "@/shared/utils/cn";
 import { useHeaderSearch } from "@/shared/components/AppLayout";
-import {
-  useSeriesCategories,
-  useSeriesList,
-  useSearchSeries,
-} from "../hooks/useSeries";
+import { useSeriesCategories, useSeriesList, useSearchSeries } from "../hooks/useSeries";
 import type { Series } from "@/shared/types/xtream";
 
 export function SeriesPage() {
@@ -42,8 +38,7 @@ export function SeriesPage() {
   const searchQueryResult = useSearchSeries(debouncedSearch);
 
   const activeQuery = isSearching ? searchQueryResult : categoryQuery;
-  const { items, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage, total } =
-    activeQuery;
+  const { items, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage, total } = activeQuery;
   const headerSearch = useMemo(
     () => ({
       placeholder: t("series.search"),
@@ -83,12 +78,7 @@ export function SeriesPage() {
       >
         <div className="relative aspect-[2/3] bg-bg-secondary rounded-xl overflow-hidden mb-2 transition-all duration-300 group-hover:scale-105 group-hover:shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
           {s.cover ? (
-            <img
-              src={s.cover}
-              alt={s.name}
-              className="w-full h-full object-cover"
-              loading="lazy"
-            />
+            <img src={s.cover} alt={s.name} className="w-full h-full object-cover" loading="lazy" />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-bg-tertiary">
               <Clapperboard size={32} className="text-text-muted/30" />

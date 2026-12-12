@@ -45,7 +45,12 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
   const [step, setStep] = useState(0);
 
   // Step 1: Connection
-  const { register, handleSubmit, getValues, formState: { errors } } = useForm<SourceFormData>({
+  const {
+    register,
+    handleSubmit,
+    getValues,
+    formState: { errors },
+  } = useForm<SourceFormData>({
     defaultValues: source
       ? { name: source.name, url: source.url, username: source.username, password: "" }
       : { name: "", url: "", username: "", password: "" },
@@ -55,11 +60,23 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
 
   // Step 2: Categories
   const [categories, setCategories] = useState<CategoriesData>({ live: [], vod: [], series: [] });
-  const [selectedCategories, setSelectedCategories] = useState<{ live: string[]; vod: string[]; series: string[] }>({
-    live: [], vod: [], series: [],
+  const [selectedCategories, setSelectedCategories] = useState<{
+    live: string[];
+    vod: string[];
+    series: string[];
+  }>({
+    live: [],
+    vod: [],
+    series: [],
   });
-  const [initialSelected, setInitialSelected] = useState<{ live: string[]; vod: string[]; series: string[] }>({
-    live: [], vod: [], series: [],
+  const [initialSelected, setInitialSelected] = useState<{
+    live: string[];
+    vod: string[];
+    series: string[];
+  }>({
+    live: [],
+    vod: [],
+    series: [],
   });
   const [loadingCategories, setLoadingCategories] = useState(false);
   const [country, setCountry] = useState("FR");
@@ -107,10 +124,15 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
     setLoadingCategories(true);
     try {
       const values = getValues();
-      const cats = await invoke<{ live: XtreamCategory[]; vod: XtreamCategory[]; series: XtreamCategory[] }>(
-        "fetch_categories_only",
-        { url: values.url, username: values.username, password: values.password || "placeholder" }
-      );
+      const cats = await invoke<{
+        live: XtreamCategory[];
+        vod: XtreamCategory[];
+        series: XtreamCategory[];
+      }>("fetch_categories_only", {
+        url: values.url,
+        username: values.username,
+        password: values.password || "placeholder",
+      });
       setCategories(cats);
 
       // If editing, load existing active categories
@@ -118,7 +140,10 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
         const [live, vod, series] = await Promise.all([
           invoke<string[]>("get_active_categories", { sourceId: source.id, categoryType: "live" }),
           invoke<string[]>("get_active_categories", { sourceId: source.id, categoryType: "vod" }),
-          invoke<string[]>("get_active_categories", { sourceId: source.id, categoryType: "series" }),
+          invoke<string[]>("get_active_categories", {
+            sourceId: source.id,
+            categoryType: "series",
+          }),
         ]);
         const loaded = { live, vod, series };
         setSelectedCategories(loaded);
@@ -142,9 +167,12 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
   const categoriesChanged = (): boolean => {
     if (!isEdit) return true; // Always "changed" for new sources
     return (
-      JSON.stringify(selectedCategories.live.sort()) !== JSON.stringify(initialSelected.live.sort()) ||
-      JSON.stringify(selectedCategories.vod.sort()) !== JSON.stringify(initialSelected.vod.sort()) ||
-      JSON.stringify(selectedCategories.series.sort()) !== JSON.stringify(initialSelected.series.sort())
+      JSON.stringify(selectedCategories.live.sort()) !==
+        JSON.stringify(initialSelected.live.sort()) ||
+      JSON.stringify(selectedCategories.vod.sort()) !==
+        JSON.stringify(initialSelected.vod.sort()) ||
+      JSON.stringify(selectedCategories.series.sort()) !==
+        JSON.stringify(initialSelected.series.sort())
     );
   };
 
@@ -175,9 +203,21 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
 
       // Save active categories
       await Promise.all([
-        invoke("set_active_categories", { sourceId, categoryType: "live", categoryIds: selectedCategories.live }),
-        invoke("set_active_categories", { sourceId, categoryType: "vod", categoryIds: selectedCategories.vod }),
-        invoke("set_active_categories", { sourceId, categoryType: "series", categoryIds: selectedCategories.series }),
+        invoke("set_active_categories", {
+          sourceId,
+          categoryType: "live",
+          categoryIds: selectedCategories.live,
+        }),
+        invoke("set_active_categories", {
+          sourceId,
+          categoryType: "vod",
+          categoryIds: selectedCategories.vod,
+        }),
+        invoke("set_active_categories", {
+          sourceId,
+          categoryType: "series",
+          categoryIds: selectedCategories.series,
+        }),
       ]);
 
       if (syncAfter) {
@@ -283,10 +323,7 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
                   >
                     {t("admin.test_connection")}
                   </Button>
-                  <Button
-                    onClick={handleNextFromStep1}
-                    isLoading={loadingCategories}
-                  >
+                  <Button onClick={handleNextFromStep1} isLoading={loadingCategories}>
                     {t("setup.next")} →
                   </Button>
                 </div>
@@ -297,9 +334,7 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
           {/* Step 2: Categories */}
           {step === 1 && (
             <div className="pt-4">
-              <p className="text-sm text-text-muted mb-4">
-                {t("wizard.categories_hint")}
-              </p>
+              <p className="text-sm text-text-muted mb-4">{t("wizard.categories_hint")}</p>
               <CategorySelector
                 categories={categories}
                 country={country}
@@ -310,9 +345,7 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
                 <Button variant="ghost" onClick={() => setStep(0)}>
                   ← {t("setup.back")}
                 </Button>
-                <Button onClick={handleNextFromStep2}>
-                  {t("setup.next")} →
-                </Button>
+                <Button onClick={handleNextFromStep2}>{t("setup.next")} →</Button>
               </div>
             </div>
           )}
@@ -325,9 +358,7 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
                 <h3 className="text-lg font-semibold text-text-primary mb-1">
                   {t("wizard.source_configured")}
                 </h3>
-                <p className="text-sm text-text-muted">
-                  {t("wizard.summary_hint")}
-                </p>
+                <p className="text-sm text-text-muted">{t("wizard.summary_hint")}</p>
               </div>
 
               {/* Recap */}
@@ -356,9 +387,7 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
               {isEdit && categoriesChanged() && (
                 <div className="flex items-start gap-2 px-3 py-2.5 bg-accent/10 border border-accent/30 rounded-lg mb-6">
                   <RefreshCw size={16} className="text-accent shrink-0 mt-0.5" />
-                  <span className="text-sm text-accent">
-                    {t("wizard.categories_changed")}
-                  </span>
+                  <span className="text-sm text-accent">{t("wizard.categories_changed")}</span>
                 </div>
               )}
 
@@ -369,11 +398,7 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
                 </Button>
                 <div className="flex gap-2">
                   {categoriesChanged() && (
-                    <Button
-                      variant="secondary"
-                      onClick={() => handleSave(false)}
-                      disabled={saving}
-                    >
+                    <Button variant="secondary" onClick={() => handleSave(false)} disabled={saving}>
                       {t("wizard.save_no_sync")}
                     </Button>
                   )}
@@ -382,9 +407,7 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
                     disabled={saving}
                     isLoading={saving}
                   >
-                    {categoriesChanged()
-                      ? t("wizard.save_and_sync")
-                      : t("common.save")}
+                    {categoriesChanged() ? t("wizard.save_and_sync") : t("common.save")}
                   </Button>
                 </div>
               </div>

@@ -82,12 +82,8 @@ export function AdminDashboard() {
           <ChevronLeft size={18} />
         </button>
         <div>
-          <h1 className="text-2xl font-bold text-text-primary">
-            {t("admin.title")}
-          </h1>
-          <p className="text-sm text-text-muted">
-            {t("admin.dashboard_subtitle")}
-          </p>
+          <h1 className="text-2xl font-bold text-text-primary">{t("admin.title")}</h1>
+          <p className="text-sm text-text-muted">{t("admin.dashboard_subtitle")}</p>
         </div>
       </div>
 
@@ -104,9 +100,7 @@ export function AdminDashboard() {
             >
               <card.icon size={24} className={card.iconColor} />
             </div>
-            <h3 className="text-lg font-semibold text-text-primary mb-1">
-              {card.title}
-            </h3>
+            <h3 className="text-lg font-semibold text-text-primary mb-1">{card.title}</h3>
             <p className="text-sm text-text-muted mb-4">{card.description}</p>
             <p className="text-xs text-text-muted">{card.stats}</p>
           </Link>

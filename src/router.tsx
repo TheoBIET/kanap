@@ -1,9 +1,4 @@
-import {
-  createRouter,
-  createRootRoute,
-  createRoute,
-  redirect,
-} from "@tanstack/react-router";
+import { createRouter, createRootRoute, createRoute, redirect } from "@tanstack/react-router";
 import { invoke } from "@tauri-apps/api/core";
 import { AppLayout } from "@/shared/components/AppLayout";
 import { SetupPage } from "@/features/auth/pages/SetupPage";
@@ -180,7 +175,12 @@ const routeTree = rootRoute.addChildren([
     seriesRoute,
     seriesDetailRoute,
     episodePlayerRoute,
-    adminRoute.addChildren([adminIndexRoute, adminSourcesRoute, adminProfilesRoute, adminSettingsRoute]),
+    adminRoute.addChildren([
+      adminIndexRoute,
+      adminSourcesRoute,
+      adminProfilesRoute,
+      adminSettingsRoute,
+    ]),
   ]),
 ]);
 

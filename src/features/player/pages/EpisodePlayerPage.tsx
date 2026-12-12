@@ -11,11 +11,5 @@ export function EpisodePlayerPage() {
     return null;
   }
 
-  return (
-    <PlayerShell
-      kind="episode"
-      seriesId={Number(seriesId)}
-      episodeId={Number(episodeId)}
-    />
-  );
+  return <PlayerShell kind="episode" seriesId={Number(seriesId)} episodeId={Number(episodeId)} />;
 }

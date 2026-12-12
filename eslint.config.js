@@ -29,7 +29,11 @@ export default tseslint.config(
       // Cross-area imports go through the @/ alias; relative imports stay local.
       "no-restricted-imports": [
         "error",
-        { patterns: [{ group: ["../../*"], message: "Use the @/ alias for imports outside this folder." }] },
+        {
+          patterns: [
+            { group: ["../../*"], message: "Use the @/ alias for imports outside this folder." },
+          ],
+        },
       ],
     },
   },

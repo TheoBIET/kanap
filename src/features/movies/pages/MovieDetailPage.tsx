@@ -22,9 +22,7 @@ export function MovieDetailPage() {
   const activeProfile = useProfileStore((s) => s.activeProfile);
   const [showSourcePicker, setShowSourcePicker] = useState(false);
 
-  const { data: vodInfo, isLoading: isLoadingVod } = useVodInfo(
-    vodId ? Number(vodId) : undefined,
-  );
+  const { data: vodInfo, isLoading: isLoadingVod } = useVodInfo(vodId ? Number(vodId) : undefined);
 
   const tmdbId = vodInfo?.info?.tmdb_id;
   const hasTmdbId = !!tmdbId && tmdbId !== "0" && tmdbId !== "";
@@ -147,9 +145,7 @@ export function MovieDetailPage() {
         </button>
 
         <div className="absolute bottom-0 left-0 right-0 p-12 max-w-xl">
-          {tagline && (
-            <p className="text-sm text-text-muted italic mb-2">{tagline}</p>
-          )}
+          {tagline && <p className="text-sm text-text-muted italic mb-2">{tagline}</p>}
           <h1
             className="text-4xl font-bold mb-3"
             style={{ textShadow: "0 2px 12px rgba(0,0,0,0.5)" }}
@@ -185,9 +181,7 @@ export function MovieDetailPage() {
                     {g.name}
                   </span>
                 ))
-              : info.genre && (
-                  <span className="text-text-secondary">{info.genre}</span>
-                )}
+              : info.genre && <span className="text-text-secondary">{info.genre}</span>}
           </div>
 
           {overview && (
@@ -236,10 +230,7 @@ export function MovieDetailPage() {
               onClick={handleToggleFavorite}
               className="w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors cursor-pointer"
             >
-              <Heart
-                size={20}
-                className={isFav ? "text-accent fill-accent" : "text-white"}
-              />
+              <Heart size={20} className={isFav ? "text-accent fill-accent" : "text-white"} />
             </button>
           </div>
         </div>
@@ -261,12 +252,8 @@ export function MovieDetailPage() {
           <div>
             {overview && (
               <>
-                <h3 className="text-lg font-semibold text-text-primary mb-3">
-                  Synopsis
-                </h3>
-                <p className="text-text-secondary leading-relaxed">
-                  {overview}
-                </p>
+                <h3 className="text-lg font-semibold text-text-primary mb-3">Synopsis</h3>
+                <p className="text-text-secondary leading-relaxed">{overview}</p>
               </>
             )}
             {genres ? (
@@ -310,9 +297,7 @@ export function MovieDetailPage() {
                 <h4 className="text-xs uppercase tracking-wider text-text-muted mb-1">
                   {t("movies.cast")}
                 </h4>
-                <p className="text-sm text-text-primary">
-                  {info.cast || info.actors}
-                </p>
+                <p className="text-sm text-text-primary">{info.cast || info.actors}</p>
               </div>
             )}
             {info.country && (
@@ -330,9 +315,7 @@ export function MovieDetailPage() {
       {/* Cast section (TMDB) */}
       {tmdbDetail?.cast && tmdbDetail.cast.length > 0 && (
         <div className="px-12 pb-8">
-          <h3 className="text-lg font-semibold text-text-primary mb-4">
-            {t("movies.cast")}
-          </h3>
+          <h3 className="text-lg font-semibold text-text-primary mb-4">{t("movies.cast")}</h3>
           <div className="flex gap-5 overflow-x-auto scrollbar-hide pb-2">
             {tmdbDetail.cast.map((member) => (
               <CastCard key={member.id} member={member} />
@@ -344,15 +327,10 @@ export function MovieDetailPage() {
       {/* Similar content (TMDB) */}
       {tmdbDetail?.similar && tmdbDetail.similar.length > 0 && (
         <div className="px-12 pb-8">
-          <h3 className="text-lg font-semibold text-text-primary mb-4">
-            {t("home.similar")}
-          </h3>
+          <h3 className="text-lg font-semibold text-text-primary mb-4">{t("home.similar")}</h3>
           <div className="flex gap-4 overflow-x-auto scrollbar-hide pb-2">
             {tmdbDetail.similar.map((item) => (
-              <ContentCard
-                key={`${item.tmdb_id}-${item.stream_type}`}
-                item={item}
-              />
+              <ContentCard key={`${item.tmdb_id}-${item.stream_type}`} item={item} />
             ))}
           </div>
         </div>

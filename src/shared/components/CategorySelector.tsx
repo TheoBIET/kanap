@@ -2,10 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp, Search } from "lucide-react";
 import { cn } from "../utils/cn";
-import {
-  COUNTRY_FLAGS,
-  detectCountryForCategory,
-} from "../constants/countryPatterns";
+import { COUNTRY_FLAGS, detectCountryForCategory } from "../constants/countryPatterns";
 
 interface XtreamCategory {
   category_id: string;
@@ -25,11 +22,7 @@ interface CategorySelectorProps {
     vod: string[];
     series: string[];
   };
-  onChange: (selected: {
-    live: string[];
-    vod: string[];
-    series: string[];
-  }) => void;
+  onChange: (selected: { live: string[]; vod: string[]; series: string[] }) => void;
 }
 
 type TabKey = "live" | "vod" | "series";
@@ -94,13 +87,7 @@ function Checkbox({
         )}
       >
         {checked && (
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 12 12"
-            fill="none"
-            className="text-white"
-          >
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="text-white">
             <path
               d="M2.5 6L5 8.5L9.5 3.5"
               stroke="currentColor"
@@ -203,48 +190,39 @@ export function CategorySelector({
   const filteredCategories = useMemo(() => {
     if (!search.trim()) return currentCategories;
     const query = search.toLowerCase();
-    return currentCategories.filter((c) =>
-      c.category_name.toLowerCase().includes(query),
-    );
+    return currentCategories.filter((c) => c.category_name.toLowerCase().includes(query));
   }, [currentCategories, search]);
 
-  const { userCountryGroup, internationalGroup, otherCountryGroups } =
-    useMemo(() => {
-      const userCountryCats: XtreamCategory[] = [];
-      const internationalCats: XtreamCategory[] = [];
-      const countryMap = new Map<string, XtreamCategory[]>();
+  const { userCountryGroup, internationalGroup, otherCountryGroups } = useMemo(() => {
+    const userCountryCats: XtreamCategory[] = [];
+    const internationalCats: XtreamCategory[] = [];
+    const countryMap = new Map<string, XtreamCategory[]>();
 
-      for (const cat of filteredCategories) {
-        const detected = detectCountryForCategory(cat.category_name);
+    for (const cat of filteredCategories) {
+      const detected = detectCountryForCategory(cat.category_name);
 
-        if (detected === null) {
-          internationalCats.push(cat);
-        } else if (
-          detected.toUpperCase() === country.toUpperCase()
-        ) {
-          userCountryCats.push(cat);
-        } else {
-          const existing = countryMap.get(detected) ?? [];
-          existing.push(cat);
-          countryMap.set(detected, existing);
-        }
+      if (detected === null) {
+        internationalCats.push(cat);
+      } else if (detected.toUpperCase() === country.toUpperCase()) {
+        userCountryCats.push(cat);
+      } else {
+        const existing = countryMap.get(detected) ?? [];
+        existing.push(cat);
+        countryMap.set(detected, existing);
       }
+    }
 
-      const sorted = Array.from(countryMap.entries()).sort(
-        ([a], [b]) => a.localeCompare(b),
-      );
+    const sorted = Array.from(countryMap.entries()).sort(([a], [b]) => a.localeCompare(b));
 
-      return {
-        userCountryGroup: userCountryCats,
-        internationalGroup: internationalCats,
-        otherCountryGroups: sorted.map(
-          ([code, cats]): CountryGroup => ({
-            countryCode: code,
-            categories: cats,
-          }),
-        ),
-      };
-    }, [filteredCategories, country]);
+    return {
+      userCountryGroup: userCountryCats,
+      internationalGroup: internationalCats,
+      otherCountryGroups: sorted.map(([code, cats]): CountryGroup => ({
+        countryCode: code,
+        categories: cats,
+      })),
+    };
+  }, [filteredCategories, country]);
 
   function toggleCategory(id: string) {
     const current = [...currentSelected];
@@ -292,8 +270,7 @@ export function CategorySelector({
 
   const userCountryIds = userCountryGroup.map((c) => c.category_id);
   const allUserCountrySelected =
-    userCountryIds.length > 0 &&
-    userCountryIds.every((id) => currentSelected.includes(id));
+    userCountryIds.length > 0 && userCountryIds.every((id) => currentSelected.includes(id));
 
   // Compute underline position from tab refs
   const activeTabEl = tabsRef.current[activeTab];
@@ -350,18 +327,13 @@ export function CategorySelector({
             onClick={() => toggleAll(!allFilteredSelected)}
             className="text-xs text-text-muted hover:text-text-secondary transition-colors px-2 py-1"
           >
-            {allFilteredSelected
-              ? "Tout d\u00e9s\u00e9lectionner"
-              : "Tout s\u00e9lectionner"}
+            {allFilteredSelected ? "Tout d\u00e9s\u00e9lectionner" : "Tout s\u00e9lectionner"}
           </button>
         </div>
 
         {/* Search */}
         <div className="relative">
-          <Search
-            size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
-          />
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
           <input
             type="text"
             value={search}
@@ -379,9 +351,7 @@ export function CategorySelector({
           <div className="bg-bg-secondary rounded-xl p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-base">
-                  {COUNTRY_FLAGS[country.toUpperCase()] ?? ""}
-                </span>
+                <span className="text-base">{COUNTRY_FLAGS[country.toUpperCase()] ?? ""}</span>
                 <span className="text-sm font-medium text-text-primary">
                   {COUNTRY_NAMES[country.toUpperCase()] ?? country}
                 </span>
@@ -391,9 +361,7 @@ export function CategorySelector({
               </div>
               <button
                 type="button"
-                onClick={() =>
-                  toggleMultiple(userCountryIds, !allUserCountrySelected)
-                }
+                onClick={() => toggleMultiple(userCountryIds, !allUserCountrySelected)}
                 className="text-xs text-text-muted hover:text-text-secondary transition-colors"
               >
                 {allUserCountrySelected
@@ -416,36 +384,25 @@ export function CategorySelector({
         )}
 
         {/* Others section */}
-        {(internationalGroup.length > 0 ||
-          otherCountryGroups.length > 0) && (
+        {(internationalGroup.length > 0 || otherCountryGroups.length > 0) && (
           <div className="space-y-3">
-            <h3 className="text-sm font-medium text-text-secondary">
-              Autres
-            </h3>
+            <h3 className="text-sm font-medium text-text-secondary">Autres</h3>
 
             {/* International (no country detected) */}
             {internationalGroup.length > 0 && (
               <div className="bg-bg-secondary rounded-xl p-4 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-text-secondary">
-                    International
-                  </span>
+                  <span className="text-sm text-text-secondary">International</span>
                   <button
                     type="button"
                     onClick={() => {
-                      const ids = internationalGroup.map(
-                        (c) => c.category_id,
-                      );
-                      const allSel = ids.every((id) =>
-                        currentSelected.includes(id),
-                      );
+                      const ids = internationalGroup.map((c) => c.category_id);
+                      const allSel = ids.every((id) => currentSelected.includes(id));
                       toggleMultiple(ids, !allSel);
                     }}
                     className="text-xs text-text-muted hover:text-text-secondary transition-colors"
                   >
-                    {internationalGroup.every((c) =>
-                      currentSelected.includes(c.category_id),
-                    )
+                    {internationalGroup.every((c) => currentSelected.includes(c.category_id))
                       ? "Tout d\u00e9s\u00e9lectionner"
                       : "Tout s\u00e9lectionner"}
                   </button>
@@ -471,9 +428,7 @@ export function CategorySelector({
                     key={group.countryCode}
                     title={
                       <span className="flex items-center gap-1.5">
-                        <span>
-                          {COUNTRY_FLAGS[group.countryCode ?? ""] ?? ""}
-                        </span>
+                        <span>{COUNTRY_FLAGS[group.countryCode ?? ""] ?? ""}</span>
                         <span>{group.countryCode}</span>
                       </span>
                     }

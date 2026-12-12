@@ -31,9 +31,7 @@ export function VirtualGrid<T>({
     const container = containerRef.current;
     if (!container) return;
 
-    scrollRef.current = container.closest(
-      "[data-scroll-container]",
-    ) as HTMLElement | null;
+    scrollRef.current = container.closest("[data-scroll-container]") as HTMLElement | null;
 
     const updateColumns = () => {
       const width = container.offsetWidth;
@@ -82,10 +80,7 @@ export function VirtualGrid<T>({
 
   return (
     <div ref={containerRef} className="w-full">
-      <div
-        className="relative w-full"
-        style={{ height: `${virtualizer.getTotalSize()}px` }}
-      >
+      <div className="relative w-full" style={{ height: `${virtualizer.getTotalSize()}px` }}>
         {virtualRows.map((virtualRow) => {
           const startIndex = virtualRow.index * columnCount;
           const rowItems = items.slice(startIndex, startIndex + columnCount);

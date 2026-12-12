@@ -88,8 +88,7 @@ export function PlayerControls({
   const bufferedWidth =
     duration > 0 ? Math.max(((bufferedEnd - bufferedStart) / duration) * 100, 0) : 0;
 
-  const VolumeIcon =
-    isMuted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
+  const VolumeIcon = isMuted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
   const panelButtonClass = (active: boolean, disabled = false) =>
     [
@@ -114,11 +113,7 @@ export function PlayerControls({
               <ChevronLeft size={24} />
             </button>
           )}
-          {title && (
-            <h2 className="text-white text-lg font-semibold truncate">
-              {title}
-            </h2>
-          )}
+          {title && <h2 className="text-white text-lg font-semibold truncate">{title}</h2>}
           {isLive && (
             <span className="bg-accent px-2 py-0.5 rounded text-xs font-bold text-white uppercase">
               Live
@@ -126,10 +121,7 @@ export function PlayerControls({
           )}
         </div>
         <div className="flex items-center gap-2">
-          <button
-            onClick={onToggleInfo}
-            className={panelButtonClass(activePanel === "info")}
-          >
+          <button onClick={onToggleInfo} className={panelButtonClass(activePanel === "info")}>
             <Info size={16} />
             <span>Infos</span>
           </button>
@@ -150,11 +142,7 @@ export function PlayerControls({
           onClick={onTogglePlay}
           className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center text-white hover:bg-white/30 transition-colors cursor-pointer pointer-events-auto"
         >
-          {isPlaying ? (
-            <Pause size={28} />
-          ) : (
-            <Play size={28} className="ml-1" />
-          )}
+          {isPlaying ? <Pause size={28} /> : <Play size={28} className="ml-1" />}
         </button>
         {!isLive && (
           <button
@@ -245,12 +233,7 @@ export function PlayerControls({
               ) : (
                 <>
                   {formatTime(currentTime)}
-                  {duration > 0 && (
-                    <span className="text-white/40">
-                      {" "}
-                      / {formatTime(duration)}
-                    </span>
-                  )}
+                  {duration > 0 && <span className="text-white/40"> / {formatTime(duration)}</span>}
                 </>
               )}
             </span>
@@ -260,10 +243,7 @@ export function PlayerControls({
           <div className="flex items-center gap-4">
             <button
               onClick={onToggleSubtitles}
-              className={panelButtonClass(
-                activePanel === "subtitles",
-                subtitleCount === 0,
-              )}
+              className={panelButtonClass(activePanel === "subtitles", subtitleCount === 0)}
               disabled={subtitleCount === 0}
             >
               <Captions size={16} />
@@ -287,9 +267,7 @@ export function PlayerControls({
         </div>
       </div>
 
-      {showSidebar && (
-        <div className="absolute inset-0 bg-black/25 pointer-events-none" />
-      )}
+      {showSidebar && <div className="absolute inset-0 bg-black/25 pointer-events-none" />}
     </>
   );
 }

@@ -2,18 +2,12 @@ import { useNavigate } from "@tanstack/react-router";
 import { Play } from "lucide-react";
 import type { ContinueWatchingItem } from "@/shared/types/tmdb";
 
-export function ContinueWatchingCard({
-  item,
-}: {
-  item: ContinueWatchingItem;
-}) {
+export function ContinueWatchingCard({ item }: { item: ContinueWatchingItem }) {
   const navigate = useNavigate();
   const progressPercent = item.duration > 0 ? (item.progress / item.duration) * 100 : 0;
 
   const path =
-    item.stream_type === "vod"
-      ? `/movies/${item.stream_id}`
-      : `/series/${item.stream_id}`;
+    item.stream_type === "vod" ? `/movies/${item.stream_id}` : `/series/${item.stream_id}`;
 
   return (
     <button

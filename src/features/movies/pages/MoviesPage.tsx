@@ -6,11 +6,7 @@ import { Spinner } from "@/shared/components/Spinner";
 import { VirtualGrid } from "@/shared/components/VirtualGrid";
 import { cn } from "@/shared/utils/cn";
 import { useHeaderSearch } from "@/shared/components/AppLayout";
-import {
-  useVodCategories,
-  useVodStreams,
-  useSearchVodStreams,
-} from "../hooks/useMovies";
+import { useVodCategories, useVodStreams, useSearchVodStreams } from "../hooks/useMovies";
 import type { VodStream } from "@/shared/types/xtream";
 
 export function MoviesPage() {
@@ -42,8 +38,7 @@ export function MoviesPage() {
   const searchQueryResult = useSearchVodStreams(debouncedSearch);
 
   const activeQuery = isSearching ? searchQueryResult : categoryQuery;
-  const { items, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage, total } =
-    activeQuery;
+  const { items, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage, total } = activeQuery;
   const headerSearch = useMemo(
     () => ({
       placeholder: t("movies.search"),

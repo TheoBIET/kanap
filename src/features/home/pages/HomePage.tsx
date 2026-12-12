@@ -48,11 +48,7 @@ export function HomePage() {
             <h1 className="text-4xl font-bold text-text-primary mb-3">
               {t("home.welcome", { name: activeProfile.name })}
             </h1>
-            {isLoading && (
-              <p className="text-sm text-text-secondary">
-                {t("common.loading")}
-              </p>
-            )}
+            {isLoading && <p className="text-sm text-text-secondary">{t("common.loading")}</p>}
           </div>
         </div>
       )}
@@ -66,9 +62,7 @@ export function HomePage() {
               <p className="text-sm text-text-primary font-medium">
                 {t("home.tmdb_not_configured")}
               </p>
-              <p className="text-xs text-text-muted mt-0.5">
-                {t("home.tmdb_configure_hint")}
-              </p>
+              <p className="text-xs text-text-muted mt-0.5">{t("home.tmdb_configure_hint")}</p>
             </div>
             <Link
               to={ROUTES.ADMIN_SETTINGS}
@@ -84,10 +78,7 @@ export function HomePage() {
         {continueWatching && continueWatching.length > 0 && (
           <ScrollableRow title={t("home.continue_watching")}>
             {continueWatching.map((item) => (
-              <ContinueWatchingCard
-                key={`${item.stream_id}-${item.stream_type}`}
-                item={item}
-              />
+              <ContinueWatchingCard key={`${item.stream_id}-${item.stream_type}`} item={item} />
             ))}
           </ScrollableRow>
         )}
@@ -96,10 +87,7 @@ export function HomePage() {
         {favorites && favorites.length > 0 && (
           <ScrollableRow title={t("home.my_list")}>
             {favorites.map((item) => (
-              <FavoriteCard
-                key={`${item.stream_id}-${item.stream_type}`}
-                item={item}
-              />
+              <FavoriteCard key={`${item.stream_id}-${item.stream_type}`} item={item} />
             ))}
           </ScrollableRow>
         )}
@@ -116,10 +104,7 @@ export function HomePage() {
         {homeData?.rows.map((row) => (
           <ScrollableRow key={row.title_key} title={t(row.title_key)}>
             {row.items.map((item) => (
-              <ContentCard
-                key={`${item.tmdb_id}-${item.stream_type}`}
-                item={item}
-              />
+              <ContentCard key={`${item.tmdb_id}-${item.stream_type}`} item={item} />
             ))}
           </ScrollableRow>
         ))}
@@ -128,19 +113,14 @@ export function HomePage() {
         {watchAgain && watchAgain.length > 0 && (
           <ScrollableRow title={t("home.watch_again")}>
             {watchAgain.map((item) => (
-              <FavoriteCard
-                key={`${item.stream_id}-${item.stream_type}`}
-                item={item}
-              />
+              <FavoriteCard key={`${item.stream_id}-${item.stream_type}`} item={item} />
             ))}
           </ScrollableRow>
         )}
 
         {/* Categories */}
         <section>
-          <h2 className="text-lg font-semibold text-text-primary mb-4">
-            {t("home.categories")}
-          </h2>
+          <h2 className="text-lg font-semibold text-text-primary mb-4">{t("home.categories")}</h2>
           <div className="grid grid-cols-3 gap-6">
             <Link
               to="/live"
@@ -159,9 +139,7 @@ export function HomePage() {
               <div className="absolute inset-0 bg-gradient-to-r from-red-600 to-orange-500 group-hover:scale-105 transition-transform duration-300" />
               <div className="relative flex items-center justify-center gap-3 h-full">
                 <Film size={28} className="text-white" />
-                <span className="text-lg font-semibold text-white">
-                  {t("nav.movies")}
-                </span>
+                <span className="text-lg font-semibold text-white">{t("nav.movies")}</span>
               </div>
             </Link>
             <Link
@@ -171,9 +149,7 @@ export function HomePage() {
               <div className="absolute inset-0 bg-gradient-to-r from-emerald-600 to-teal-500 group-hover:scale-105 transition-transform duration-300" />
               <div className="relative flex items-center justify-center gap-3 h-full">
                 <Clapperboard size={28} className="text-white" />
-                <span className="text-lg font-semibold text-white">
-                  {t("nav.series")}
-                </span>
+                <span className="text-lg font-semibold text-white">{t("nav.series")}</span>
               </div>
             </Link>
           </div>
@@ -191,9 +167,7 @@ function FavoriteCard({
 }) {
   const navigate = useNavigate();
   const path =
-    item.stream_type === "vod"
-      ? `/movies/${item.stream_id}`
-      : `/series/${item.stream_id}`;
+    item.stream_type === "vod" ? `/movies/${item.stream_id}` : `/series/${item.stream_id}`;
 
   return (
     <button
@@ -219,13 +193,7 @@ function FavoriteCard({
   );
 }
 
-function ScrollableRow({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+function ScrollableRow({ title, children }: { title: string; children: React.ReactNode }) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const scroll = (direction: "left" | "right") => {
@@ -244,10 +212,7 @@ function ScrollableRow({
         >
           <ChevronLeft size={24} className="text-white" />
         </button>
-        <div
-          ref={scrollRef}
-          className="flex gap-4 overflow-x-auto scrollbar-hide pb-2"
-        >
+        <div ref={scrollRef} className="flex gap-4 overflow-x-auto scrollbar-hide pb-2">
           {children}
         </div>
         <button

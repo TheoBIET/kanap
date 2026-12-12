@@ -1,11 +1,5 @@
 import type { HomeRowItem, TmdbMovieDetail, TmdbTvDetail } from "./tmdb";
-import type {
-  Episode,
-  EpgListing,
-  LiveStream,
-  SeriesInfoDetails,
-  VodInfoDetails,
-} from "./xtream";
+import type { Episode, EpgListing, LiveStream, SeriesInfoDetails, VodInfoDetails } from "./xtream";
 
 export interface MediaTrack {
   id: string;
@@ -81,7 +75,4 @@ export interface PlayerLiveSession {
   zapping: LiveStream[];
 }
 
-export type PlayerSession =
-  | PlayerMovieSession
-  | PlayerEpisodeSession
-  | PlayerLiveSession;
+export type PlayerSession = PlayerMovieSession | PlayerEpisodeSession | PlayerLiveSession;

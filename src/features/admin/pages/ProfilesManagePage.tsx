@@ -20,9 +20,7 @@ interface ProfileWithSources {
 
 export function ProfilesManagePage() {
   const { t } = useTranslation();
-  const [profilesWithSources, setProfilesWithSources] = useState<
-    ProfileWithSources[]
-  >([]);
+  const [profilesWithSources, setProfilesWithSources] = useState<ProfileWithSources[]>([]);
   const [allSources, setAllSources] = useState<Source[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -41,10 +39,9 @@ export function ProfilesManagePage() {
 
       const withSources = await Promise.all(
         profiles.map(async (profile) => {
-          const profileSources = await invoke<ProfileSource[]>(
-            "get_profile_sources",
-            { profileId: profile.id },
-          );
+          const profileSources = await invoke<ProfileSource[]>("get_profile_sources", {
+            profileId: profile.id,
+          });
           return { profile, sources: profileSources };
         }),
       );
@@ -106,11 +103,7 @@ export function ProfilesManagePage() {
     }
   };
 
-  const handleToggleSource = async (
-    profileId: number,
-    sourceId: number,
-    assigned: boolean,
-  ) => {
+  const handleToggleSource = async (profileId: number, sourceId: number, assigned: boolean) => {
     const key = `${profileId}-${sourceId}`;
     setTogglingSource(key);
     try {
@@ -131,10 +124,7 @@ export function ProfilesManagePage() {
     }
   };
 
-  const handleSetActiveSource = async (
-    profileId: number,
-    sourceId: number,
-  ) => {
+  const handleSetActiveSource = async (profileId: number, sourceId: number) => {
     const key = `active-${profileId}-${sourceId}`;
     setTogglingSource(key);
     try {
@@ -162,22 +152,15 @@ export function ProfilesManagePage() {
 
   const canDeleteProfile = (profile: Profile): boolean => {
     if (!profile.is_admin) return true;
-    const adminCount = profilesWithSources.filter(
-      (p) => p.profile.is_admin,
-    ).length;
+    const adminCount = profilesWithSources.filter((p) => p.profile.is_admin).length;
     return adminCount > 1;
   };
 
-  const isSourceAssigned = (
-    profileSources: ProfileSource[],
-    sourceId: number,
-  ): boolean => {
+  const isSourceAssigned = (profileSources: ProfileSource[], sourceId: number): boolean => {
     return profileSources.some((s) => s.id === sourceId);
   };
 
-  const getActiveSourceId = (
-    profileSources: ProfileSource[],
-  ): number | null => {
+  const getActiveSourceId = (profileSources: ProfileSource[]): number | null => {
     const active = profileSources.find((s) => s.is_active);
     return active ? active.id : null;
   };
@@ -201,9 +184,7 @@ export function ProfilesManagePage() {
           >
             <ChevronLeft size={18} />
           </Link>
-          <h2 className="text-2xl font-bold text-text-primary">
-            {t("admin.profiles")}
-          </h2>
+          <h2 className="text-2xl font-bold text-text-primary">{t("admin.profiles")}</h2>
         </div>
         <Button onClick={openAddModal} size="md">
           <Plus size={16} className="mr-1.5" />
@@ -227,18 +208,14 @@ export function ProfilesManagePage() {
               key={profile.id}
               className={cn(
                 "bg-bg-secondary rounded-xl p-6 flex flex-col",
-                profile.is_admin
-                  ? "border-2 border-accent"
-                  : "border border-border",
+                profile.is_admin ? "border-2 border-accent" : "border border-border",
               )}
             >
               {/* Profile header — centered layout */}
               <div className="flex flex-col items-center gap-4 mb-4">
                 <DiceBearAvatar style={profile.avatar_style} seed={profile.avatar_seed} size={80} />
                 <div className="text-center">
-                  <h3 className="font-semibold text-text-primary mb-1">
-                    {profile.name}
-                  </h3>
+                  <h3 className="font-semibold text-text-primary mb-1">{profile.name}</h3>
                   <div className="flex items-center justify-center gap-2">
                     {profile.is_admin && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-accent/20 text-accent text-xs font-medium rounded">
@@ -260,13 +237,8 @@ export function ProfilesManagePage() {
                 </div>
               </div>
               <div className="flex justify-center gap-1 mb-4">
-
                 <div className="flex items-center gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => openEditModal(profile)}
-                  >
+                  <Button variant="ghost" size="sm" onClick={() => openEditModal(profile)}>
                     <Pencil size={14} />
                   </Button>
                   <Button
@@ -275,9 +247,7 @@ export function ProfilesManagePage() {
                     onClick={() => setDeleteTarget(profile)}
                     disabled={!canDeleteProfile(profile)}
                     title={
-                      !canDeleteProfile(profile)
-                        ? t("admin.cannot_delete_last_admin")
-                        : undefined
+                      !canDeleteProfile(profile) ? t("admin.cannot_delete_last_admin") : undefined
                     }
                   >
                     <Trash2 size={14} className="text-red-400" />
@@ -293,26 +263,18 @@ export function ProfilesManagePage() {
                   </p>
                   <div className="space-y-2">
                     {allSources.map((source) => {
-                      const assigned = isSourceAssigned(
-                        profileSources,
-                        source.id,
-                      );
-                      const activeSourceId =
-                        getActiveSourceId(profileSources);
-                      const isToggling =
-                        togglingSource === `${profile.id}-${source.id}`;
+                      const assigned = isSourceAssigned(profileSources, source.id);
+                      const activeSourceId = getActiveSourceId(profileSources);
+                      const isToggling = togglingSource === `${profile.id}-${source.id}`;
                       const isSettingActive =
-                        togglingSource ===
-                        `active-${profile.id}-${source.id}`;
+                        togglingSource === `active-${profile.id}-${source.id}`;
 
                       return (
                         <div
                           key={source.id}
                           className="flex items-center justify-between py-2 px-3 rounded bg-bg-tertiary/50"
                         >
-                          <span className="text-sm text-text-primary">
-                            {source.name}
-                          </span>
+                          <span className="text-sm text-text-primary">{source.name}</span>
 
                           <div className="flex items-center gap-3">
                             {/* Active source radio */}
@@ -322,12 +284,7 @@ export function ProfilesManagePage() {
                                   type="radio"
                                   name={`active-source-${profile.id}`}
                                   checked={activeSourceId === source.id}
-                                  onChange={() =>
-                                    handleSetActiveSource(
-                                      profile.id,
-                                      source.id,
-                                    )
-                                  }
+                                  onChange={() => handleSetActiveSource(profile.id, source.id)}
                                   disabled={isSettingActive}
                                   className="accent-accent"
                                 />
@@ -340,13 +297,7 @@ export function ProfilesManagePage() {
                             {/* Assign toggle */}
                             <button
                               type="button"
-                              onClick={() =>
-                                handleToggleSource(
-                                  profile.id,
-                                  source.id,
-                                  assigned,
-                                )
-                              }
+                              onClick={() => handleToggleSource(profile.id, source.id, assigned)}
                               disabled={isToggling}
                               className={cn(
                                 "relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer",
@@ -357,9 +308,7 @@ export function ProfilesManagePage() {
                               <span
                                 className={cn(
                                   "inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform",
-                                  assigned
-                                    ? "translate-x-4.5"
-                                    : "translate-x-0.5",
+                                  assigned ? "translate-x-4.5" : "translate-x-0.5",
                                 )}
                               />
                             </button>
@@ -390,9 +339,7 @@ export function ProfilesManagePage() {
         onClose={() => setDeleteTarget(null)}
         title={t("common.confirm")}
       >
-        <p className="text-text-secondary mb-6">
-          {t("admin.delete_profile_confirm")}
-        </p>
+        <p className="text-text-secondary mb-6">{t("admin.delete_profile_confirm")}</p>
         <div className="flex justify-end gap-3">
           <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
             {t("common.cancel")}

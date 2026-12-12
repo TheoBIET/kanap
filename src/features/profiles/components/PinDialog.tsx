@@ -14,12 +14,7 @@ interface PinDialogProps {
 
 const PIN_LENGTH = 4;
 
-export function PinDialog({
-  profileId,
-  profileName,
-  onSuccess,
-  onCancel,
-}: PinDialogProps) {
+export function PinDialog({ profileId, profileName, onSuccess, onCancel }: PinDialogProps) {
   const { t } = useTranslation();
   const [pin, setPin] = useState("");
   const [error, setError] = useState(false);
@@ -84,14 +79,10 @@ export function PinDialog({
         <Avatar name={profileName} size="lg" />
 
         {/* Name */}
-        <h2 className="text-xl font-semibold text-text-primary">
-          {profileName}
-        </h2>
+        <h2 className="text-xl font-semibold text-text-primary">{profileName}</h2>
 
         {/* Subtitle */}
-        <p className="text-sm text-text-secondary">
-          {t("profiles.enter_pin")}
-        </p>
+        <p className="text-sm text-text-secondary">{t("profiles.enter_pin")}</p>
 
         {/* PIN display boxes */}
         <div className="flex gap-3">
@@ -109,9 +100,7 @@ export function PinDialog({
                       : "border-border bg-bg-secondary/50",
               )}
             >
-              {pin[i] ? (
-                <span className="w-2.5 h-2.5 rounded-full bg-white" />
-              ) : null}
+              {pin[i] ? <span className="w-2.5 h-2.5 rounded-full bg-white" /> : null}
             </div>
           ))}
         </div>
@@ -129,11 +118,7 @@ export function PinDialog({
           disabled={isVerifying}
         />
 
-        {error && (
-          <p className="text-error text-xs font-medium">
-            {t("profiles.wrong_pin")}
-          </p>
-        )}
+        {error && <p className="text-error text-xs font-medium">{t("profiles.wrong_pin")}</p>}
 
         <Button variant="ghost" onClick={onCancel} className="text-text-muted">
           {t("common.cancel")}

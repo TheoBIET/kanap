@@ -84,8 +84,7 @@ export function CinematicSplash({ onComplete }: CinematicSplashProps) {
           style={{
             width: 400,
             height: 400,
-            background:
-              "radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%)",
+            background: "radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%)",
             animation: "cs-halo 1000ms ease-out forwards",
             opacity: 0,
           }}

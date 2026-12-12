@@ -64,9 +64,7 @@ export const COUNTRY_FLAGS: Record<string, string> = {
   AL: "\u{1F1E6}\u{1F1F1}",
 };
 
-export function detectCountryForCategory(
-  categoryName: string,
-): string | null {
+export function detectCountryForCategory(categoryName: string): string | null {
   const upper = categoryName.toUpperCase();
 
   for (const [isoCode, patterns] of Object.entries(COUNTRY_PATTERNS)) {

@@ -11,14 +11,7 @@ interface ModalProps {
   actions?: ReactNode;
 }
 
-export function Modal({
-  open,
-  onClose,
-  title,
-  children,
-  className,
-  actions,
-}: ModalProps) {
+export function Modal({ open, onClose, title, children, className, actions }: ModalProps) {
   const overlayRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -50,9 +43,7 @@ export function Modal({
       >
         {title && (
           <div className="flex items-center justify-between px-7 pt-7 pb-0">
-            <h2 className="text-lg font-semibold text-text-primary">
-              {title}
-            </h2>
+            <h2 className="text-lg font-semibold text-text-primary">{title}</h2>
             <button
               onClick={onClose}
               className="w-8 h-8 flex items-center justify-center rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
@@ -62,9 +53,7 @@ export function Modal({
           </div>
         )}
         <div className="px-7 py-5">{children}</div>
-        {actions && (
-          <div className="flex justify-end gap-3 px-7 pb-7">{actions}</div>
-        )}
+        {actions && <div className="flex justify-end gap-3 px-7 pb-7">{actions}</div>}
       </div>
     </div>
   );

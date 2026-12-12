@@ -4,14 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "@tanstack/react-router";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import {
-  CheckCircle,
-  XCircle,
-  Wifi,
-  ChevronLeft,
-  User,
-  Check,
-} from "lucide-react";
+import { CheckCircle, XCircle, Wifi, ChevronLeft, User, Check } from "lucide-react";
 import { Button } from "@/shared/components/Button";
 import { Input } from "@/shared/components/Input";
 import { CinematicSplash } from "@/shared/components/CinematicSplash";
@@ -68,7 +61,7 @@ export function SetupPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const setActiveProfile = useProfileStore(
-    (s: { setActiveProfile: (p: Profile | null) => void }) => s.setActiveProfile
+    (s: { setActiveProfile: (p: Profile | null) => void }) => s.setActiveProfile,
   );
 
   // Wizard step (0 = splash, 1-5 = steps)
@@ -89,16 +82,13 @@ export function SetupPage() {
   const sourceForm = useForm<SourceFormData>({
     defaultValues: { sourceName: "", url: "", username: "", password: "" },
   });
-  const [connectionStatus, setConnectionStatus] =
-    useState<ConnectionStatus>("idle");
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>("idle");
   const [connectionError, setConnectionError] = useState("");
 
   // Step 4: Categories
   const [categoriesLoading, setCategoriesLoading] = useState(false);
   const [categoriesError, setCategoriesError] = useState("");
-  const [allCategories, setAllCategories] = useState<CategoriesResult | null>(
-    null
-  );
+  const [allCategories, setAllCategories] = useState<CategoriesResult | null>(null);
   const [selectedCategories, setSelectedCategories] = useState<{
     live: string[];
     vod: string[];
@@ -176,10 +166,11 @@ export function SetupPage() {
       setCategoriesError("");
       try {
         const { url, username, password } = sourceForm.getValues();
-        const result = await invoke<CategoriesResult>(
-          "fetch_categories_only",
-          { url, username, password }
-        );
+        const result = await invoke<CategoriesResult>("fetch_categories_only", {
+          url,
+          username,
+          password,
+        });
         setAllCategories(result);
       } catch (e: unknown) {
         setCategoriesError(String(e));
@@ -249,8 +240,7 @@ export function SetupPage() {
         step_label: string;
         items_count: number | null;
       }>("sync:progress", (event) => {
-        const { step: syncStep, total_steps, step_label, items_count } =
-          event.payload;
+        const { step: syncStep, total_steps, step_label, items_count } = event.payload;
         setSyncPercentage(Math.round((syncStep / total_steps) * 100));
         setSyncLabel(step_label);
         if (items_count !== null) {
@@ -286,15 +276,12 @@ export function SetupPage() {
         }, 2000);
       });
 
-      const unlistenError = await listen<{ error: string }>(
-        "sync:error",
-        (event) => {
-          setSyncError(event.payload.error);
-          unlistenProgress();
-          unlistenComplete();
-          unlistenError();
-        }
-      );
+      const unlistenError = await listen<{ error: string }>("sync:error", (event) => {
+        setSyncError(event.payload.error);
+        unlistenProgress();
+        unlistenComplete();
+        unlistenError();
+      });
 
       // 7. Start sync
       await invoke("sync_source_active", { sourceId: source.id });
@@ -335,8 +322,7 @@ export function SetupPage() {
         <div
           className="min-h-screen flex flex-col items-center justify-center p-6"
           style={{
-            background:
-              "radial-gradient(ellipse at center, rgba(255,255,255,0.02) 0%, #000 70%)",
+            background: "radial-gradient(ellipse at center, rgba(255,255,255,0.02) 0%, #000 70%)",
           }}
         >
           {/* Stepper (visible from step 2+) */}
@@ -381,17 +367,12 @@ export function SetupPage() {
                             : "border-border/50 hover:border-border"
                         }`}
                       >
-                        <span className="text-2xl">
-                          {lang === "fr" ? "🇫🇷" : "🇬🇧"}
-                        </span>
+                        <span className="text-2xl">{lang === "fr" ? "🇫🇷" : "🇬🇧"}</span>
                         <span className="text-sm font-medium text-white">
                           {lang === "fr" ? "Français" : "English"}
                         </span>
                         {locale === lang && (
-                          <Check
-                            size={16}
-                            className="absolute top-2 right-2 text-accent"
-                          />
+                          <Check size={16} className="absolute top-2 right-2 text-accent" />
                         )}
                       </button>
                     ))}
@@ -403,14 +384,8 @@ export function SetupPage() {
                   <h2 className="text-lg font-semibold text-white mb-1">
                     {t("onboarding.your_country")}
                   </h2>
-                  <p className="text-sm text-text-muted mb-3">
-                    {t("onboarding.country_hint")}
-                  </p>
-                  <CountryPicker
-                    value={country}
-                    onChange={setCountry}
-                    language={locale}
-                  />
+                  <p className="text-sm text-text-muted mb-3">{t("onboarding.country_hint")}</p>
+                  <CountryPicker value={country} onChange={setCountry} language={locale} />
                 </div>
 
                 <Button size="xl" className="w-full" onClick={goNext}>
@@ -448,9 +423,7 @@ export function SetupPage() {
                   <h1 className="text-2xl font-semibold text-white">
                     {t("onboarding.create_profile")}
                   </h1>
-                  <p className="text-sm text-text-muted mt-1">
-                    {t("onboarding.profile_subtitle")}
-                  </p>
+                  <p className="text-sm text-text-muted mt-1">{t("onboarding.profile_subtitle")}</p>
                 </div>
 
                 <Input
@@ -492,9 +465,7 @@ export function SetupPage() {
                         maxLength={4}
                         inputMode="numeric"
                         value={pin}
-                        onChange={(e) =>
-                          setPin(e.target.value.replace(/\D/g, "").slice(0, 4))
-                        }
+                        onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
                       />
                     </div>
                   )}
@@ -504,9 +475,7 @@ export function SetupPage() {
                   size="xl"
                   className="w-full"
                   onClick={goNext}
-                  disabled={
-                    !profileName.trim() || (pinEnabled && pin.length !== 4)
-                  }
+                  disabled={!profileName.trim() || (pinEnabled && pin.length !== 4)}
                 >
                   {t("onboarding.continue")}
                 </Button>
@@ -581,12 +550,9 @@ export function SetupPage() {
                       {t("onboarding.connection_failed")}
                     </span>
                   )}
-                  {connectionStatus === "idle" &&
-                    t("onboarding.test_connection")}
+                  {connectionStatus === "idle" && t("onboarding.test_connection")}
                 </Button>
-                {connectionError && (
-                  <p className="text-xs text-accent">{connectionError}</p>
-                )}
+                {connectionError && <p className="text-xs text-accent">{connectionError}</p>}
 
                 {/* Continue — visible only after success */}
                 {connectionStatus === "success" && (
@@ -603,18 +569,14 @@ export function SetupPage() {
                 {categoriesLoading && (
                   <div className="flex flex-col items-center gap-4 py-16">
                     <div className="w-8 h-8 border-2 border-text-muted border-t-accent rounded-full animate-spin" />
-                    <p className="text-sm text-text-muted">
-                      {t("onboarding.loading_categories")}
-                    </p>
+                    <p className="text-sm text-text-muted">{t("onboarding.loading_categories")}</p>
                   </div>
                 )}
 
                 {categoriesError && (
                   <div className="flex flex-col items-center gap-4 py-16">
                     <XCircle size={40} className="text-text-muted" />
-                    <p className="text-white">
-                      {t("onboarding.categories_error")}
-                    </p>
+                    <p className="text-white">{t("onboarding.categories_error")}</p>
                     <p className="text-xs text-text-muted max-w-sm text-center">
                       {categoriesError}
                     </p>
@@ -628,9 +590,7 @@ export function SetupPage() {
                       >
                         {t("setup.back")}
                       </Button>
-                      <Button onClick={handleRetryCategories}>
-                        {t("common.retry")}
-                      </Button>
+                      <Button onClick={handleRetryCategories}>{t("common.retry")}</Button>
                     </div>
                   </div>
                 )}
@@ -680,8 +640,7 @@ export function SetupPage() {
         <div
           className="min-h-screen flex flex-col items-center justify-center p-6"
           style={{
-            background:
-              "radial-gradient(ellipse at center, rgba(255,255,255,0.02) 0%, #000 70%)",
+            background: "radial-gradient(ellipse at center, rgba(255,255,255,0.02) 0%, #000 70%)",
           }}
         >
           {!syncError ? (
@@ -690,9 +649,7 @@ export function SetupPage() {
                 <>
                   <CircularProgress percentage={syncPercentage} />
                   <div className="text-center">
-                    <p className="text-white text-lg">
-                      {t("onboarding.preparing")}
-                    </p>
+                    <p className="text-white text-lg">{t("onboarding.preparing")}</p>
                     <p className="text-sm text-text-muted mt-1">
                       {syncLabel.includes("live")
                         ? t("onboarding.syncing_live")
@@ -719,16 +676,12 @@ export function SetupPage() {
                   <div className="w-16 h-16 rounded-full bg-success/20 flex items-center justify-center">
                     <CheckCircle size={32} className="text-success" />
                   </div>
-                  <p className="text-2xl font-semibold text-white">
-                    {t("onboarding.ready")}
-                  </p>
+                  <p className="text-2xl font-semibold text-white">{t("onboarding.ready")}</p>
                   <p className="text-sm text-text-muted font-mono">
                     {t("onboarding.channels_loaded", {
                       count: syncCounts.live,
                     })}{" "}
-                    ·{" "}
-                    {t("onboarding.movies_loaded", { count: syncCounts.vod })}{" "}
-                    ·{" "}
+                    · {t("onboarding.movies_loaded", { count: syncCounts.vod })} ·{" "}
                     {t("onboarding.series_loaded", {
                       count: syncCounts.series,
                     })}
@@ -740,9 +693,7 @@ export function SetupPage() {
             <div className="flex flex-col items-center gap-4">
               <XCircle size={48} className="text-text-muted" />
               <p className="text-white text-lg">{t("sync.error")}</p>
-              <p className="text-xs text-accent max-w-md text-center font-mono">
-                {syncError}
-              </p>
+              <p className="text-xs text-accent max-w-md text-center font-mono">{syncError}</p>
               <Button onClick={handleStartSync}>{t("common.retry")}</Button>
             </div>
           )}

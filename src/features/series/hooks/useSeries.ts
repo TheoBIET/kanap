@@ -2,11 +2,7 @@ import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { useProfileStore } from "@/shared/stores/profileStore";
-import type {
-  XtreamCategory,
-  Series,
-  SeriesInfo,
-} from "@/shared/types/xtream";
+import type { XtreamCategory, Series, SeriesInfo } from "@/shared/types/xtream";
 import type { PaginatedResponse } from "@/shared/types/pagination";
 import type { TmdbTvDetail } from "@/shared/types/tmdb";
 
@@ -17,8 +13,7 @@ export function useSeriesCategories() {
 
   return useQuery({
     queryKey: ["series-categories", profileId],
-    queryFn: () =>
-      invoke<XtreamCategory[]>("get_series_categories", { profileId }),
+    queryFn: () => invoke<XtreamCategory[]>("get_series_categories", { profileId }),
     enabled: !!profileId,
   });
 }
@@ -80,8 +75,7 @@ export function useSeriesInfo(seriesId: number | undefined) {
 
   return useQuery({
     queryKey: ["series-info", profileId, seriesId],
-    queryFn: () =>
-      invoke<SeriesInfo>("get_series_info", { profileId, seriesId }),
+    queryFn: () => invoke<SeriesInfo>("get_series_info", { profileId, seriesId }),
     enabled: !!profileId && !!seriesId,
   });
 }

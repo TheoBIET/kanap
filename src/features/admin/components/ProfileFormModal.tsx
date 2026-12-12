@@ -33,11 +33,21 @@ interface FormData {
   is_admin: boolean;
 }
 
-export function ProfileFormModal({ open, onClose, onSubmit, profile, saving }: ProfileFormModalProps) {
+export function ProfileFormModal({
+  open,
+  onClose,
+  onSubmit,
+  profile,
+  saving,
+}: ProfileFormModalProps) {
   const { t } = useTranslation();
   const isEdit = !!profile;
 
-  const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<FormData>({
     defaultValues: {
       name: profile?.name ?? "",
       pin: "",
@@ -114,9 +124,7 @@ export function ProfileFormModal({ open, onClose, onSubmit, profile, saving }: P
 
         {/* Accent color */}
         <div>
-          <p className="text-xs font-medium text-text-muted mb-2">
-            {t("admin.accent_color")}
-          </p>
+          <p className="text-xs font-medium text-text-muted mb-2">{t("admin.accent_color")}</p>
           <div className="flex gap-2 justify-center">
             {ACCENT_COLORS.map((color) => (
               <button
@@ -154,12 +162,8 @@ export function ProfileFormModal({ open, onClose, onSubmit, profile, saving }: P
         {/* Hide adult toggle */}
         <div className="flex items-center justify-between px-4 py-3 bg-bg-tertiary rounded-xl">
           <div>
-            <p className="text-sm font-medium text-text-primary">
-              {t("admin.hide_adult")}
-            </p>
-            <p className="text-xs text-text-muted">
-              {t("admin.hide_adult_desc")}
-            </p>
+            <p className="text-sm font-medium text-text-primary">{t("admin.hide_adult")}</p>
+            <p className="text-xs text-text-muted">{t("admin.hide_adult_desc")}</p>
           </div>
           <button
             type="button"
@@ -179,14 +183,8 @@ export function ProfileFormModal({ open, onClose, onSubmit, profile, saving }: P
         {/* Admin toggle (create only) */}
         {!isEdit && (
           <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              {...register("is_admin")}
-              className="accent-accent w-4 h-4"
-            />
-            <span className="text-sm text-text-secondary">
-              {t("admin.profile_is_admin")}
-            </span>
+            <input type="checkbox" {...register("is_admin")} className="accent-accent w-4 h-4" />
+            <span className="text-sm text-text-secondary">{t("admin.profile_is_admin")}</span>
           </label>
         )}
 

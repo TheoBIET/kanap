@@ -56,9 +56,7 @@ function computeHoverColor(hex: string): string {
 }
 
 export function useAccentColor() {
-  const accentColor = useProfileStore(
-    (s) => s.activeProfile?.accent_color ?? DEFAULT_ACCENT,
-  );
+  const accentColor = useProfileStore((s) => s.activeProfile?.accent_color ?? DEFAULT_ACCENT);
 
   useEffect(() => {
     const root = document.documentElement;

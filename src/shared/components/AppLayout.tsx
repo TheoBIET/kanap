@@ -1,11 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Home, Tv, Film, Clapperboard, Shield, Search, Users } from "lucide-react";
@@ -14,16 +7,15 @@ import { useAccentColor } from "../hooks/useAccentColor";
 import { Avatar } from "./Avatar";
 import { cn } from "../utils/cn";
 
-
 type HeaderSearchConfig = {
   placeholder: string;
   value: string;
   onChange: (value: string) => void;
 };
 
-const HeaderSearchContext = createContext<
-  ((config: HeaderSearchConfig | null) => void) | null
->(null);
+const HeaderSearchContext = createContext<((config: HeaderSearchConfig | null) => void) | null>(
+  null,
+);
 
 function NavItem({
   to,
@@ -109,9 +101,7 @@ export function AppLayout() {
     opacity: 0,
   });
 
-  const hideTopNav = HIDE_TOP_NAV_PATTERNS.some((pattern) =>
-    pattern.test(location.pathname),
-  );
+  const hideTopNav = HIDE_TOP_NAV_PATTERNS.some((pattern) => pattern.test(location.pathname));
   const activeNavKey = useMemo(() => {
     if (location.pathname.startsWith("/series")) return "series";
     if (location.pathname.startsWith("/movies")) return "movies";
@@ -151,9 +141,7 @@ export function AppLayout() {
       const navElement = navRef.current;
       if (!navElement) return;
 
-      const activeItem = navElement.querySelector<HTMLElement>(
-        `[data-nav-key="${activeNavKey}"]`,
-      );
+      const activeItem = navElement.querySelector<HTMLElement>(`[data-nav-key="${activeNavKey}"]`);
 
       if (!activeItem) {
         setActivePillStyle((current) => ({ ...current, opacity: 0 }));
@@ -224,19 +212,14 @@ export function AppLayout() {
     <HeaderSearchContext.Provider value={setHeaderSearch}>
       <div className="flex h-screen flex-col bg-bg-primary">
         {/* Invisible drag region for window dragging */}
-        <div
-          data-tauri-drag-region
-          className="fixed inset-x-0 top-0 z-30 h-12"
-        />
+        <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-12" />
         {!hideTopNav && (
           <div className="pointer-events-none fixed inset-x-0 top-0 z-40 px-4 pt-4">
             <header
               data-tauri-drag-region
               className={cn(
                 "pointer-events-auto mx-auto flex h-14 max-w-[1200px] items-center gap-4 pl-20 pr-1 transition-all duration-300 ease-out",
-                isNavHidden
-                  ? "-translate-y-5 opacity-0"
-                  : "translate-y-0 opacity-100",
+                isNavHidden ? "-translate-y-5 opacity-0" : "translate-y-0 opacity-100",
               )}
             >
               <Link
@@ -244,9 +227,7 @@ export function AppLayout() {
                 className="mr-2 flex shrink-0 items-center gap-2 text-text-primary transition-opacity hover:opacity-90"
               >
                 <Tv size={18} className="text-accent" />
-                <span className="text-sm font-semibold tracking-[0.18em] uppercase">
-                  Xtreamify
-                </span>
+                <span className="text-sm font-semibold tracking-[0.18em] uppercase">Xtreamify</span>
               </Link>
 
               <nav

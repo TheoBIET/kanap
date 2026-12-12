@@ -11,8 +11,7 @@ export function useLiveCategories() {
 
   return useQuery({
     queryKey: ["live-categories", profileId],
-    queryFn: () =>
-      invoke<XtreamCategory[]>("get_live_categories", { profileId }),
+    queryFn: () => invoke<XtreamCategory[]>("get_live_categories", { profileId }),
     enabled: !!profileId,
   });
 }

@@ -38,7 +38,12 @@ const COUNTRIES: Country[] = [
   { code: "BG", flag: "\u{1F1E7}\u{1F1EC}", fr: "Bulgarie", en: "Bulgaria" },
   { code: "HR", flag: "\u{1F1ED}\u{1F1F7}", fr: "Croatie", en: "Croatia" },
   { code: "RS", flag: "\u{1F1F7}\u{1F1F8}", fr: "Serbie", en: "Serbia" },
-  { code: "BA", flag: "\u{1F1E7}\u{1F1E6}", fr: "Bosnie-Herz\u00E9govine", en: "Bosnia and Herzegovina" },
+  {
+    code: "BA",
+    flag: "\u{1F1E7}\u{1F1E6}",
+    fr: "Bosnie-Herz\u00E9govine",
+    en: "Bosnia and Herzegovina",
+  },
   { code: "AL", flag: "\u{1F1E6}\u{1F1F1}", fr: "Albanie", en: "Albania" },
 ];
 
@@ -49,12 +54,7 @@ interface CountryPickerProps {
   className?: string;
 }
 
-export function CountryPicker({
-  value,
-  onChange,
-  language,
-  className,
-}: CountryPickerProps) {
+export function CountryPicker({ value, onChange, language, className }: CountryPickerProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -72,10 +72,7 @@ export function CountryPicker({
   useEffect(() => {
     if (!open) return;
     const handler = (e: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
         setSearch("");
       }
@@ -117,10 +114,7 @@ export function CountryPicker({
         )}
         <ChevronDown
           size={16}
-          className={cn(
-            "text-text-muted transition-transform duration-200",
-            open && "rotate-180",
-          )}
+          className={cn("text-text-muted transition-transform duration-200", open && "rotate-180")}
         />
       </button>
 
@@ -135,9 +129,7 @@ export function CountryPicker({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={
-                language === "fr" ? "Rechercher..." : "Search..."
-              }
+              placeholder={language === "fr" ? "Rechercher..." : "Search..."}
               className="w-full bg-transparent text-sm text-text-primary placeholder:text-text-muted focus:outline-none"
             />
           </div>
@@ -146,9 +138,7 @@ export function CountryPicker({
           <div className="overflow-y-auto" style={{ maxHeight: 300 }}>
             {filtered.length === 0 ? (
               <div className="px-3 py-4 text-sm text-text-muted text-center">
-                {language === "fr"
-                  ? "Aucun résultat"
-                  : "No results"}
+                {language === "fr" ? "Aucun résultat" : "No results"}
               </div>
             ) : (
               filtered.map((country) => (
@@ -168,9 +158,7 @@ export function CountryPicker({
                 >
                   <span className="text-lg">{country.flag}</span>
                   <span>{country[language]}</span>
-                  <span className="ml-auto text-xs text-text-muted">
-                    {country.code}
-                  </span>
+                  <span className="ml-auto text-xs text-text-muted">{country.code}</span>
                 </button>
               ))
             )}

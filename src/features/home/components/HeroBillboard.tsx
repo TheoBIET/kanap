@@ -11,13 +11,8 @@ export function HeroBillboard({ item }: { item: HomeRowItem }) {
 
   const backdrop = tmdbBackdrop(item.backdrop_path, "original");
   const detailPath =
-    item.stream_type === "vod"
-      ? `/movies/${item.stream_id}`
-      : `/series/${item.stream_id}`;
-  const playerPath =
-    item.stream_type === "vod"
-      ? `/movies/${item.stream_id}/play`
-      : detailPath;
+    item.stream_type === "vod" ? `/movies/${item.stream_id}` : `/series/${item.stream_id}`;
+  const playerPath = item.stream_type === "vod" ? `/movies/${item.stream_id}/play` : detailPath;
 
   return (
     <div className="relative h-[585px] flex items-end">
@@ -60,9 +55,7 @@ export function HeroBillboard({ item }: { item: HomeRowItem }) {
         </div>
 
         {item.overview && (
-          <p className="text-sm text-text-secondary mb-6 line-clamp-3">
-            {item.overview}
-          </p>
+          <p className="text-sm text-text-secondary mb-6 line-clamp-3">{item.overview}</p>
         )}
 
         <div className="flex items-center gap-4">
@@ -70,11 +63,7 @@ export function HeroBillboard({ item }: { item: HomeRowItem }) {
             <Play size={18} className="mr-2" />
             {t("movies.play")}
           </Button>
-          <Button
-            variant="secondary"
-            size="lg"
-            onClick={() => navigate({ to: detailPath })}
-          >
+          <Button variant="secondary" size="lg" onClick={() => navigate({ to: detailPath })}>
             <Info size={18} className="mr-2" />
             {t("home.more_info")}
           </Button>

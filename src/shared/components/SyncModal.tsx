@@ -50,12 +50,9 @@ export function SyncModal({ sourceId, useActiveSync, onComplete, onCancel }: Syn
   const logsEndRef = useRef<HTMLDivElement>(null);
   const lastStepRef = useRef<number>(0);
 
-  const addLog = useCallback(
-    (message: string, type: LogEntry["type"] = "info") => {
-      setLogs((prev) => [...prev, { time: timestamp(), message, type }]);
-    },
-    [],
-  );
+  const addLog = useCallback((message: string, type: LogEntry["type"] = "info") => {
+    setLogs((prev) => [...prev, { time: timestamp(), message, type }]);
+  }, []);
 
   useEffect(() => {
     if (logsOpen && logsEndRef.current) {
@@ -111,10 +108,7 @@ export function SyncModal({ sourceId, useActiveSync, onComplete, onCancel }: Syn
 
     listen<SyncError>("sync:error", (event) => {
       if (event.payload.source_id === sourceId) {
-        addLog(
-          `Error step ${event.payload.step}: ${event.payload.error}`,
-          "error",
-        );
+        addLog(`Error step ${event.payload.step}: ${event.payload.error}`, "error");
         setError(event.payload.error);
         setStatus("error");
       }
@@ -142,20 +136,14 @@ export function SyncModal({ sourceId, useActiveSync, onComplete, onCancel }: Syn
     });
   };
 
-  const progressPercent = progress
-    ? (progress.step / progress.total_steps) * 100
-    : 0;
+  const progressPercent = progress ? (progress.step / progress.total_steps) * 100 : 0;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md">
       <div className="bg-bg-tertiary border border-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.5)] max-w-lg w-full mx-4 p-8">
         {/* Header */}
-        <h1 className="text-xl font-bold text-accent tracking-wider text-center mb-1">
-          XTREAMIFY
-        </h1>
-        <h2 className="text-sm text-text-secondary text-center mb-8">
-          {t("sync.title")}
-        </h2>
+        <h1 className="text-xl font-bold text-accent tracking-wider text-center mb-1">XTREAMIFY</h1>
+        <h2 className="text-sm text-text-secondary text-center mb-8">{t("sync.title")}</h2>
 
         {status === "syncing" && (
           <>
@@ -172,12 +160,11 @@ export function SyncModal({ sourceId, useActiveSync, onComplete, onCancel }: Syn
               <div className="text-center space-y-2">
                 <p className="text-sm text-text-primary">
                   {t(progress.step_label)}
-                  {progress.items_count !== null &&
-                    progress.items_count > 0 && (
-                      <span className="text-accent font-mono ml-1.5">
-                        ({progress.items_count.toLocaleString()})
-                      </span>
-                    )}
+                  {progress.items_count !== null && progress.items_count > 0 && (
+                    <span className="text-accent font-mono ml-1.5">
+                      ({progress.items_count.toLocaleString()})
+                    </span>
+                  )}
                 </p>
                 <p className="text-xs text-text-muted">
                   {t("sync.step_indicator", {
@@ -189,9 +176,7 @@ export function SyncModal({ sourceId, useActiveSync, onComplete, onCancel }: Syn
             )}
 
             {!progress && (
-              <p className="text-sm text-text-muted text-center">
-                {t("sync.connecting")}
-              </p>
+              <p className="text-sm text-text-muted text-center">{t("sync.connecting")}</p>
             )}
           </>
         )}
@@ -202,9 +187,7 @@ export function SyncModal({ sourceId, useActiveSync, onComplete, onCancel }: Syn
               <CheckCircle size={48} className="text-success" />
             </div>
 
-            <p className="text-center text-text-primary font-medium">
-              {t("sync.complete")}
-            </p>
+            <p className="text-center text-text-primary font-medium">{t("sync.complete")}</p>
 
             {/* Stats grid */}
             <div className="grid grid-cols-3 gap-4">
@@ -213,18 +196,14 @@ export function SyncModal({ sourceId, useActiveSync, onComplete, onCancel }: Syn
                 <p className="text-lg font-bold text-text-primary">
                   {result.live_count.toLocaleString()}
                 </p>
-                <p className="text-xs text-text-muted">
-                  {t("sync.stats_channels")}
-                </p>
+                <p className="text-xs text-text-muted">{t("sync.stats_channels")}</p>
               </div>
               <div className="bg-bg-tertiary rounded-lg p-3 text-center">
                 <Film size={18} className="mx-auto mb-1 text-text-muted" />
                 <p className="text-lg font-bold text-text-primary">
                   {result.vod_count.toLocaleString()}
                 </p>
-                <p className="text-xs text-text-muted">
-                  {t("sync.stats_movies")}
-                </p>
+                <p className="text-xs text-text-muted">{t("sync.stats_movies")}</p>
                 {result.vod_tmdb_percent > 0 && (
                   <p className="text-xs text-success mt-0.5">
                     {result.vod_tmdb_percent.toFixed(0)}% TMDB
@@ -232,16 +211,11 @@ export function SyncModal({ sourceId, useActiveSync, onComplete, onCancel }: Syn
                 )}
               </div>
               <div className="bg-bg-tertiary rounded-lg p-3 text-center">
-                <Clapperboard
-                  size={18}
-                  className="mx-auto mb-1 text-text-muted"
-                />
+                <Clapperboard size={18} className="mx-auto mb-1 text-text-muted" />
                 <p className="text-lg font-bold text-text-primary">
                   {result.series_count.toLocaleString()}
                 </p>
-                <p className="text-xs text-text-muted">
-                  {t("sync.stats_series")}
-                </p>
+                <p className="text-xs text-text-muted">{t("sync.stats_series")}</p>
                 {result.series_tmdb_percent > 0 && (
                   <p className="text-xs text-success mt-0.5">
                     {result.series_tmdb_percent.toFixed(0)}% TMDB
@@ -256,12 +230,7 @@ export function SyncModal({ sourceId, useActiveSync, onComplete, onCancel }: Syn
               })}
             </p>
 
-            <Button
-              variant="primary"
-              size="lg"
-              className="w-full"
-              onClick={onComplete}
-            >
+            <Button variant="primary" size="lg" className="w-full" onClick={onComplete}>
               {t("sync.continue")}
             </Button>
           </div>
@@ -273,9 +242,7 @@ export function SyncModal({ sourceId, useActiveSync, onComplete, onCancel }: Syn
               <AlertCircle size={48} className="text-error" />
             </div>
 
-            <p className="text-center text-text-primary font-medium">
-              {t("sync.error")}
-            </p>
+            <p className="text-center text-text-primary font-medium">{t("sync.error")}</p>
 
             {error && (
               <p className="text-xs text-text-muted text-center bg-bg-tertiary rounded p-3 break-all">
@@ -285,21 +252,11 @@ export function SyncModal({ sourceId, useActiveSync, onComplete, onCancel }: Syn
 
             <div className="flex gap-3">
               {onCancel && (
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  className="flex-1"
-                  onClick={onCancel}
-                >
+                <Button variant="secondary" size="lg" className="flex-1" onClick={onCancel}>
                   {t("common.cancel")}
                 </Button>
               )}
-              <Button
-                variant="primary"
-                size="lg"
-                className="flex-1"
-                onClick={handleRetry}
-              >
+              <Button variant="primary" size="lg" className="flex-1" onClick={handleRetry}>
                 {t("sync.retry")}
               </Button>
             </div>
@@ -316,10 +273,7 @@ export function SyncModal({ sourceId, useActiveSync, onComplete, onCancel }: Syn
             <span>Debug logs ({logs.length})</span>
             <ChevronDown
               size={14}
-              className={cn(
-                "ml-auto transition-transform",
-                logsOpen && "rotate-180",
-              )}
+              className={cn("ml-auto transition-transform", logsOpen && "rotate-180")}
             />
           </button>
 

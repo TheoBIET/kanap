@@ -166,9 +166,7 @@ export function SettingsPage() {
         >
           <ChevronLeft size={18} />
         </Link>
-        <h1 className="text-2xl font-bold text-text-primary">
-          {t("nav.settings")}
-        </h1>
+        <h1 className="text-2xl font-bold text-text-primary">{t("nav.settings")}</h1>
       </div>
 
       <div className="space-y-8">
@@ -184,12 +182,8 @@ export function SettingsPage() {
             {/* Language */}
             <div className="flex items-center justify-between px-4 py-3.5 border-b border-border/50">
               <div>
-                <p className="text-sm font-medium text-text-primary">
-                  {t("settings.language")}
-                </p>
-                <p className="text-xs text-text-muted">
-                  {t("settings.language_desc")}
-                </p>
+                <p className="text-sm font-medium text-text-primary">{t("settings.language")}</p>
+                <p className="text-xs text-text-muted">{t("settings.language_desc")}</p>
               </div>
               <div className="flex gap-1 bg-bg-tertiary rounded-lg p-0.5">
                 {["fr", "en"].map((lang) => (
@@ -210,12 +204,8 @@ export function SettingsPage() {
             {/* Country */}
             <div className="flex items-center justify-between px-4 py-3.5">
               <div>
-                <p className="text-sm font-medium text-text-primary">
-                  {t("settings.country")}
-                </p>
-                <p className="text-xs text-text-muted">
-                  {t("settings.country_desc")}
-                </p>
+                <p className="text-sm font-medium text-text-primary">{t("settings.country")}</p>
+                <p className="text-xs text-text-muted">{t("settings.country_desc")}</p>
               </div>
               <span className="text-sm text-text-secondary">{country}</span>
             </div>
@@ -236,9 +226,7 @@ export function SettingsPage() {
                 <p className="text-sm font-medium text-text-primary">
                   {t("settings.accent_color")}
                 </p>
-                <p className="text-xs text-text-muted">
-                  {t("settings.accent_color_desc")}
-                </p>
+                <p className="text-xs text-text-muted">{t("settings.accent_color_desc")}</p>
               </div>
               <div className="flex gap-1.5">
                 {ACCENT_COLORS.map((color) => (
@@ -284,16 +272,10 @@ export function SettingsPage() {
             {/* DB size */}
             <div className="flex items-center justify-between px-4 py-3.5 border-b border-border/50">
               <div>
-                <p className="text-sm font-medium text-text-primary">
-                  {t("settings.database")}
-                </p>
-                <p className="text-xs text-text-muted">
-                  {t("settings.database_desc")}
-                </p>
+                <p className="text-sm font-medium text-text-primary">{t("settings.database")}</p>
+                <p className="text-xs text-text-muted">{t("settings.database_desc")}</p>
               </div>
-              <span className="text-sm text-text-secondary">
-                {formatBytes(dbSize)}
-              </span>
+              <span className="text-sm text-text-secondary">{formatBytes(dbSize)}</span>
             </div>
             {/* TMDB API Key */}
             <div className="px-4 py-3.5">
@@ -304,25 +286,15 @@ export function SettingsPage() {
                     <p className="text-sm font-medium text-text-primary">
                       {t("settings.tmdb_key")}
                     </p>
-                    <p className="text-xs text-text-muted">
-                      {t("admin.tmdb_description")}
-                    </p>
+                    <p className="text-xs text-text-muted">{t("admin.tmdb_description")}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   {hasKey && !editingKey && (
-                    <span className="text-xs text-success">
-                      ● {t("settings.configured")}
-                    </span>
+                    <span className="text-xs text-success">● {t("settings.configured")}</span>
                   )}
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setEditingKey(!editingKey)}
-                  >
-                    {editingKey
-                      ? t("common.cancel")
-                      : t("common.edit")}
+                  <Button variant="ghost" size="sm" onClick={() => setEditingKey(!editingKey)}>
+                    {editingKey ? t("common.cancel") : t("common.edit")}
                   </Button>
                 </div>
               </div>
@@ -344,16 +316,10 @@ export function SettingsPage() {
                       onClick={handleTestKey}
                       disabled={!apiKey.trim() || testing}
                     >
-                      {testing ? (
-                        <Loader2 size={14} className="mr-1.5 animate-spin" />
-                      ) : null}
+                      {testing ? <Loader2 size={14} className="mr-1.5 animate-spin" /> : null}
                       {t("setup.test_connection")}
                     </Button>
-                    <Button
-                      size="sm"
-                      onClick={handleSaveKey}
-                      disabled={!apiKey.trim() || saving}
-                    >
+                    <Button size="sm" onClick={handleSaveKey} disabled={!apiKey.trim() || saving}>
                       {t("common.save")}
                     </Button>
                     {testResult === true && (
@@ -387,18 +353,10 @@ export function SettingsPage() {
             {/* Clear cache */}
             <div className="flex items-center justify-between px-4 py-3.5 border-b border-border/50">
               <div>
-                <p className="text-sm font-medium text-text-primary">
-                  {t("settings.clear_cache")}
-                </p>
-                <p className="text-xs text-text-muted">
-                  {t("settings.clear_cache_desc")}
-                </p>
+                <p className="text-sm font-medium text-text-primary">{t("settings.clear_cache")}</p>
+                <p className="text-xs text-text-muted">{t("settings.clear_cache_desc")}</p>
               </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setShowClearModal(true)}
-              >
+              <Button variant="secondary" size="sm" onClick={() => setShowClearModal(true)}>
                 <Trash2 size={14} className="mr-1.5" />
                 {t("settings.clear")}
               </Button>
@@ -406,18 +364,10 @@ export function SettingsPage() {
             {/* Reset */}
             <div className="flex items-center justify-between px-4 py-3.5">
               <div>
-                <p className="text-sm font-medium text-text-primary">
-                  {t("settings.reset_app")}
-                </p>
-                <p className="text-xs text-text-muted">
-                  {t("settings.reset_app_desc")}
-                </p>
+                <p className="text-sm font-medium text-text-primary">{t("settings.reset_app")}</p>
+                <p className="text-xs text-text-muted">{t("settings.reset_app_desc")}</p>
               </div>
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => setShowResetModal(true)}
-              >
+              <Button variant="danger" size="sm" onClick={() => setShowResetModal(true)}>
                 <RotateCcw size={14} className="mr-1.5" />
                 {t("settings.reset")}
               </Button>
@@ -439,9 +389,7 @@ export function SettingsPage() {
               <span className="text-sm text-text-secondary">{version}</span>
             </div>
             <div className="flex items-center justify-between px-4 py-3.5">
-              <span className="text-sm text-text-primary">
-                {t("settings.data_dir")}
-              </span>
+              <span className="text-sm text-text-primary">{t("settings.data_dir")}</span>
               <span className="text-xs text-text-muted font-mono max-w-[300px] truncate">
                 {dataDir}
               </span>
@@ -460,22 +408,14 @@ export function SettingsPage() {
             <Button variant="secondary" onClick={() => setShowClearModal(false)}>
               {t("common.cancel")}
             </Button>
-            <Button
-              variant="danger"
-              onClick={handleClearSyncData}
-              disabled={clearing}
-            >
-              {clearing ? (
-                <Loader2 size={16} className="mr-2 animate-spin" />
-              ) : null}
+            <Button variant="danger" onClick={handleClearSyncData} disabled={clearing}>
+              {clearing ? <Loader2 size={16} className="mr-2 animate-spin" /> : null}
               {t("settings.clear")}
             </Button>
           </>
         }
       >
-        <p className="text-sm text-text-secondary">
-          {t("settings.clear_cache_confirm")}
-        </p>
+        <p className="text-sm text-text-secondary">{t("settings.clear_cache_confirm")}</p>
       </Modal>
 
       {/* Reset app modal */}
@@ -488,22 +428,14 @@ export function SettingsPage() {
             <Button variant="secondary" onClick={() => setShowResetModal(false)}>
               {t("common.cancel")}
             </Button>
-            <Button
-              variant="danger"
-              onClick={handleResetApp}
-              disabled={resetting}
-            >
-              {resetting ? (
-                <Loader2 size={16} className="mr-2 animate-spin" />
-              ) : null}
+            <Button variant="danger" onClick={handleResetApp} disabled={resetting}>
+              {resetting ? <Loader2 size={16} className="mr-2 animate-spin" /> : null}
               {t("settings.reset")}
             </Button>
           </>
         }
       >
-        <p className="text-sm text-text-secondary">
-          {t("settings.reset_app_confirm")}
-        </p>
+        <p className="text-sm text-text-secondary">{t("settings.reset_app_confirm")}</p>
       </Modal>
     </div>
   );

@@ -23,9 +23,7 @@ export function ContentCard({ item }: { item: HomeRowItem }) {
   const poster = tmdbPoster(item.poster_path);
   const backdrop = tmdbBackdrop(item.backdrop_path, "w780");
   const path =
-    item.stream_type === "vod"
-      ? `/movies/${item.stream_id}`
-      : `/series/${item.stream_id}`;
+    item.stream_type === "vod" ? `/movies/${item.stream_id}` : `/series/${item.stream_id}`;
 
   const { data: isFav } = useQuery({
     queryKey: ["is-favorite", profileId, item.stream_id, item.stream_type],
@@ -124,11 +122,7 @@ export function ContentCard({ item }: { item: HomeRowItem }) {
         )}
 
         {/* Preview media (expanded) */}
-        {expanded && (
-          <div className="absolute inset-0 bg-black">
-            {previewMedia}
-          </div>
-        )}
+        {expanded && <div className="absolute inset-0 bg-black">{previewMedia}</div>}
 
         {/* Gradient overlay */}
         {expanded && (
@@ -147,7 +141,10 @@ export function ContentCard({ item }: { item: HomeRowItem }) {
         {/* Expanded: overlay content */}
         {expanded && (
           <div className="absolute inset-x-0 bottom-0 z-20 p-4 flex flex-col justify-end">
-            <p className="text-base font-bold text-white truncate mb-1" style={{ textShadow: "0 1px 4px rgba(0,0,0,0.6)" }}>
+            <p
+              className="text-base font-bold text-white truncate mb-1"
+              style={{ textShadow: "0 1px 4px rgba(0,0,0,0.6)" }}
+            >
               {item.title}
             </p>
             <div className="flex items-center gap-2 mb-3">
@@ -158,9 +155,7 @@ export function ContentCard({ item }: { item: HomeRowItem }) {
                 </span>
               )}
               {item.release_date && (
-                <span className="text-xs text-white/70">
-                  {item.release_date.split("-")[0]}
-                </span>
+                <span className="text-xs text-white/70">{item.release_date.split("-")[0]}</span>
               )}
             </div>
 
@@ -178,10 +173,7 @@ export function ContentCard({ item }: { item: HomeRowItem }) {
                 onClick={handleToggleFavorite}
                 className="w-8 h-8 rounded-full border border-white/30 flex items-center justify-center hover:border-white/60 transition-colors cursor-pointer"
               >
-                <Bookmark
-                  size={13}
-                  className={isFav ? "text-accent fill-accent" : "text-white"}
-                />
+                <Bookmark size={13} className={isFav ? "text-accent fill-accent" : "text-white"} />
               </button>
             </div>
           </div>
@@ -193,10 +185,7 @@ export function ContentCard({ item }: { item: HomeRowItem }) {
             onClick={handleToggleFavorite}
             className="absolute top-2 left-2 w-8 h-8 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center opacity-0 hover:opacity-100 hover:bg-black/70 transition-all cursor-pointer z-20"
           >
-            <Bookmark
-              size={14}
-              className={isFav ? "text-accent fill-accent" : "text-white"}
-            />
+            <Bookmark size={14} className={isFav ? "text-accent fill-accent" : "text-white"} />
           </button>
         )}
 
@@ -219,9 +208,7 @@ export function ContentCard({ item }: { item: HomeRowItem }) {
             {item.title}
           </p>
           {item.release_date && (
-            <p className="text-xs text-text-muted">
-              {item.release_date.split("-")[0]}
-            </p>
+            <p className="text-xs text-text-muted">{item.release_date.split("-")[0]}</p>
           )}
         </>
       )}
