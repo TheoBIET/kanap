@@ -235,7 +235,18 @@
       "vod_streams": "Loading movies...",
       "series_categories": "Loading series categories...",
       "series_list": "Loading series..."
-    }
+    },
+    "log_start": "Starting synchronization…",
+    "log_retry": "Retrying synchronization…",
+    "log_fatal": "Fatal error: {{error}}",
+    "log_items_one": "{{formatted}} item processed",
+    "log_items_other": "{{formatted}} items processed",
+    "log_done": "Done in {{seconds}}s — {{live}} channels, {{vod}} movies, {{series}} series",
+    "log_step_error": "Error at step {{step}}: {{error}}",
+    "failed_categories_one": "{{count}} category could not be fetched. The rest of the catalog is up to date.",
+    "failed_categories_other": "{{count}} categories could not be fetched. The rest of the catalog is up to date.",
+    "debug_logs": "Debug logs ({{count}})",
+    "waiting": "Waiting…"
   },
   "home": {
     "welcome": "Welcome, {{name}}!",

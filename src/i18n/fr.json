@@ -235,7 +235,18 @@
       "vod_streams": "Chargement des films...",
       "series_categories": "Chargement des catégories séries...",
       "series_list": "Chargement des séries..."
-    }
+    },
+    "log_start": "Démarrage de la synchronisation…",
+    "log_retry": "Nouvelle tentative de synchronisation…",
+    "log_fatal": "Erreur fatale : {{error}}",
+    "log_items_one": "{{formatted}} élément traité",
+    "log_items_other": "{{formatted}} éléments traités",
+    "log_done": "Terminé en {{seconds}} s — {{live}} chaînes, {{vod}} films, {{series}} séries",
+    "log_step_error": "Erreur à l'étape {{step}} : {{error}}",
+    "failed_categories_one": "{{count}} catégorie n'a pas pu être récupérée. Le reste du catalogue est à jour.",
+    "failed_categories_other": "{{count}} catégories n'ont pas pu être récupérées. Le reste du catalogue est à jour.",
+    "debug_logs": "Journal de débogage ({{count}})",
+    "waiting": "En attente…"
   },
   "home": {
     "welcome": "Bienvenue, {{name}} !",
