@@ -1,114 +1,116 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { X, Star, Play } from "lucide-react";
+import { X, Star, Play, Check } from "lucide-react";
 import { cn } from "../utils/cn";
 import type { StreamSourceInfo } from "../types/tmdb";
 
 interface SourcePickerSheetProps {
-  open: boolean;
+  /** Render the sheet only while it is open: it animates in on mount. */
   onClose: () => void;
   sources: StreamSourceInfo[];
   onSelect: (streamId: number, streamType: string) => void;
+  /** The version currently displayed, marked as such. */
+  currentStreamId?: number;
+  title?: string;
 }
 
-export function SourcePickerSheet({ open, onClose, sources, onSelect }: SourcePickerSheetProps) {
+/** Bottom sheet listing the versions of a title (same TMDB id). */
+export function SourcePickerSheet({
+  onClose,
+  sources,
+  onSelect,
+  currentStreamId,
+  title,
+}: SourcePickerSheetProps) {
   const { t } = useTranslation();
-  const overlayRef = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  const [animating, setAnimating] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const returnFocusRef = useRef<Element | null>(null);
 
   useEffect(() => {
-    if (open) {
-      // Mount then animate in
-      setAnimating(true);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setVisible(true);
-        });
-      });
-    } else {
-      // Animate out then unmount
-      setVisible(false);
-      const timer = setTimeout(() => setAnimating(false), 300);
-      return () => clearTimeout(timer);
-    }
-  }, [open]);
+    returnFocusRef.current = document.activeElement;
+    listRef.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
 
-  useEffect(() => {
-    if (!open) return;
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+      }
+    };
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      const previous = returnFocusRef.current;
+      if (previous instanceof HTMLElement && document.contains(previous)) {
+        previous.focus({ preventScroll: true });
+      }
+    };
+  }, [onClose]);
 
-  if (!open && !animating) return null;
-
-  // Sort: recommended first
   const sorted = [...sources].sort((a, b) =>
     a.is_recommended === b.is_recommended ? 0 : a.is_recommended ? -1 : 1,
   );
 
   return (
     <div
-      ref={overlayRef}
-      className={cn(
-        "fixed inset-0 z-50 flex items-end justify-center backdrop-blur-md transition-colors duration-300",
-        visible ? "bg-black/70" : "bg-black/0",
-      )}
-      onClick={(e) => {
-        if (e.target === overlayRef.current) onClose();
+      data-nav-scope
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="source-picker-title"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-md animate-[fade-in_200ms_ease-out]"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div
-        className={cn(
-          "bg-bg-tertiary border-t border-border rounded-t-2xl shadow-[0_-8px_24px_rgba(0,0,0,0.5)] max-w-lg w-full transition-transform duration-300 ease-out",
-          visible ? "translate-y-0" : "translate-y-full",
-        )}
-      >
-        {/* Drag handle */}
-        <div className="flex justify-center pt-3 pb-1">
-          <div className="w-10 h-1 rounded-full bg-white/20" />
+      <div className="w-full max-w-[36rem] rounded-t-2xl border-t border-border bg-bg-tertiary shadow-[0_-8px_24px_rgba(0,0,0,0.5)] animate-[sheet-in_300ms_ease-out]">
+        <div className="flex justify-center pb-1 pt-3">
+          <div className="h-1 w-10 rounded-full bg-white/20" />
         </div>
 
-        <div className="flex items-center justify-between px-6 pt-2 pb-3">
-          <h2 className="text-base font-semibold text-text-primary">{t("home.choose_source")}</h2>
+        <div className="flex items-center justify-between px-6 pb-3 pt-2">
+          <h2 id="source-picker-title" className="text-base font-semibold text-text-primary">
+            {title ?? t("home.choose_source")}
+          </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
+            aria-label={t("common.close")}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary cursor-pointer"
           >
             <X size={18} />
           </button>
         </div>
 
-        <div className="px-4 pb-6 space-y-1">
-          {sorted.map((source, index) => (
-            <button
-              key={`${source.stream_id}-${source.stream_type}`}
-              onClick={() => onSelect(source.stream_id, source.stream_type)}
-              className={cn(
-                "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all cursor-pointer",
-                visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2",
-                source.is_recommended
-                  ? "bg-accent/10 hover:bg-accent/20"
-                  : "hover:bg-surface-hover",
-              )}
-              style={{
-                transitionDelay: visible ? `${(index + 1) * 50}ms` : "0ms",
-                transitionDuration: "300ms",
-              }}
-            >
-              <Play size={16} className="text-text-muted shrink-0" />
-              <span className="flex-1 text-sm text-text-primary truncate">{source.name}</span>
-              {source.is_recommended && (
-                <span className="flex items-center gap-1 text-xs text-accent font-medium shrink-0">
-                  <Star size={12} className="fill-accent" />
-                  {t("home.recommended")}
-                </span>
-              )}
-            </button>
-          ))}
+        <div ref={listRef} className="max-h-[60vh] space-y-1 overflow-y-auto px-4 pb-6">
+          {sorted.map((source) => {
+            const current = source.stream_id === currentStreamId;
+            return (
+              <button
+                key={`${source.stream_id}-${source.stream_type}`}
+                type="button"
+                onClick={() => onSelect(source.stream_id, source.stream_type)}
+                aria-current={current || undefined}
+                className={cn(
+                  "focus-soft flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors cursor-pointer",
+                  source.is_recommended
+                    ? "bg-accent/10 hover:bg-accent/20"
+                    : "hover:bg-surface-hover",
+                )}
+              >
+                {current ? (
+                  <Check size={16} className="shrink-0 text-success" />
+                ) : (
+                  <Play size={16} className="shrink-0 text-text-muted" />
+                )}
+                <span className="flex-1 truncate text-sm text-text-primary">{source.name}</span>
+                {source.is_recommended && (
+                  <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-accent">
+                    <Star size={12} className="fill-accent" />
+                    {t("home.recommended")}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

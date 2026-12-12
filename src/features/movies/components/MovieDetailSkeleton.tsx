@@ -1,10 +1,10 @@
 export function MovieDetailSkeleton() {
   return (
-    <div className="h-full overflow-y-auto" data-scroll-container>
+    <div aria-hidden="true" className="h-full overflow-y-auto" data-scroll-container>
       {/* Hero skeleton */}
-      <div className="relative h-[400px] bg-bg-secondary skeleton-shimmer">
+      <div className="relative h-[clamp(28rem,68vh,48rem)] bg-bg-secondary skeleton-shimmer">
         <div className="absolute inset-0 bg-gradient-to-t from-bg-primary via-bg-primary/60 to-transparent" />
-        <div className="absolute bottom-0 left-0 right-0 p-12 max-w-xl">
+        <div className="absolute bottom-0 left-0 right-0 px-page pb-12 max-w-[min(46rem,60vw)]">
           <div className="h-10 w-80 bg-bg-tertiary rounded skeleton-shimmer mb-3" />
           <div className="flex items-center gap-3 mb-4">
             <div className="h-5 w-12 bg-bg-tertiary rounded skeleton-shimmer" />
@@ -18,7 +18,7 @@ export function MovieDetailSkeleton() {
       </div>
 
       {/* Details skeleton */}
-      <div className="px-12 py-8">
+      <div className="px-page py-8">
         <div className="grid grid-cols-[1fr_280px] gap-12 max-w-4xl">
           <div>
             <div className="h-6 w-24 bg-bg-secondary rounded skeleton-shimmer mb-3" />
@@ -36,7 +36,7 @@ export function MovieDetailSkeleton() {
       </div>
 
       {/* Cast skeleton */}
-      <div className="px-12 pb-8">
+      <div className="px-page pb-8">
         <div className="h-6 w-16 bg-bg-secondary rounded skeleton-shimmer mb-4" />
         <div className="flex gap-5">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -50,7 +50,7 @@ export function MovieDetailSkeleton() {
       </div>
 
       {/* Similar skeleton */}
-      <div className="px-12 pb-8">
+      <div className="px-page pb-8">
         <div className="h-6 w-24 bg-bg-secondary rounded skeleton-shimmer mb-4" />
         <div className="flex gap-4">
           {Array.from({ length: 8 }).map((_, i) => (

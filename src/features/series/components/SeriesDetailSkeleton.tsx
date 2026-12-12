@@ -1,10 +1,10 @@
 export function SeriesDetailSkeleton() {
   return (
-    <div className="h-full overflow-y-auto" data-scroll-container>
+    <div aria-hidden="true" className="h-full overflow-y-auto" data-scroll-container>
       {/* Hero skeleton */}
-      <div className="relative h-[320px] bg-bg-secondary skeleton-shimmer">
+      <div className="relative h-[clamp(28rem,68vh,48rem)] bg-bg-secondary skeleton-shimmer">
         <div className="absolute inset-0 bg-gradient-to-t from-bg-primary via-bg-primary/60 to-transparent" />
-        <div className="absolute bottom-0 left-0 right-0 p-12 max-w-xl">
+        <div className="absolute bottom-0 left-0 right-0 px-page pb-12 max-w-[min(46rem,60vw)]">
           <div className="h-10 w-72 bg-bg-tertiary rounded skeleton-shimmer mb-3" />
           <div className="flex items-center gap-3 mb-4">
             <div className="h-5 w-12 bg-bg-tertiary rounded skeleton-shimmer" />
@@ -16,7 +16,7 @@ export function SeriesDetailSkeleton() {
       </div>
 
       {/* Content skeleton */}
-      <div className="px-12 py-8">
+      <div className="px-page py-8">
         <div className="h-4 w-full max-w-3xl bg-bg-secondary rounded skeleton-shimmer mb-2" />
         <div className="h-4 w-2/3 max-w-3xl bg-bg-secondary rounded skeleton-shimmer mb-8" />
 
