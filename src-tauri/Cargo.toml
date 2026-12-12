@@ -1,6 +1,6 @@
 [package]
 name = "kanap"
-version = "0.1.0"
+version = "0.2.0"
 description = "Kanap: an IPTV client for the couch"
 authors = ["Théo BIET"]
 repository = "https://github.com/TheoBIET/kanap"

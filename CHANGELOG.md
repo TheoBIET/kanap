@@ -5,7 +5,7 @@ workflow copies it into the GitHub release.
 
 To release: `pnpm bump x.y.z`, add the entry here, commit `🔖 release x.y.z`, tag `vx.y.z`, push the tag.
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-12)
 
 ### New
 
@@ -15,6 +15,8 @@ To release: `pnpm bump x.y.z`, add the entry here, commit `🔖 release x.y.z`, 
   the couch.
 - **Next episode.** A card counts down during the credits and the next episode starts on its own.
 - **Audio tracks** of MKV files can be switched, and seeking far ahead in them works.
+- **Automatic updates.** On a computer, Kanap installs new versions at launch, or from the Update button when one
+  comes out while it is open. Settings, Updates turns the check at launch off.
 
 ### Improved
 
