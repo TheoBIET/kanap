@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 
 interface CinematicSplashProps {
   onComplete: () => void;
@@ -8,7 +9,16 @@ const LETTERS = "XTREAMIFY".split("");
 const LETTER_STAGGER_MS = 60;
 const PARTICLE_COUNT = 10;
 
+// Drawn once per app run: render stays pure and re-renders don't reshuffle.
+const PARTICLES = Array.from({ length: PARTICLE_COUNT }, () => ({
+  left: 30 + Math.random() * 40,
+  delay: 2500 + Math.random() * 800,
+  duration: 1500 + Math.random() * 1000,
+  size: 2 + Math.random() * 3,
+}));
+
 export function CinematicSplash({ onComplete }: CinematicSplashProps) {
+  const { t } = useTranslation();
   const calledRef = useRef(false);
 
   const complete = useCallback(() => {
@@ -123,16 +133,12 @@ export function CinematicSplash({ onComplete }: CinematicSplashProps) {
             animation: "cs-tagline 600ms ease-out 2500ms forwards",
           }}
         >
-          Votre cinéma, chez vous
+          {t("onboarding.splash_tagline")}
         </p>
 
         {/* Particles */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          {Array.from({ length: PARTICLE_COUNT }).map((_, i) => {
-            const left = 30 + Math.random() * 40;
-            const delay = 2500 + Math.random() * 800;
-            const duration = 1500 + Math.random() * 1000;
-            const size = 2 + Math.random() * 3;
+          {PARTICLES.map(({ left, delay, duration, size }, i) => {
             return (
               <div
                 key={i}

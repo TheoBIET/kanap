@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { cn } from "../utils/cn";
+import { useTranslation } from "react-i18next";
 import { ChevronDown, Search } from "lucide-react";
 
 interface Country {
@@ -55,10 +56,11 @@ interface CountryPickerProps {
 }
 
 export function CountryPicker({ value, onChange, language, className }: CountryPickerProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const selected = COUNTRIES.find((c) => c.code === value);
 
@@ -68,31 +70,38 @@ export function CountryPicker({ value, onChange, language, className }: CountryP
     return COUNTRIES.filter((c) => c[language].toLowerCase().includes(q));
   }, [search, language]);
 
-  // Close on click outside
+  // Close on click outside, or with Escape (focus back on the trigger).
   useEffect(() => {
     if (!open) return;
-    const handler = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-        setSearch("");
-      }
+    const close = () => {
+      setOpen(false);
+      setSearch("");
     };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [open]);
-
-  // Focus search input when opened
-  useEffect(() => {
-    if (open) {
-      searchInputRef.current?.focus();
-    }
+    const handleMouseDown = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) close();
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      close();
+      triggerRef.current?.focus();
+    };
+    document.addEventListener("mousedown", handleMouseDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleMouseDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, [open]);
 
   return (
     <div ref={containerRef} className={cn("relative", className)}>
       {/* Trigger button */}
       <button
+        ref={triggerRef}
         type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
         onClick={() => {
           setOpen((prev) => !prev);
           setSearch("");
@@ -108,9 +117,7 @@ export function CountryPicker({ value, onChange, language, className }: CountryP
             <span className="flex-1 text-left">{selected[language]}</span>
           </>
         ) : (
-          <span className="flex-1 text-left text-text-muted">
-            {language === "fr" ? "Choisir un pays" : "Select a country"}
-          </span>
+          <span className="flex-1 text-left text-text-muted">{t("onboarding.choose_country")}</span>
         )}
         <ChevronDown
           size={16}
@@ -120,32 +127,39 @@ export function CountryPicker({ value, onChange, language, className }: CountryP
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute z-50 mt-1 w-full bg-bg-secondary border border-border rounded-lg shadow-xl overflow-hidden">
+        <div
+          data-nav-scope
+          className="absolute z-50 mt-1 w-full bg-bg-secondary border border-border rounded-lg shadow-xl overflow-hidden"
+        >
           {/* Search */}
           <div className="flex items-center gap-2 px-3 py-2 border-b border-border">
             <Search size={14} className="text-text-muted shrink-0" />
             <input
-              ref={searchInputRef}
+              autoFocus
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={language === "fr" ? "Rechercher..." : "Search..."}
+              placeholder={t("onboarding.search_country")}
+              aria-label={t("onboarding.search_country")}
               className="w-full bg-transparent text-sm text-text-primary placeholder:text-text-muted focus:outline-none"
             />
           </div>
 
           {/* List */}
-          <div className="overflow-y-auto" style={{ maxHeight: 300 }}>
+          <div role="listbox" className="max-h-[19rem] overflow-y-auto">
             {filtered.length === 0 ? (
               <div className="px-3 py-4 text-sm text-text-muted text-center">
-                {language === "fr" ? "Aucun résultat" : "No results"}
+                {t("onboarding.no_country")}
               </div>
             ) : (
               filtered.map((country) => (
                 <button
                   key={country.code}
                   type="button"
+                  role="option"
+                  aria-selected={country.code === value}
                   onClick={() => {
+                    triggerRef.current?.focus();
                     onChange(country.code);
                     setOpen(false);
                     setSearch("");

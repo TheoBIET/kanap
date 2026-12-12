@@ -323,7 +323,11 @@
     "stepper_source": "Source",
     "stepper_categories": "Catégories",
     "stepper_sync": "Sync",
-    "stepper_done": "Terminé"
+    "stepper_done": "Terminé",
+    "no_categories": "Aucune catégorie trouvée",
+    "choose_country": "Choisir un pays",
+    "search_country": "Rechercher un pays…",
+    "no_country": "Aucun pays trouvé"
   },
   "settings": {
     "language_region": "Langue & Région",
