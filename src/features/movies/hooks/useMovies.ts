@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { CATALOG_PAGE_SIZE, flattenPages, nextPageParam } from '@/shared/api/pagination';
 import { queryKeys } from '@/shared/api/queryKeys';
-import { useCatalogScope } from '@/shared/hooks/useCatalogScope';
+import { requireProfileId, useCatalogScope } from '@/shared/hooks/useCatalogScope';
 import type { PaginatedResponse } from '@/shared/types/pagination';
 import type { StreamSourceInfo, TmdbMovieDetail, WatchProgress } from '@/shared/types/tmdb';
 import type { XtreamCategory, VodStream, VodInfo } from '@/shared/types/xtream';
@@ -15,7 +15,7 @@ export function useVodCategories() {
 
   return useQuery({
     queryKey: queryKeys.catalog.vodCategories(scope),
-    queryFn: () => invoke<XtreamCategory[]>('get_vod_categories', { profileId: scope!.profileId }),
+    queryFn: () => invoke<XtreamCategory[]>('get_vod_categories', { profileId: requireProfileId(scope) }),
     enabled: scope != null,
   });
 }
@@ -27,7 +27,7 @@ export function useVodStreams(categoryId: string) {
     queryKey: queryKeys.catalog.vodStreams(scope, categoryId),
     queryFn: ({ pageParam }) =>
       invoke<PaginatedResponse<VodStream>>('get_vod_streams', {
-        profileId: scope!.profileId,
+        profileId: requireProfileId(scope),
         categoryId,
         page: pageParam,
         pageSize: CATALOG_PAGE_SIZE,
@@ -47,7 +47,7 @@ export function useSearchVodStreams(searchQuery: string) {
     queryKey: queryKeys.catalog.vodSearch(scope, searchQuery),
     queryFn: ({ pageParam }) =>
       invoke<PaginatedResponse<VodStream>>('search_vod_streams', {
-        profileId: scope!.profileId,
+        profileId: requireProfileId(scope),
         query: searchQuery,
         page: pageParam,
         pageSize: CATALOG_PAGE_SIZE,
@@ -65,7 +65,7 @@ export function useVodInfo(vodId: number | undefined) {
 
   return useQuery({
     queryKey: queryKeys.catalog.vodInfo(scope, vodId),
-    queryFn: () => invoke<VodInfo>('get_vod_info', { profileId: scope!.profileId, vodId }),
+    queryFn: () => invoke<VodInfo>('get_vod_info', { profileId: requireProfileId(scope), vodId }),
     enabled: scope != null && !!vodId,
   });
 }
@@ -78,7 +78,7 @@ export function useTmdbMovieDetail(tmdbId: string | undefined) {
     queryKey: queryKeys.catalog.tmdbMovie(scope, tmdbId, i18n.language),
     queryFn: () =>
       invoke<TmdbMovieDetail>('get_tmdb_movie_detail', {
-        profileId: scope!.profileId,
+        profileId: requireProfileId(scope),
         tmdbId: Number(tmdbId),
         language: i18n.language,
       }),
@@ -96,7 +96,7 @@ export function useMovieVersions(tmdbId: string | undefined) {
     queryKey: queryKeys.catalog.sourcesForTmdb(scope, tmdbId, 'movie', i18n.language),
     queryFn: () =>
       invoke<StreamSourceInfo[]>('get_sources_for_tmdb_id', {
-        profileId: scope!.profileId,
+        profileId: requireProfileId(scope),
         tmdbId: Number(tmdbId),
         mediaType: 'movie',
         language: i18n.language,
@@ -111,7 +111,7 @@ export function useMovieProgress(vodId: number) {
     queryKey: queryKeys.watch.progress(scope, 'vod', vodId),
     queryFn: () =>
       invoke<WatchProgress | null>('get_watch_progress', {
-        profileId: scope!.profileId,
+        profileId: requireProfileId(scope),
         streamId: vodId,
         streamType: 'vod',
       }),

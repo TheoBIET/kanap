@@ -44,3 +44,12 @@ export function useCatalogScope(): CatalogScopeState {
 
   return { scope, status, error: query.error, retry: () => void query.refetch() };
 }
+
+/**
+ * The profile id of a scope, for query functions that only run once the
+ * scope is known (`enabled: scope != null`). Throws if called without one.
+ */
+export function requireProfileId(scope: CatalogScope | null): number {
+  if (!scope) throw new Error('No catalog scope: the query ran before the active source was known');
+  return scope.profileId;
+}

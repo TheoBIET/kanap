@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { useTranslation } from 'react-i18next';
 
 import { queryKeys } from '@/shared/api/queryKeys';
-import { useCatalogScope } from '@/shared/hooks/useCatalogScope';
+import { requireProfileId, useCatalogScope } from '@/shared/hooks/useCatalogScope';
 import type { HomeData, ContinueWatchingItem, WatchAgainItem } from '@/shared/types/tmdb';
 
 export function useHomeData() {
@@ -14,7 +14,7 @@ export function useHomeData() {
     queryKey: queryKeys.catalog.home(scope, i18n.language),
     queryFn: () =>
       invoke<HomeData>('get_home_rows', {
-        profileId: scope!.profileId,
+        profileId: requireProfileId(scope),
         language: i18n.language,
       }),
     enabled: scope != null,
@@ -28,7 +28,7 @@ export function useContinueWatching() {
 
   return useQuery({
     queryKey: queryKeys.watch.continueWatching(scope),
-    queryFn: () => invoke<ContinueWatchingItem[]>('get_continue_watching', { profileId: scope!.profileId }),
+    queryFn: () => invoke<ContinueWatchingItem[]>('get_continue_watching', { profileId: requireProfileId(scope) }),
     enabled: scope != null,
     staleTime: 30 * 1000,
   });
@@ -39,7 +39,7 @@ export function useWatchAgain() {
 
   return useQuery({
     queryKey: queryKeys.watch.watchAgain(scope),
-    queryFn: () => invoke<WatchAgainItem[]>('get_watch_again', { profileId: scope!.profileId }),
+    queryFn: () => invoke<WatchAgainItem[]>('get_watch_again', { profileId: requireProfileId(scope) }),
     enabled: scope != null,
     staleTime: 60 * 1000,
   });

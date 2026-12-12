@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 
 import { CATALOG_PAGE_SIZE, flattenPages, nextPageParam } from '@/shared/api/pagination';
 import { queryKeys } from '@/shared/api/queryKeys';
-import { useCatalogScope } from '@/shared/hooks/useCatalogScope';
+import { requireProfileId, useCatalogScope } from '@/shared/hooks/useCatalogScope';
 import type { PaginatedResponse } from '@/shared/types/pagination';
 import type { XtreamCategory, LiveStream } from '@/shared/types/xtream';
 
@@ -12,7 +12,7 @@ export function useLiveCategories() {
 
   return useQuery({
     queryKey: queryKeys.catalog.liveCategories(scope),
-    queryFn: () => invoke<XtreamCategory[]>('get_live_categories', { profileId: scope!.profileId }),
+    queryFn: () => invoke<XtreamCategory[]>('get_live_categories', { profileId: requireProfileId(scope) }),
     enabled: scope != null,
   });
 }
@@ -24,7 +24,7 @@ export function useLiveStreams(categoryId: string) {
     queryKey: queryKeys.catalog.liveStreams(scope, categoryId),
     queryFn: ({ pageParam }) =>
       invoke<PaginatedResponse<LiveStream>>('get_live_streams', {
-        profileId: scope!.profileId,
+        profileId: requireProfileId(scope),
         categoryId,
         page: pageParam,
         pageSize: CATALOG_PAGE_SIZE,
@@ -44,7 +44,7 @@ export function useSearchLiveStreams(searchQuery: string) {
     queryKey: queryKeys.catalog.liveSearch(scope, searchQuery),
     queryFn: ({ pageParam }) =>
       invoke<PaginatedResponse<LiveStream>>('search_live_streams', {
-        profileId: scope!.profileId,
+        profileId: requireProfileId(scope),
         query: searchQuery,
         page: pageParam,
         pageSize: CATALOG_PAGE_SIZE,

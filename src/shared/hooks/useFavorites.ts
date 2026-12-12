@@ -5,7 +5,7 @@ import { useCallback, useMemo } from 'react';
 import { invalidateWatch } from '../api/invalidate';
 import { queryKeys } from '../api/queryKeys';
 import type { FavoriteItem } from '../types/tmdb';
-import { useCatalogScope } from './useCatalogScope';
+import { requireProfileId, useCatalogScope } from './useCatalogScope';
 
 export type FavoriteType = 'vod' | 'series';
 
@@ -29,7 +29,7 @@ export function useFavorites() {
 
   const query = useQuery({
     queryKey: key,
-    queryFn: () => invoke<FavoriteItem[]>('get_favorites', { profileId: scope!.profileId }),
+    queryFn: () => invoke<FavoriteItem[]>('get_favorites', { profileId: requireProfileId(scope) }),
     enabled: scope != null,
     staleTime: 30 * 1000,
   });
@@ -38,7 +38,7 @@ export function useFavorites() {
 
   const mutation = useMutation({
     mutationFn: ({ streamType, streamId }: { streamType: FavoriteType; streamId: number }) =>
-      invoke<boolean>('toggle_favorite', { profileId: scope!.profileId, streamId, streamType }),
+      invoke<boolean>('toggle_favorite', { profileId: requireProfileId(scope), streamId, streamType }),
     // Awaited: the toggle stays "pending" (and optimistic) until the list is fresh.
     onSettled: () => invalidateWatch(queryClient, scope?.profileId),
   });

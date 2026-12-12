@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { deriveCatalogStatus } from './useCatalogScope';
+import { deriveCatalogStatus, requireProfileId } from './useCatalogScope';
 import { favoriteId, favoriteIds } from './useFavorites';
 
 describe('deriveCatalogStatus', () => {
@@ -15,6 +15,16 @@ describe('deriveCatalogStatus', () => {
   it('is ready once a source is known, and errors win', () => {
     expect(deriveCatalogStatus({ isPending: false, isError: false, data: 3 })).toBe('ready');
     expect(deriveCatalogStatus({ isPending: false, isError: true, data: undefined })).toBe('error');
+  });
+});
+
+describe('requireProfileId', () => {
+  it('returns the profile id of a known scope', () => {
+    expect(requireProfileId({ profileId: 4, sourceId: 2 })).toBe(4);
+  });
+
+  it('throws without a scope', () => {
+    expect(() => requireProfileId(null)).toThrow();
   });
 });
 

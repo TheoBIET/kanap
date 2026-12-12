@@ -101,17 +101,17 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
   }, [onCancel, showSync]);
 
   /**
-   * Editing with an empty password: use the stored one, which only makes sense
-   * for the stored server and account.
+   * Editing with an empty password: use the stored one of this source, which
+   * only makes sense for the stored server and account.
    */
-  const usesStoredPassword = (values: SourceFormData) => isEdit && !!source && !values.password;
+  const storedPasswordSource = (values: SourceFormData) => (source && !values.password ? source : null);
   const credentialsChanged = (values: SourceFormData) =>
     !!source && (values.url.trim() !== source.url || values.username.trim() !== source.username);
 
   const handleTestConnection = async () => {
     const values = getValues();
     if (!values.url || !values.username || (!values.password && !isEdit)) return;
-    if (usesStoredPassword(values) && credentialsChanged(values)) {
+    if (storedPasswordSource(values) && credentialsChanged(values)) {
       setConnectionStatus('error');
       setConnectionInfo(t('wizard.password_required'));
       return;
@@ -120,8 +120,9 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
     setConnectionStatus('testing');
     setConnectionInfo('');
     try {
-      const result = usesStoredPassword(values)
-        ? await invoke<Record<string, unknown>>('test_saved_source', { sourceId: source!.id })
+      const storedSource = storedPasswordSource(values);
+      const result = storedSource
+        ? await invoke<Record<string, unknown>>('test_saved_source', { sourceId: storedSource.id })
         : await invoke<Record<string, unknown>>('test_source_connection', {
             url: values.url,
             username: values.username,
@@ -129,8 +130,7 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
           });
       setConnectionStatus('success');
       // Extract info from auth response
-      const info = result as Record<string, unknown>;
-      const userInfo = info.user_info as Record<string, unknown> | undefined;
+      const userInfo = result.user_info as Record<string, unknown> | undefined;
       if (userInfo) {
         const activeCons = userInfo.active_cons ?? '?';
         const maxCons = userInfo.max_connections ?? '?';
@@ -143,15 +143,16 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
   };
 
   const handleNextFromStep1 = handleSubmit(async (values) => {
-    if (usesStoredPassword(values) && credentialsChanged(values)) {
+    if (storedPasswordSource(values) && credentialsChanged(values)) {
       setConnectionStatus('error');
       setConnectionInfo(t('wizard.password_required'));
       return;
     }
     setLoadingCategories(true);
     try {
-      const cats = usesStoredPassword(values)
-        ? await invoke<CategoriesData>('fetch_saved_source_categories', { sourceId: source!.id })
+      const storedSource = storedPasswordSource(values);
+      const cats = storedSource
+        ? await invoke<CategoriesData>('fetch_saved_source_categories', { sourceId: storedSource.id })
         : await invoke<CategoriesData>('fetch_categories_only', {
             url: values.url,
             username: values.username,
@@ -160,7 +161,7 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
       setCategories(cats);
 
       // If editing, load existing active categories
-      if (isEdit && source) {
+      if (source) {
         const [live, vod, series] = await Promise.all([
           invoke<string[]>('get_active_categories', { sourceId: source.id, categoryType: 'live' }),
           invoke<string[]>('get_active_categories', { sourceId: source.id, categoryType: 'vod' }),
@@ -197,7 +198,7 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
       const values = getValues();
       let sourceId: number;
 
-      if (isEdit && source) {
+      if (source) {
         // An empty password keeps the stored one.
         await invoke('update_source', {
           id: source.id,

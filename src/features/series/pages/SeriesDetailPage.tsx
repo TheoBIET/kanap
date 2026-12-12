@@ -70,7 +70,8 @@ function SeriesDetail({ seriesId }: { seriesId: number }) {
     seasons[0];
   const episodes = (activeSeason && episodesBySeason[activeSeason]) || [];
   const seasonCount = tmdbDetail?.number_of_seasons || seasons.length;
-  const hasVersions = (versions?.length ?? 0) > 1;
+  const versionCount = versions?.length ?? 0;
+  const hasVersions = versionCount > 1;
   const title = tmdbDetail?.name || info?.name || '';
 
   const playEpisode = (episodeId: string | number) =>
@@ -162,7 +163,7 @@ function SeriesDetail({ seriesId }: { seriesId: number }) {
                 {hasVersions && (
                   <Button variant="glass" size="xl" onClick={() => setShowVersions(true)}>
                     <Layers size={18} />
-                    {t('movies.versions', { count: versions!.length })}
+                    {t('movies.versions', { count: versionCount })}
                   </Button>
                 )}
                 <FavoriteButton

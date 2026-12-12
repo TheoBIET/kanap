@@ -60,7 +60,8 @@ function MovieDetail({ vodId }: { vodId: number }) {
 
   const info = vodQuery.data?.info;
   const tmdbDetail = tmdbQuery.data;
-  const hasVersions = (versions?.length ?? 0) > 1;
+  const versionCount = versions?.length ?? 0;
+  const hasVersions = versionCount > 1;
   const canResume = hasResumableProgress(watchProgress);
 
   const play = (streamId = vodId) => navigate({ to: '/movies/$vodId/play', params: { vodId: String(streamId) } });
@@ -152,7 +153,7 @@ function MovieDetail({ vodId }: { vodId: number }) {
                 {hasVersions && (
                   <Button variant="glass" size="xl" onClick={() => setShowVersions(true)}>
                     <Layers size={18} />
-                    {t('movies.versions', { count: versions!.length })}
+                    {t('movies.versions', { count: versionCount })}
                   </Button>
                 )}
                 <FavoriteButton
