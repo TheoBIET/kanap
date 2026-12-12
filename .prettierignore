@@ -1,0 +1,6 @@
+dist
+src-tauri
+pnpm-lock.yaml
+docs
+.superpowers
+.claude
