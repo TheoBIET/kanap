@@ -16,6 +16,7 @@ import {
   Loader2,
   Trash2,
   RotateCcw,
+  Download,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -32,6 +33,8 @@ import { ACCENT_COLORS, DEFAULT_ACCENT } from '@/shared/constants/accentColors';
 import { useProfileStore } from '@/shared/stores/profileStore';
 import type { Profile } from '@/shared/types/profile';
 import { formatBytes } from '@/shared/utils/format';
+
+import { UpdatesSettings } from '../components/UpdatesSettings';
 
 const STORAGE_KEY = ['settings', 'storage'] as const;
 const ABOUT_KEY = ['settings', 'about'] as const;
@@ -394,7 +397,16 @@ export function SettingsPage() {
           </div>
         </section>
 
-        {/* À propos */}
+        {/* Updates */}
+        <section>
+          <div className="mb-4 flex items-center gap-2">
+            <Download size={16} className="text-text-muted" />
+            <h2 className="text-xs font-semibold tracking-wider text-text-muted uppercase">{t('update.section')}</h2>
+          </div>
+          <UpdatesSettings />
+        </section>
+
+        {/* About */}
         <section>
           <div className="mb-4 flex items-center gap-2">
             <Info size={16} className="text-text-muted" />

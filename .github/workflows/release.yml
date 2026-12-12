@@ -33,6 +33,7 @@ jobs:
             echo "CHANGELOG.md has no entry for ${version}" >&2
             exit 1
           fi
+          cp notes.md body.md
           {
             echo
             echo '### Install'
@@ -43,9 +44,11 @@ jobs:
             echo '- **Android TV**: the `.apk`, with a file manager or `adb install`.'
             echo
             echo 'Installed desktop copies update themselves.'
-          } >> notes.md
+          } >> body.md
+          # The changelog entry alone: latest.json carries it, and installed copies show it as "What's new".
           { echo "notes<<NOTES_END"; cat notes.md; echo NOTES_END; } >> "$GITHUB_OUTPUT"
       # A draft until every platform is built: `releases/latest` (and its latest.json) moves only then.
+      # The release page adds how to install each file.
       - name: Create it as a draft, or keep the one there
         id: draft
         env:
@@ -54,7 +57,7 @@ jobs:
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .id" | head -1)
           if [ -z "$id" ]; then
             id=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$GITHUB_REF_NAME" \
-              -f name="Kanap $GITHUB_REF_NAME" -F body=@notes.md -F draft=true \
+              -f name="Kanap $GITHUB_REF_NAME" -F body=@body.md -F draft=true \
               -F prerelease=$([[ "$GITHUB_REF_NAME" == *-* ]] && echo true || echo false) --jq .id)
           fi
           test -n "$id"

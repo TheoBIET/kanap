@@ -7,8 +7,10 @@ import { useTranslation } from 'react-i18next';
 import { leaveProfile } from '../api/profiles';
 import { useAccentColor } from '../hooks/useAccentColor';
 import { useProfileStore } from '../stores/profileStore';
+import { UpdateButton } from '../updates/UpdateButton';
 import { cn } from '../utils/cn';
 import { DiceBearAvatar } from './DiceBearAvatar';
+import { Logo } from './Logo';
 
 type HeaderSearchConfig = {
   placeholder: string;
@@ -239,7 +241,7 @@ export function AppLayout() {
                 to="/home"
                 className="mr-2 flex shrink-0 items-center gap-2 rounded-full px-2 py-1 text-text-primary transition-opacity hover:opacity-90"
               >
-                <Tv size={18} className="text-accent" />
+                <Logo className="size-7" />
                 <span className="text-sm font-semibold tracking-[0.18em] uppercase">Kanap</span>
               </Link>
 
@@ -285,6 +287,8 @@ export function AppLayout() {
                     />
                   </div>
                 )}
+
+                <UpdateButton />
 
                 {activeProfile && (
                   <div ref={profileMenuRef} className="relative">

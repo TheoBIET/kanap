@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { focusScreenOnArrival } from '../hooks/useScreenFocus';
 import { exitApp, isAndroid, useSystemBackButton } from '../tv/systemBack';
 import { useRemoteNavigation } from '../tv/useRemoteNavigation';
-import { UpdateModal } from './UpdateModal';
+import { LaunchUpdate } from '../updates/LaunchUpdate';
 
 /**
  * Screens where "Back" has nowhere to go. On a computer the key does nothing
@@ -63,7 +63,7 @@ export function RootLayout() {
   return (
     <>
       <Outlet />
-      {!isAndroid && <UpdateModal />}
+      <LaunchUpdate />
       {exitArmed && (
         <div
           role="status"

@@ -353,16 +353,23 @@
     "minutes_other": "{{count}} min"
   },
   "update": {
-    "available_title": "Update Available",
-    "available_message": "Version {{version}} is ready to download.",
-    "update_now": "Update Now",
-    "later": "Later",
-    "downloading": "Downloading update…",
-    "ready_title": "Update Ready",
-    "ready_message": "The update has been installed. Restart to apply.",
-    "restart": "Restart Now",
-    "error": "Update failed",
-    "retry": "Retry"
+    "checking": "Checking for updates…",
+    "installing_version": "Updating to version {{version}}…",
+    "installing_short": "Updating…",
+    "update": "Update",
+    "update_to": "Install Kanap {{version}} and restart",
+    "whats_new": "What's new in Kanap {{version}}",
+    "got_it": "Got it",
+    "default_notes": "Bug fixes and improvements.",
+    "section": "Updates",
+    "check_now": "Check now",
+    "up_to_date": "Kanap is up to date",
+    "check_failed": "Could not check for updates",
+    "available": "Version {{version}} is available",
+    "install": "Install and restart",
+    "on_launch": "Update at launch",
+    "on_launch_desc": "Looks for, installs and restarts into a new version when Kanap opens",
+    "dev_build": "Development build: no automatic updates"
   },
   "errors": {
     "screen_title": "This screen could not be displayed",

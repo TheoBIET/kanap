@@ -1,4 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#0d0d0d"/>
-  <path d="M18 16h9l5 9 5-9h9L36.5 32 46 48h-9l-5-9-5 9h-9l9.5-16z" fill="#e50914"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>Kanap</title>
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c1416"/>
+      <stop offset="1" stop-color="#0b0809"/>
+    </linearGradient>
+    <linearGradient id="velvet" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff5a4e"/>
+      <stop offset="1" stop-color="#d70f2a"/>
+    </linearGradient>
+    <linearGradient id="cushion" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff7a63"/>
+      <stop offset="1" stop-color="#f0323c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#ff3b3b" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#ff3b3b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#ground)"/>
+  <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#glow)"/>
+  <ellipse cx="512" cy="792" rx="330" ry="26" fill="#000" opacity="0.45"/>
+  <!-- legs -->
+  <rect x="262" y="716" width="44" height="74" rx="16" fill="#8f0c1f"/>
+  <rect x="718" y="716" width="44" height="74" rx="16" fill="#8f0c1f"/>
+  <!-- backrest -->
+  <rect x="250" y="276" width="524" height="330" rx="104" fill="url(#velvet)"/>
+  <!-- play mark in the backrest -->
+  <path d="M472 362 Q472 340 491 351 L586 410 Q604 421 586 432 L491 491 Q472 502 472 480 Z" fill="#fff4ef"/>
+  <!-- seat -->
+  <rect x="268" y="560" width="488" height="148" rx="52" fill="url(#cushion)"/>
+  <rect x="509" y="572" width="6" height="124" rx="3" fill="#c40d26" opacity="0.55"/>
+  <!-- armrests -->
+  <rect x="170" y="452" width="150" height="286" rx="70" fill="url(#velvet)"/>
+  <rect x="704" y="452" width="150" height="286" rx="70" fill="url(#velvet)"/>
+  <rect x="190" y="470" width="110" height="34" rx="17" fill="#ffffff" opacity="0.14"/>
+  <rect x="724" y="470" width="110" height="34" rx="17" fill="#ffffff" opacity="0.14"/>
 </svg>
