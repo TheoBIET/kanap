@@ -60,6 +60,6 @@ export const usePlayerPreferencesStore = create<PlayerPreferencesStore>()(
         }));
       },
     }),
-    { name: "xtreamify-player-preferences" },
+    { name: "kanap-player-preferences" },
   ),
 );
