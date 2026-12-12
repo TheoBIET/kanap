@@ -102,7 +102,19 @@
     "dashboard_sources_count": "{{count}} source(s)",
     "dashboard_profiles_desc": "Gérer les profils utilisateurs",
     "dashboard_profiles_count": "{{admin}} admin, {{members}} membre(s)",
-    "dashboard_settings_desc": "Langue, couleur, stockage"
+    "dashboard_settings_desc": "Langue, couleur, stockage",
+    "profile_name_required": "Le nom est obligatoire",
+    "profile_pin_invalid": "Le code PIN doit comporter 4 chiffres",
+    "back_to_app": "Retour à l'application",
+    "dashboard_load_error": "Impossible de charger les statistiques.",
+    "pin_badge": "PIN",
+    "edit_profile_named": "Modifier le profil {{name}}",
+    "delete_profile_named": "Supprimer le profil {{name}}",
+    "active_source_for": "Faire de {{source}} la source active de {{profile}}",
+    "assign_source_to": "Attribuer {{source}} à {{profile}}",
+    "sources_title": "Sources IPTV",
+    "edit_source_named": "Modifier la source {{name}}",
+    "delete_source_named": "Supprimer la source {{name}}"
   },
   "live": {
     "title": "TV en direct",
@@ -326,7 +338,8 @@
     "reset_app_confirm": "Attention : cette action est irréversible ! Toutes les données seront supprimées et l'application retournera à l'écran de configuration initiale.",
     "reset": "Réinitialiser",
     "about": "À propos",
-    "data_dir": "Données"
+    "data_dir": "Données",
+    "version": "Version"
   },
   "wizard": {
     "step_connection": "Connexion",
@@ -340,7 +353,9 @@
     "active_categories": "catégories actives",
     "categories_changed": "Les catégories actives ont été modifiées. Une synchronisation est recommandée.",
     "save_no_sync": "Enregistrer sans sync",
-    "save_and_sync": "Enregistrer et synchroniser"
+    "save_and_sync": "Enregistrer et synchroniser",
+    "password_required": "Saisissez le mot de passe : le serveur ou l'identifiant a changé.",
+    "save_failed": "Échec de l'enregistrement"
   },
   "common": {
     "save": "Enregistrer",

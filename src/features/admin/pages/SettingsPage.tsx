@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { appDataDir } from "@tauri-apps/api/path";
@@ -21,36 +22,50 @@ import {
 import { Button } from "@/shared/components/Button";
 import { Input } from "@/shared/components/Input";
 import { Modal } from "@/shared/components/Modal";
-import { ROUTES } from "@/shared/constants/routes";
 import { ACCENT_COLORS, DEFAULT_ACCENT } from "@/shared/constants/accentColors";
 import { useProfileStore } from "@/shared/stores/profileStore";
+import { queryKeys } from "@/shared/api/queryKeys";
+import { invalidateCatalog, invalidateTmdb } from "@/shared/api/invalidate";
+import { leaveProfile, syncActiveProfile } from "@/shared/api/profiles";
+import { toError } from "@/shared/api/guards";
+import { SUPPORTED_LOCALES } from "@/i18n";
+import { formatBytes } from "@/shared/utils/format";
 import type { Profile } from "@/shared/types/profile";
 
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return "0 o";
-  const k = 1024;
-  const sizes = ["o", "Ko", "Mo", "Go"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
-}
+const STORAGE_KEY = ["settings", "storage"] as const;
+const ABOUT_KEY = ["settings", "about"] as const;
 
 export function SettingsPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const clearProfile = useProfileStore((s) => s.clearProfile);
+  const queryClient = useQueryClient();
   const activeProfile = useProfileStore((s) => s.activeProfile);
-  const setActiveProfile = useProfileStore((s) => s.setActiveProfile);
 
-  // Language & Region
-  const [locale, setLocale] = useState("fr");
-  const [country, setCountry] = useState("FR");
+  const settingsQuery = useQuery({
+    queryKey: queryKeys.settings.app(),
+    queryFn: () => invoke<Record<string, string>>("get_app_settings"),
+  });
+  const storageQuery = useQuery({
+    queryKey: STORAGE_KEY,
+    queryFn: () => invoke<{ db_size_bytes: number }>("get_storage_info"),
+    staleTime: 0,
+  });
+  const hasKeyQuery = useQuery({
+    queryKey: queryKeys.settings.hasTmdbKey(),
+    queryFn: () => invoke<boolean>("has_tmdb_api_key"),
+  });
+  const aboutQuery = useQuery({
+    queryKey: ABOUT_KEY,
+    queryFn: async () => ({ version: await getVersion(), dataDir: await appDataDir() }),
+    staleTime: Infinity,
+  });
 
-  // Storage
-  const [dbSize, setDbSize] = useState(0);
+  const locale = i18n.language;
+  const country = settingsQuery.data?.country || "FR";
+  const hasKey = hasKeyQuery.data ?? false;
 
-  // TMDB
+  // TMDB: the stored key never comes back to the UI; typing a new one replaces it.
   const [apiKey, setApiKey] = useState("");
-  const [hasKey, setHasKey] = useState(false);
   const [editingKey, setEditingKey] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<boolean | null>(null);
@@ -61,42 +76,20 @@ export function SettingsPage() {
   const [showResetModal, setShowResetModal] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [resetting, setResetting] = useState(false);
-
-  // About
-  const [version, setVersion] = useState("");
-  const [dataDir, setDataDir] = useState("");
-
-  useEffect(() => {
-    // Load settings
-    invoke<Record<string, string>>("get_app_settings").then((settings) => {
-      if (settings.locale) setLocale(settings.locale);
-      if (settings.country) setCountry(settings.country);
-    });
-
-    // Load storage info
-    invoke<{ db_size_bytes: number }>("get_storage_info").then((info) => {
-      setDbSize(info.db_size_bytes);
-    });
-
-    // Load TMDB key
-    invoke<string | null>("get_tmdb_api_key").then((key) => {
-      if (key) {
-        setHasKey(true);
-        setApiKey(key);
-      }
-    });
-
-    // Load about info
-    getVersion().then(setVersion);
-    appDataDir().then(setDataDir);
-  }, []);
+  const [error, setError] = useState<string | null>(null);
 
   const handleLanguageChange = async (newLocale: string) => {
-    setLocale(newLocale);
-    i18n.changeLanguage(newLocale);
-    await invoke("save_app_settings", {
-      settings: { locale: newLocale },
-    });
+    setError(null);
+    await i18n.changeLanguage(newLocale);
+    try {
+      await invoke("save_app_settings", { settings: { locale: newLocale } });
+      queryClient.setQueryData<Record<string, string>>(queryKeys.settings.app(), (old) => ({
+        ...old,
+        locale: newLocale,
+      }));
+    } catch (e) {
+      setError(toError(e).message);
+    }
   };
 
   const handleTestKey = async () => {
@@ -118,27 +111,43 @@ export function SettingsPage() {
   const handleSaveKey = async () => {
     if (!apiKey.trim()) return;
     setSaving(true);
+    setError(null);
     try {
       await invoke("save_tmdb_api_key", { apiKey: apiKey.trim() });
-      setHasKey(true);
+      await invalidateTmdb(queryClient);
+      setApiKey("");
       setEditingKey(false);
-    } catch {
-      // ignore
+    } catch (e) {
+      setError(toError(e).message);
     } finally {
       setSaving(false);
     }
   };
 
+  const handleAccentChange = async (accentColor: string) => {
+    if (!activeProfile) return;
+    setError(null);
+    try {
+      await invoke<Profile>("update_profile", { id: activeProfile.id, accentColor });
+      await syncActiveProfile(queryClient, { force: true });
+    } catch (e) {
+      setError(toError(e).message);
+    }
+  };
+
   const handleClearSyncData = async () => {
     setClearing(true);
+    setError(null);
     try {
       await invoke("clear_sync_data");
-      // Refresh storage info
-      const info = await invoke<{ db_size_bytes: number }>("get_storage_info");
-      setDbSize(info.db_size_bytes);
+      await Promise.all([
+        invalidateCatalog(queryClient),
+        queryClient.invalidateQueries({ queryKey: STORAGE_KEY }),
+      ]);
       setShowClearModal(false);
-    } catch {
-      // ignore
+    } catch (e) {
+      setShowClearModal(false);
+      setError(toError(e).message);
     } finally {
       setClearing(false);
     }
@@ -148,26 +157,39 @@ export function SettingsPage() {
     setResetting(true);
     try {
       await invoke("reset_app");
-      clearProfile();
+      leaveProfile(queryClient);
       localStorage.clear();
-      navigate({ to: ROUTES.SETUP });
-    } catch {
+      void navigate({ to: "/setup" });
+    } catch (e) {
       setResetting(false);
+      setShowResetModal(false);
+      setError(toError(e).message);
     }
   };
 
   return (
-    <div className="p-8 max-w-2xl mx-auto">
+    <div className="mx-auto max-w-[44rem] px-6 pb-12 pt-4">
       {/* Header */}
       <div className="flex items-center gap-4 mb-8">
         <Link
-          to={ROUTES.ADMIN}
+          to="/admin"
+          aria-label={t("common.back")}
           className="flex items-center justify-center w-9 h-9 rounded-lg border border-border text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors"
         >
           <ChevronLeft size={18} />
         </Link>
         <h1 className="text-2xl font-bold text-text-primary">{t("nav.settings")}</h1>
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="mb-6 flex items-center gap-3 rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
+        >
+          <AlertTriangle size={16} className="shrink-0" />
+          <span className="flex-1">{error}</span>
+        </div>
+      )}
 
       <div className="space-y-8">
         {/* Langue & Région */}
@@ -185,12 +207,20 @@ export function SettingsPage() {
                 <p className="text-sm font-medium text-text-primary">{t("settings.language")}</p>
                 <p className="text-xs text-text-muted">{t("settings.language_desc")}</p>
               </div>
-              <div className="flex gap-1 bg-bg-tertiary rounded-lg p-0.5">
-                {["fr", "en"].map((lang) => (
+              <div
+                role="radiogroup"
+                aria-label={t("settings.language")}
+                className="flex gap-1 bg-bg-tertiary rounded-lg p-0.5"
+              >
+                {SUPPORTED_LOCALES.map((lang) => (
                   <button
                     key={lang}
-                    onClick={() => handleLanguageChange(lang)}
-                    className={`px-3.5 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                    type="button"
+                    role="radio"
+                    aria-checked={locale === lang}
+                    data-autofocus={locale === lang || undefined}
+                    onClick={() => void handleLanguageChange(lang)}
+                    className={`px-3.5 py-1.5 rounded-md text-sm font-medium transition-colors cursor-pointer ${
                       locale === lang
                         ? "bg-accent text-white"
                         : "text-text-muted hover:text-text-primary"
@@ -232,21 +262,10 @@ export function SettingsPage() {
                 {ACCENT_COLORS.map((color) => (
                   <button
                     key={color.name}
-                    onClick={async () => {
-                      if (!activeProfile) return;
-                      try {
-                        await invoke<Profile>("update_profile", {
-                          id: activeProfile.id,
-                          accentColor: color.value,
-                        });
-                        setActiveProfile({
-                          ...activeProfile,
-                          accent_color: color.value,
-                        });
-                      } catch {
-                        // keep current color
-                      }
-                    }}
+                    type="button"
+                    aria-label={color.name}
+                    aria-pressed={(activeProfile?.accent_color ?? DEFAULT_ACCENT) === color.value}
+                    onClick={() => void handleAccentChange(color.value)}
                     className={`w-6 h-6 rounded-full transition-all duration-150 cursor-pointer ${
                       (activeProfile?.accent_color ?? DEFAULT_ACCENT) === color.value
                         ? "ring-2 ring-white scale-110"
@@ -275,7 +294,9 @@ export function SettingsPage() {
                 <p className="text-sm font-medium text-text-primary">{t("settings.database")}</p>
                 <p className="text-xs text-text-muted">{t("settings.database_desc")}</p>
               </div>
-              <span className="text-sm text-text-secondary">{formatBytes(dbSize)}</span>
+              <span className="text-sm text-text-secondary">
+                {storageQuery.data ? formatBytes(storageQuery.data.db_size_bytes, locale) : "—"}
+              </span>
             </div>
             {/* TMDB API Key */}
             <div className="px-4 py-3.5">
@@ -293,7 +314,15 @@ export function SettingsPage() {
                   {hasKey && !editingKey && (
                     <span className="text-xs text-success">● {t("settings.configured")}</span>
                   )}
-                  <Button variant="ghost" size="sm" onClick={() => setEditingKey(!editingKey)}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setEditingKey(!editingKey);
+                      setApiKey("");
+                      setTestResult(null);
+                    }}
+                  >
                     {editingKey ? t("common.cancel") : t("common.edit")}
                   </Button>
                 </div>
@@ -308,18 +337,24 @@ export function SettingsPage() {
                       setTestResult(null);
                     }}
                     placeholder={t("admin.tmdb_placeholder")}
+                    aria-label={t("settings.tmdb_key")}
+                    autoFocus
                   />
                   <div className="flex items-center gap-3">
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={handleTestKey}
+                      onClick={() => void handleTestKey()}
                       disabled={!apiKey.trim() || testing}
                     >
                       {testing ? <Loader2 size={14} className="mr-1.5 animate-spin" /> : null}
                       {t("setup.test_connection")}
                     </Button>
-                    <Button size="sm" onClick={handleSaveKey} disabled={!apiKey.trim() || saving}>
+                    <Button
+                      size="sm"
+                      onClick={() => void handleSaveKey()}
+                      disabled={!apiKey.trim() || saving}
+                    >
                       {t("common.save")}
                     </Button>
                     {testResult === true && (
@@ -385,13 +420,16 @@ export function SettingsPage() {
           </div>
           <div className="bg-bg-secondary rounded-xl border border-border overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3.5 border-b border-border/50">
-              <span className="text-sm text-text-primary">Version</span>
-              <span className="text-sm text-text-secondary">{version}</span>
+              <span className="text-sm text-text-primary">{t("settings.version")}</span>
+              <span className="text-sm text-text-secondary">{aboutQuery.data?.version}</span>
             </div>
             <div className="flex items-center justify-between px-4 py-3.5">
               <span className="text-sm text-text-primary">{t("settings.data_dir")}</span>
-              <span className="text-xs text-text-muted font-mono max-w-[300px] truncate">
-                {dataDir}
+              <span
+                className="text-xs text-text-muted font-mono max-w-[20rem] truncate"
+                title={aboutQuery.data?.dataDir}
+              >
+                {aboutQuery.data?.dataDir}
               </span>
             </div>
           </div>
@@ -408,7 +446,7 @@ export function SettingsPage() {
             <Button variant="secondary" onClick={() => setShowClearModal(false)}>
               {t("common.cancel")}
             </Button>
-            <Button variant="danger" onClick={handleClearSyncData} disabled={clearing}>
+            <Button variant="danger" onClick={() => void handleClearSyncData()} disabled={clearing}>
               {clearing ? <Loader2 size={16} className="mr-2 animate-spin" /> : null}
               {t("settings.clear")}
             </Button>
@@ -428,7 +466,7 @@ export function SettingsPage() {
             <Button variant="secondary" onClick={() => setShowResetModal(false)}>
               {t("common.cancel")}
             </Button>
-            <Button variant="danger" onClick={handleResetApp} disabled={resetting}>
+            <Button variant="danger" onClick={() => void handleResetApp()} disabled={resetting}>
               {resetting ? <Loader2 size={16} className="mr-2 animate-spin" /> : null}
               {t("settings.reset")}
             </Button>

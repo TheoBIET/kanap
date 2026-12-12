@@ -1,98 +1,112 @@
-import { useState, useEffect } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
-import { ChevronLeft, Wifi, Users, Settings } from "lucide-react";
-import { ROUTES } from "@/shared/constants/routes";
-import type { Source, Profile } from "@/shared/types/profile";
-
-interface DashboardStats {
-  sourceCount: number;
-  profileCount: number;
-  adminCount: number;
-  locale: string;
-}
+import { useQuery } from "@tanstack/react-query";
+import { AlertTriangle, ChevronLeft, Wifi, Users, Settings } from "lucide-react";
+import { profilesQueryOptions } from "@/shared/api/profiles";
+import { usePrimaryFocus } from "@/shared/hooks/useScreenFocus";
+import type { Source } from "@/shared/types/profile";
 
 export function AdminDashboard() {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const [stats, setStats] = useState<DashboardStats>({
-    sourceCount: 0,
-    profileCount: 0,
-    adminCount: 0,
-    locale: "fr",
+  const { t, i18n } = useTranslation();
+  // ["profile", …] is refreshed by invalidateSources after any source change.
+  const sourcesQuery = useQuery({
+    queryKey: ["profile", "admin", "sources"],
+    queryFn: () => invoke<Source[]>("get_sources"),
+    staleTime: 0,
   });
+  const profilesQuery = useQuery({ ...profilesQueryOptions(), staleTime: 0 });
+  usePrimaryFocus(true);
 
-  useEffect(() => {
-    Promise.all([
-      invoke<Source[]>("get_sources"),
-      invoke<Profile[]>("get_profiles"),
-      invoke<Record<string, string>>("get_app_settings"),
-    ]).then(([sources, profiles, settings]) => {
-      setStats({
-        sourceCount: sources.length,
-        profileCount: profiles.length,
-        adminCount: profiles.filter((p) => p.is_admin).length,
-        locale: settings.locale || "fr",
-      });
-    });
-  }, []);
+  const profiles = profilesQuery.data ?? [];
+  const adminCount = profiles.filter((p) => p.is_admin).length;
+  const failed = sourcesQuery.isError || profilesQuery.isError;
+  const pending = (query: { isPending: boolean; isError: boolean }, text: string) =>
+    query.isPending ? "…" : query.isError ? "—" : text;
 
   const cards = [
     {
-      to: ROUTES.ADMIN_SOURCES,
+      to: "/admin/sources",
       icon: Wifi,
       iconBg: "bg-accent/15",
       iconColor: "text-accent",
       title: t("admin.sources"),
       description: t("admin.dashboard_sources_desc"),
-      stats: t("admin.dashboard_sources_count", { count: stats.sourceCount }),
+      stats: pending(
+        sourcesQuery,
+        t("admin.dashboard_sources_count", { count: sourcesQuery.data?.length ?? 0 }),
+      ),
     },
     {
-      to: ROUTES.ADMIN_PROFILES,
+      to: "/admin/profiles",
       icon: Users,
       iconBg: "bg-indigo-500/15",
       iconColor: "text-indigo-400",
       title: t("admin.profiles"),
       description: t("admin.dashboard_profiles_desc"),
-      stats: t("admin.dashboard_profiles_count", {
-        admin: stats.adminCount,
-        members: stats.profileCount - stats.adminCount,
-      }),
+      stats: pending(
+        profilesQuery,
+        t("admin.dashboard_profiles_count", {
+          admin: adminCount,
+          members: profiles.length - adminCount,
+        }),
+      ),
     },
     {
-      to: ROUTES.ADMIN_SETTINGS,
+      to: "/admin/settings",
       icon: Settings,
       iconBg: "bg-amber-500/15",
       iconColor: "text-amber-400",
       title: t("nav.settings"),
       description: t("admin.dashboard_settings_desc"),
-      stats: stats.locale.toUpperCase(),
+      stats: i18n.language.toUpperCase(),
     },
-  ];
+  ] as const;
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
+    <div className="mx-auto max-w-[72rem] px-6 pb-12 pt-4">
       {/* Header */}
       <div className="flex items-center gap-4 mb-8">
-        <button
-          onClick={() => navigate({ to: ROUTES.HOME })}
+        <Link
+          to="/home"
+          aria-label={t("admin.back_to_app")}
           className="flex items-center justify-center w-9 h-9 rounded-lg border border-border text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors"
         >
           <ChevronLeft size={18} />
-        </button>
+        </Link>
         <div>
           <h1 className="text-2xl font-bold text-text-primary">{t("admin.title")}</h1>
           <p className="text-sm text-text-muted">{t("admin.dashboard_subtitle")}</p>
         </div>
       </div>
 
+      {failed && (
+        <div
+          role="alert"
+          className="mb-6 flex items-center gap-3 rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
+        >
+          <AlertTriangle size={16} className="shrink-0" />
+          <span className="flex-1">{t("admin.dashboard_load_error")}</span>
+          <button
+            type="button"
+            onClick={() => {
+              void sourcesQuery.refetch();
+              void profilesQuery.refetch();
+            }}
+            className="rounded-md px-2 py-1 font-medium underline-offset-2 hover:underline cursor-pointer"
+          >
+            {t("common.retry")}
+          </button>
+        </div>
+      )}
+
       {/* Cards grid */}
-      <div className="grid grid-cols-3 gap-5">
-        {cards.map((card) => (
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-5">
+        {cards.map((card, index) => (
           <Link
             key={card.to}
             to={card.to}
+            data-autofocus={index === 0 || undefined}
             className="group bg-bg-secondary rounded-2xl p-6 border border-border hover:border-border-hover transition-all duration-200"
           >
             <div

@@ -102,7 +102,19 @@
     "dashboard_sources_count": "{{count}} source(s)",
     "dashboard_profiles_desc": "Manage user profiles",
     "dashboard_profiles_count": "{{admin}} admin, {{members}} member(s)",
-    "dashboard_settings_desc": "Language, color, storage"
+    "dashboard_settings_desc": "Language, color, storage",
+    "profile_name_required": "A name is required",
+    "profile_pin_invalid": "The PIN must be 4 digits",
+    "back_to_app": "Back to the app",
+    "dashboard_load_error": "Could not load the statistics.",
+    "pin_badge": "PIN",
+    "edit_profile_named": "Edit profile {{name}}",
+    "delete_profile_named": "Delete profile {{name}}",
+    "active_source_for": "Make {{source}} the active source of {{profile}}",
+    "assign_source_to": "Assign {{source}} to {{profile}}",
+    "sources_title": "IPTV sources",
+    "edit_source_named": "Edit source {{name}}",
+    "delete_source_named": "Delete source {{name}}"
   },
   "live": {
     "title": "Live TV",
@@ -326,7 +338,8 @@
     "reset_app_confirm": "Warning: this action is irreversible! All data will be deleted and the application will return to the initial setup screen.",
     "reset": "Reset",
     "about": "About",
-    "data_dir": "Data"
+    "data_dir": "Data",
+    "version": "Version"
   },
   "wizard": {
     "step_connection": "Connection",
@@ -340,7 +353,9 @@
     "active_categories": "active categories",
     "categories_changed": "Active categories have been modified. A sync is recommended.",
     "save_no_sync": "Save without sync",
-    "save_and_sync": "Save and sync"
+    "save_and_sync": "Save and sync",
+    "password_required": "Enter the password: the server or username changed.",
+    "save_failed": "Could not save"
   },
   "common": {
     "save": "Save",

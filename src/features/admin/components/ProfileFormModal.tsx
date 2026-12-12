@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { Shuffle } from "lucide-react";
@@ -10,11 +10,13 @@ import { ACCENT_COLORS, DEFAULT_ACCENT } from "@/shared/constants/accentColors";
 import type { Profile } from "@/shared/types/profile";
 
 interface ProfileFormModalProps {
-  open: boolean;
   onClose: () => void;
   onSubmit: (data: ProfileFormResult) => void;
-  profile?: Profile; // undefined = create mode
+  /** undefined = create mode. Mount with `key={profile?.id}` so state resets. */
+  profile?: Profile;
   saving?: boolean;
+  /** Error of the last submit, shown in the form. */
+  error?: string | null;
 }
 
 export interface ProfileFormResult {
@@ -33,12 +35,17 @@ interface FormData {
   is_admin: boolean;
 }
 
+function randomSeed() {
+  return Math.random().toString(36).substring(2, 10);
+}
+
+/** Create/edit form. Rendered only while open, so it always starts from `profile`. */
 export function ProfileFormModal({
-  open,
   onClose,
   onSubmit,
   profile,
   saving,
+  error,
 }: ProfileFormModalProps) {
   const { t } = useTranslation();
   const isEdit = !!profile;
@@ -56,20 +63,13 @@ export function ProfileFormModal({
   });
 
   const [avatarStyle, setAvatarStyle] = useState(profile?.avatar_style ?? "adventurer");
-  const [avatarSeed, setAvatarSeed] = useState(profile?.avatar_seed ?? profile?.name ?? "");
+  const [avatarSeed, setAvatarSeed] = useState(
+    () => profile?.avatar_seed || profile?.name || randomSeed(),
+  );
   const [hideAdult, setHideAdult] = useState(profile?.hide_adult ?? false);
   const [accentColor, setAccentColor] = useState(profile?.accent_color ?? DEFAULT_ACCENT);
 
-  // Update seed when name changes in create mode
-  useEffect(() => {
-    if (!isEdit && !avatarSeed) {
-      setAvatarSeed("new-profile");
-    }
-  }, [isEdit, avatarSeed]);
-
-  const randomizeSeed = () => {
-    setAvatarSeed(Math.random().toString(36).substring(2, 10));
-  };
+  const randomizeSeed = () => setAvatarSeed(randomSeed());
 
   const handleFormSubmit = handleSubmit((data) => {
     onSubmit({
@@ -84,11 +84,7 @@ export function ProfileFormModal({
   });
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={isEdit ? t("admin.edit_profile") : t("admin.add_profile")}
-    >
+    <Modal open onClose={onClose} title={isEdit ? t("admin.edit_profile") : t("admin.add_profile")}>
       <form onSubmit={handleFormSubmit} className="space-y-5">
         {/* Avatar selector */}
         <div className="flex flex-col items-center gap-3">
@@ -101,7 +97,8 @@ export function ProfileFormModal({
                 key={s}
                 type="button"
                 onClick={() => setAvatarStyle(s)}
-                className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                aria-pressed={avatarStyle === s}
+                className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                   avatarStyle === s
                     ? "bg-accent text-white"
                     : "bg-bg-tertiary text-text-muted hover:text-text-primary"
@@ -115,7 +112,7 @@ export function ProfileFormModal({
           <button
             type="button"
             onClick={randomizeSeed}
-            className="flex items-center gap-1.5 text-xs text-text-muted hover:text-text-primary transition-colors"
+            className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer"
           >
             <Shuffle size={12} />
             {t("admin.randomize_avatar")}
@@ -131,6 +128,8 @@ export function ProfileFormModal({
                 key={color.name}
                 type="button"
                 onClick={() => setAccentColor(color.value)}
+                aria-label={color.name}
+                aria-pressed={accentColor === color.value}
                 className={`w-7 h-7 rounded-full transition-all duration-150 cursor-pointer ${
                   accentColor === color.value
                     ? "ring-2 ring-white scale-110"
@@ -145,8 +144,9 @@ export function ProfileFormModal({
         {/* Name */}
         <Input
           label={t("admin.profile_name")}
+          data-autofocus
           {...register("name", { required: true })}
-          error={errors.name ? t("common.error") : undefined}
+          error={errors.name ? t("admin.profile_name_required") : undefined}
         />
 
         {/* PIN */}
@@ -155,8 +155,8 @@ export function ProfileFormModal({
           type="password"
           maxLength={4}
           inputMode="numeric"
-          {...register("pin", { pattern: /^\d{0,4}$/ })}
-          error={errors.pin ? t("common.error") : undefined}
+          {...register("pin", { pattern: /^(\d{4})?$/ })}
+          error={errors.pin ? t("admin.profile_pin_invalid") : undefined}
         />
 
         {/* Hide adult toggle */}
@@ -167,6 +167,9 @@ export function ProfileFormModal({
           </div>
           <button
             type="button"
+            role="switch"
+            aria-checked={hideAdult}
+            aria-label={t("admin.hide_adult")}
             onClick={() => setHideAdult(!hideAdult)}
             className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer ${
               hideAdult ? "bg-green-500" : "bg-border"
@@ -186,6 +189,15 @@ export function ProfileFormModal({
             <input type="checkbox" {...register("is_admin")} className="accent-accent w-4 h-4" />
             <span className="text-sm text-text-secondary">{t("admin.profile_is_admin")}</span>
           </label>
+        )}
+
+        {error && (
+          <p
+            role="alert"
+            className="rounded-lg border border-error/30 bg-error/10 px-3 py-2.5 text-sm text-error"
+          >
+            {error}
+          </p>
         )}
 
         {/* Actions */}
