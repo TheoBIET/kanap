@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useCallback } from "react";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { useUpdateStore } from "../stores/updateStore";
@@ -6,8 +6,11 @@ import { useUpdateStore } from "../stores/updateStore";
 const CHECK_DELAY_MS = 5_000;
 const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1_000; // 4 hours
 
+/**
+ * Checks for updates shortly after launch, then every few hours.
+ * Mount it once (UpdateModal does): each mount schedules its own checks.
+ */
 export function useUpdateChecker() {
-  const started = useRef(false);
   const { status, setStatus, setAvailable, setProgress, setError, update } = useUpdateStore();
 
   const checkForUpdate = useCallback(async () => {
@@ -26,9 +29,6 @@ export function useUpdateChecker() {
   }, [setStatus, setAvailable]);
 
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-
     const timeout = setTimeout(checkForUpdate, CHECK_DELAY_MS);
     const interval = setInterval(checkForUpdate, CHECK_INTERVAL_MS);
 

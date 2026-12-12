@@ -11,7 +11,9 @@
     "favorites": "Favorites",
     "settings": "Settings",
     "admin": "Admin",
-    "logout": "Switch Profile"
+    "logout": "Switch Profile",
+    "main": "Main navigation",
+    "profile_menu": "{{name}} profile menu"
   },
   "setup": {
     "welcome": "Welcome to Xtreamify",
@@ -46,7 +48,13 @@
     "delete_confirm": "Are you sure you want to delete this profile?",
     "enter_pin": "Enter your PIN code",
     "wrong_pin": "Incorrect PIN code",
-    "admin": "Administrator"
+    "admin": "Administrator",
+    "pin_progress": "{{count}} of {{total}} digits",
+    "pin_delete": "Delete last digit",
+    "load_error": "Could not load profiles",
+    "choose_admin": "Which administrator?",
+    "choose_admin_hint": "Only an administrator can manage profiles",
+    "admin_pin_required": "Administrator PIN required"
   },
   "admin": {
     "title": "Administration",
@@ -317,7 +325,8 @@
     "retry": "Retry",
     "confirm": "Confirm",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "back": "Back"
   },
   "update": {
     "available_title": "Update Available",
@@ -330,5 +339,12 @@
     "restart": "Restart Now",
     "error": "Update failed",
     "retry": "Retry"
+  },
+  "errors": {
+    "screen_title": "This screen could not be displayed",
+    "screen_description": "Something unexpected happened. Try again, or go back home.",
+    "go_home": "Back to home",
+    "not_found_title": "Page not found",
+    "not_found_description": "This page does not exist or is no longer available."
   }
 }

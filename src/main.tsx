@@ -1,11 +1,13 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
+import { invoke } from "@tauri-apps/api/core";
+import "@fontsource-variable/inter";
 import { router } from "@/router";
-import { useUpdateChecker } from "@/shared/hooks/useUpdateChecker";
-import { UpdateModal } from "@/shared/components/UpdateModal";
-import "@/i18n";
+import { queryClient } from "@/shared/api/queryClient";
+import { queryKeys } from "@/shared/api/queryKeys";
+import i18n, { resolveLocale } from "@/i18n";
 import "@/index.css";
 
 // Migrate Zustand stores from old "xtreamed-*" localStorage keys
@@ -19,29 +21,30 @@ for (const [oldKey, newKey] of storeMigrations) {
   }
 }
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 5 * 60 * 1000, // 5 minutes
-      refetchOnWindowFocus: false,
-    },
-  },
-});
+const SETTINGS_TIMEOUT_MS = 1500;
 
-function App() {
-  useUpdateChecker();
-  return (
-    <>
-      <RouterProvider router={router} />
-      <UpdateModal />
-    </>
-  );
+/** Applies the language saved in the backend before the first render. */
+async function applySavedLocale() {
+  try {
+    const settings = await Promise.race([
+      invoke<Record<string, string>>("get_app_settings"),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("settings timeout")), SETTINGS_TIMEOUT_MS),
+      ),
+    ]);
+    queryClient.setQueryData(queryKeys.settings.app(), settings);
+    await i18n.changeLanguage(resolveLocale(settings.locale, navigator.language));
+  } catch {
+    // Keep the system language when the backend cannot answer in time.
+  }
 }
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <App />
-    </QueryClientProvider>
-  </React.StrictMode>,
-);
+void applySavedLocale().finally(() => {
+  ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+    <React.StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </React.StrictMode>,
+  );
+});

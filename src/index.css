@@ -32,12 +32,23 @@
   --color-warning: #e5a00d;
   --color-error: #dc2626;
 
-  /* Typography */
-  --font-sans: "Inter", "Helvetica Neue", Arial, sans-serif;
+  /* Typography (Inter is self-hosted via @fontsource-variable/inter) */
+  --font-sans: "Inter Variable", "Inter", "Helvetica Neue", Arial, sans-serif;
+}
+
+:root {
+  /* Horizontal page padding, shared by the header and every screen. */
+  --page-gutter: clamp(1.5rem, 3.5vw, 4.5rem);
+  /* Focus indicator: the "selected" look for keyboard and TV remote users. */
+  --focus-ring: 0 0 0 2px #fff, 0 0 0 5px rgb(0 0 0 / 0.35), 0 16px 40px -8px rgb(0 0 0 / 0.75);
+  --focus-scale: 1.05;
 }
 
 html {
   color-scheme: dark;
+  /* 16px up to 1920px wide, then grows with the screen (32px on a 4K TV):
+     every rem-based size scales, so layouts hold from 720p to 2160p. */
+  font-size: clamp(16px, 0.834vw, 32px);
 }
 
 body {
@@ -101,6 +112,86 @@ body {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+/* Focus: one consistent, premium indicator, only for keyboard/remote focus. */
+@layer base {
+  :where(
+    a[href],
+    button,
+    [role="button"],
+    [role="tab"],
+    [role="checkbox"],
+    [role="switch"],
+    summary,
+    select,
+    [tabindex]:not([tabindex="-1"])
+  ) {
+    transition-property: scale, box-shadow, background-color, border-color, color, opacity;
+    transition-duration: 160ms;
+    transition-timing-function: ease-out;
+  }
+
+  :where(
+    a[href],
+    button,
+    [role="button"],
+    [role="tab"],
+    [role="checkbox"],
+    [role="switch"],
+    summary,
+    select,
+    [tabindex]:not([tabindex="-1"])
+  ):focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+    scale: var(--focus-scale);
+    position: relative;
+    z-index: 5;
+  }
+
+  :where(input, textarea):focus-visible {
+    outline: none;
+  }
+}
+
+/* Wide elements (list rows) grow less when focused. */
+@utility focus-soft {
+  --focus-scale: 1.015;
+}
+
+/* Elements whose focus is shown by a child (e.g. a card's poster). */
+@utility focus-none {
+  &:focus-visible {
+    box-shadow: none;
+    scale: 1;
+  }
+}
+
+/* The part of a card that shows the focus of its `.group` ancestor
+   (the poster of a poster+title link). Pair with `focus-none` on the group. */
+@utility focus-frame {
+  transition:
+    scale 200ms ease-out,
+    box-shadow 200ms ease-out;
+  :where(.group):focus-visible & {
+    box-shadow: var(--focus-ring);
+    scale: var(--focus-scale);
+  }
+}
+
+/* Horizontal page padding matching the header. */
+@utility px-page {
+  padding-inline: var(--page-gutter);
+}
+
+/* Room for focused (scaled) items inside a horizontal scroller. */
+@utility scroll-row {
+  padding-block: 0.75rem;
+  margin-block: -0.75rem;
+  padding-inline: 0.5rem;
+  margin-inline: -0.5rem;
+  scroll-padding-inline: 3rem;
 }
 
 /* Utility classes */

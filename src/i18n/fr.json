@@ -11,7 +11,9 @@
     "favorites": "Favoris",
     "settings": "Paramètres",
     "admin": "Administration",
-    "logout": "Changer de profil"
+    "logout": "Changer de profil",
+    "main": "Navigation principale",
+    "profile_menu": "Menu du profil {{name}}"
   },
   "setup": {
     "welcome": "Bienvenue sur Xtreamify",
@@ -46,7 +48,13 @@
     "delete_confirm": "Êtes-vous sûr de vouloir supprimer ce profil ?",
     "enter_pin": "Entrez votre code PIN",
     "wrong_pin": "Code PIN incorrect",
-    "admin": "Administrateur"
+    "admin": "Administrateur",
+    "pin_progress": "{{count}} chiffre(s) sur {{total}}",
+    "pin_delete": "Effacer le dernier chiffre",
+    "load_error": "Impossible de charger les profils",
+    "choose_admin": "Quel administrateur ?",
+    "choose_admin_hint": "Seul un administrateur peut gérer les profils",
+    "admin_pin_required": "Code PIN administrateur requis"
   },
   "admin": {
     "title": "Administration",
@@ -317,7 +325,8 @@
     "retry": "Réessayer",
     "confirm": "Confirmer",
     "yes": "Oui",
-    "no": "Non"
+    "no": "Non",
+    "back": "Retour"
   },
   "update": {
     "available_title": "Mise à jour disponible",
@@ -330,5 +339,12 @@
     "restart": "Redémarrer",
     "error": "Échec de la mise à jour",
     "retry": "Réessayer"
+  },
+  "errors": {
+    "screen_title": "Cet écran n'a pas pu s'afficher",
+    "screen_description": "Une erreur inattendue est survenue. Réessayez, ou revenez à l'accueil.",
+    "go_home": "Retour à l'accueil",
+    "not_found_title": "Page introuvable",
+    "not_found_description": "Cette page n'existe pas ou n'est plus disponible."
   }
 }
