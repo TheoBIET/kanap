@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { cn } from "../utils/cn";
 
@@ -11,42 +12,77 @@ interface ModalProps {
   actions?: ReactNode;
 }
 
+/**
+ * Dialog: keeps remote/keyboard focus inside (`data-nav-scope`), closes with
+ * Escape or a click on the backdrop, and gives focus back when it closes.
+ */
 export function Modal({ open, onClose, title, children, className, actions }: ModalProps) {
+  const { t } = useTranslation();
   const overlayRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
     if (!open) return;
+    const previous = document.activeElement;
+    const overlay = overlayRef.current;
+    const first =
+      overlay?.querySelector<HTMLElement>("[data-autofocus], [autofocus]") ??
+      overlay?.querySelector<HTMLElement>(
+        "input:not([disabled]), select, textarea, button:not([disabled]):not([data-modal-close])",
+      );
+    first?.focus({ preventScroll: true });
 
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current();
+      }
     }
 
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      if (previous instanceof HTMLElement && document.contains(previous)) {
+        previous.focus({ preventScroll: true });
+      }
+    };
+  }, [open]);
 
   if (!open) return null;
 
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md"
-      onClick={(e) => {
-        if (e.target === overlayRef.current) onClose();
+      data-nav-scope
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={title ? titleId : undefined}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md animate-[fade-in_150ms_ease-out]"
+      onClick={(event) => {
+        if (event.target === overlayRef.current) onClose();
       }}
     >
       <div
         className={cn(
-          "bg-bg-tertiary border border-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.5)] max-w-md w-full mx-4 animate-in fade-in zoom-in-95",
+          "mx-4 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-bg-tertiary shadow-[0_8px_24px_rgba(0,0,0,0.5)] animate-page-in",
           className,
         )}
       >
         {title && (
-          <div className="flex items-center justify-between px-7 pt-7 pb-0">
-            <h2 className="text-lg font-semibold text-text-primary">{title}</h2>
+          <div className="flex items-center justify-between px-7 pb-0 pt-7">
+            <h2 id={titleId} className="text-lg font-semibold text-text-primary">
+              {title}
+            </h2>
             <button
+              type="button"
+              data-modal-close
               onClick={onClose}
-              className="w-8 h-8 flex items-center justify-center rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
+              aria-label={t("common.close")}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary cursor-pointer"
             >
               <X size={18} />
             </button>
