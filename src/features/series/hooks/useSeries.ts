@@ -1,98 +1,116 @@
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
-import { useProfileStore } from "@/shared/stores/profileStore";
+import { queryKeys } from "@/shared/api/queryKeys";
+import { CATALOG_PAGE_SIZE, flattenPages, nextPageParam } from "@/shared/api/pagination";
+import { useCatalogScope } from "@/shared/hooks/useCatalogScope";
+import { isValidTmdbId } from "@/shared/utils/tmdb";
 import type { XtreamCategory, Series, SeriesInfo } from "@/shared/types/xtream";
 import type { PaginatedResponse } from "@/shared/types/pagination";
-import type { TmdbTvDetail } from "@/shared/types/tmdb";
-
-const PAGE_SIZE = 50;
+import type { SeriesProgress, StreamSourceInfo, TmdbTvDetail } from "@/shared/types/tmdb";
 
 export function useSeriesCategories() {
-  const profileId = useProfileStore((s) => s.activeProfile?.id);
+  const { scope } = useCatalogScope();
 
   return useQuery({
-    queryKey: ["series-categories", profileId],
-    queryFn: () => invoke<XtreamCategory[]>("get_series_categories", { profileId }),
-    enabled: !!profileId,
+    queryKey: queryKeys.catalog.seriesCategories(scope),
+    queryFn: () =>
+      invoke<XtreamCategory[]>("get_series_categories", { profileId: scope!.profileId }),
+    enabled: scope != null,
   });
 }
 
 export function useSeriesList(categoryId: string) {
-  const profileId = useProfileStore((s) => s.activeProfile?.id);
+  const { scope } = useCatalogScope();
 
   const query = useInfiniteQuery({
-    queryKey: ["series-list", categoryId],
+    queryKey: queryKeys.catalog.seriesList(scope, categoryId),
     queryFn: ({ pageParam }) =>
       invoke<PaginatedResponse<Series>>("get_series_list", {
-        profileId,
+        profileId: scope!.profileId,
         categoryId,
         page: pageParam,
-        pageSize: PAGE_SIZE,
+        pageSize: CATALOG_PAGE_SIZE,
       }),
     initialPageParam: 1,
-    getNextPageParam: (lastPage) => {
-      const totalPages = Math.ceil(lastPage.total / lastPage.page_size);
-      return lastPage.page < totalPages ? lastPage.page + 1 : undefined;
-    },
-    enabled: !!profileId && !!categoryId,
+    getNextPageParam: nextPageParam,
+    enabled: scope != null && !!categoryId,
   });
 
-  const items = query.data?.pages.flatMap((p) => p.items) ?? [];
-  const total = query.data?.pages[0]?.total ?? 0;
-
-  return { ...query, items, total };
+  return { ...query, ...flattenPages(query.data?.pages) };
 }
 
 export function useSearchSeries(searchQuery: string) {
-  const profileId = useProfileStore((s) => s.activeProfile?.id);
+  const { scope } = useCatalogScope();
 
   const query = useInfiniteQuery({
-    queryKey: ["search-series", searchQuery],
+    queryKey: queryKeys.catalog.seriesSearch(scope, searchQuery),
     queryFn: ({ pageParam }) =>
       invoke<PaginatedResponse<Series>>("search_series", {
-        profileId,
+        profileId: scope!.profileId,
         query: searchQuery,
         page: pageParam,
-        pageSize: PAGE_SIZE,
+        pageSize: CATALOG_PAGE_SIZE,
       }),
     initialPageParam: 1,
-    getNextPageParam: (lastPage) => {
-      const totalPages = Math.ceil(lastPage.total / lastPage.page_size);
-      return lastPage.page < totalPages ? lastPage.page + 1 : undefined;
-    },
-    enabled: !!profileId && searchQuery.length >= 2,
+    getNextPageParam: nextPageParam,
+    enabled: scope != null && searchQuery.length >= 2,
   });
 
-  const items = query.data?.pages.flatMap((p) => p.items) ?? [];
-  const total = query.data?.pages[0]?.total ?? 0;
-
-  return { ...query, items, total };
+  return { ...query, ...flattenPages(query.data?.pages) };
 }
 
 export function useSeriesInfo(seriesId: number | undefined) {
-  const profileId = useProfileStore((s) => s.activeProfile?.id);
+  const { scope } = useCatalogScope();
 
   return useQuery({
-    queryKey: ["series-info", profileId, seriesId],
-    queryFn: () => invoke<SeriesInfo>("get_series_info", { profileId, seriesId }),
-    enabled: !!profileId && !!seriesId,
+    queryKey: queryKeys.catalog.seriesInfo(scope, seriesId),
+    queryFn: () => invoke<SeriesInfo>("get_series_info", { profileId: scope!.profileId, seriesId }),
+    enabled: scope != null && !!seriesId,
   });
 }
 
 export function useTmdbTvDetail(tmdbId: string | undefined) {
-  const profileId = useProfileStore((s) => s.activeProfile?.id);
+  const { scope } = useCatalogScope();
   const { i18n } = useTranslation();
 
   return useQuery({
-    queryKey: ["tmdb-tv-detail", tmdbId, i18n.language],
+    queryKey: queryKeys.catalog.tmdbTv(scope, tmdbId, i18n.language),
     queryFn: () =>
       invoke<TmdbTvDetail>("get_tmdb_tv_detail", {
-        profileId,
+        profileId: scope!.profileId,
         tmdbId: Number(tmdbId),
         language: i18n.language,
       }),
-    enabled: !!profileId && !!tmdbId && tmdbId !== "0" && tmdbId !== "",
+    enabled: scope != null && isValidTmdbId(tmdbId),
     staleTime: 30 * 60 * 1000,
+  });
+}
+
+/** Other versions of the same series (same TMDB id) in the active source. */
+export function useSeriesVersions(tmdbId: string | undefined) {
+  const { scope } = useCatalogScope();
+  const { i18n } = useTranslation();
+
+  return useQuery({
+    queryKey: queryKeys.catalog.sourcesForTmdb(scope, tmdbId, "tv", i18n.language),
+    queryFn: () =>
+      invoke<StreamSourceInfo[]>("get_sources_for_tmdb_id", {
+        profileId: scope!.profileId,
+        tmdbId: Number(tmdbId),
+        mediaType: "tv",
+        language: i18n.language,
+      }),
+    enabled: scope != null && isValidTmdbId(tmdbId),
+  });
+}
+
+/** Last watched episode of a series, to resume it. */
+export function useSeriesProgress(profileId: number | undefined, seriesId: number) {
+  return useQuery({
+    queryKey: queryKeys.watch.seriesProgress(profileId, seriesId),
+    queryFn: () => invoke<SeriesProgress | null>("get_series_progress", { profileId, seriesId }),
+    enabled: profileId != null && seriesId > 0,
+    staleTime: 0,
   });
 }

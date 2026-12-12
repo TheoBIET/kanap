@@ -109,6 +109,9 @@ export interface ContinueWatchingItem {
   tmdb_id: number;
   progress: number;
   duration: number;
+  /** Series only: the episode to resume. */
+  episode_id?: number | null;
+  last_watched?: string;
 }
 
 export interface WatchAgainItem {
@@ -130,4 +133,9 @@ export interface FavoriteItem {
 export interface WatchProgress {
   progress: number;
   duration: number;
+}
+
+/** Last watched episode of a series (`get_series_progress`). */
+export interface SeriesProgress extends WatchProgress {
+  episode_id: number;
 }

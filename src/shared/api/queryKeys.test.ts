@@ -23,7 +23,7 @@ describe("queryKeys", () => {
       queryKeys.catalog.seriesInfo(scopeA, 3),
       queryKeys.catalog.home(scopeA, "fr"),
       queryKeys.catalog.tmdbMovie(scopeA, "42", "en"),
-      queryKeys.catalog.sourcesForTmdb(scopeA, "42", "tv"),
+      queryKeys.catalog.sourcesForTmdb(scopeA, "42", "tv", "fr"),
     ];
     for (const key of keys) expect(key[0]).toBe("catalog");
   });

@@ -66,8 +66,12 @@ export const queryKeys = {
       [...scopeKey(scope), "tmdb-movie", tmdbId ?? null, language] as const,
     tmdbTv: (scope: Scope, tmdbId: string | undefined, language: string) =>
       [...scopeKey(scope), "tmdb-tv", tmdbId ?? null, language] as const,
-    sourcesForTmdb: (scope: Scope, tmdbId: string | undefined, mediaType: "movie" | "tv") =>
-      [...scopeKey(scope), "sources-for-tmdb", mediaType, tmdbId ?? null] as const,
+    sourcesForTmdb: (
+      scope: Scope,
+      tmdbId: string | undefined,
+      mediaType: "movie" | "tv",
+      language: string,
+    ) => [...scopeKey(scope), "sources-for-tmdb", mediaType, tmdbId ?? null, language] as const,
   },
 
   watch: {

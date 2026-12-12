@@ -1,69 +1,58 @@
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
-import { useProfileStore } from "@/shared/stores/profileStore";
+import { queryKeys } from "@/shared/api/queryKeys";
+import { CATALOG_PAGE_SIZE, flattenPages, nextPageParam } from "@/shared/api/pagination";
+import { useCatalogScope } from "@/shared/hooks/useCatalogScope";
 import type { XtreamCategory, LiveStream } from "@/shared/types/xtream";
 import type { PaginatedResponse } from "@/shared/types/pagination";
 
-const PAGE_SIZE = 50;
-
 export function useLiveCategories() {
-  const profileId = useProfileStore((s) => s.activeProfile?.id);
+  const { scope } = useCatalogScope();
 
   return useQuery({
-    queryKey: ["live-categories", profileId],
-    queryFn: () => invoke<XtreamCategory[]>("get_live_categories", { profileId }),
-    enabled: !!profileId,
+    queryKey: queryKeys.catalog.liveCategories(scope),
+    queryFn: () =>
+      invoke<XtreamCategory[]>("get_live_categories", { profileId: scope!.profileId }),
+    enabled: scope != null,
   });
 }
 
 export function useLiveStreams(categoryId: string) {
-  const profileId = useProfileStore((s) => s.activeProfile?.id);
+  const { scope } = useCatalogScope();
 
   const query = useInfiniteQuery({
-    queryKey: ["live-streams", categoryId],
+    queryKey: queryKeys.catalog.liveStreams(scope, categoryId),
     queryFn: ({ pageParam }) =>
       invoke<PaginatedResponse<LiveStream>>("get_live_streams", {
-        profileId,
+        profileId: scope!.profileId,
         categoryId,
         page: pageParam,
-        pageSize: PAGE_SIZE,
+        pageSize: CATALOG_PAGE_SIZE,
       }),
     initialPageParam: 1,
-    getNextPageParam: (lastPage) => {
-      const totalPages = Math.ceil(lastPage.total / lastPage.page_size);
-      return lastPage.page < totalPages ? lastPage.page + 1 : undefined;
-    },
-    enabled: !!profileId && !!categoryId,
+    getNextPageParam: nextPageParam,
+    enabled: scope != null && !!categoryId,
   });
 
-  const items = query.data?.pages.flatMap((p) => p.items) ?? [];
-  const total = query.data?.pages[0]?.total ?? 0;
-
-  return { ...query, items, total };
+  return { ...query, ...flattenPages(query.data?.pages) };
 }
 
 export function useSearchLiveStreams(searchQuery: string) {
-  const profileId = useProfileStore((s) => s.activeProfile?.id);
+  const { scope } = useCatalogScope();
 
   const query = useInfiniteQuery({
-    queryKey: ["search-live-streams", searchQuery],
+    queryKey: queryKeys.catalog.liveSearch(scope, searchQuery),
     queryFn: ({ pageParam }) =>
       invoke<PaginatedResponse<LiveStream>>("search_live_streams", {
-        profileId,
+        profileId: scope!.profileId,
         query: searchQuery,
         page: pageParam,
-        pageSize: PAGE_SIZE,
+        pageSize: CATALOG_PAGE_SIZE,
       }),
     initialPageParam: 1,
-    getNextPageParam: (lastPage) => {
-      const totalPages = Math.ceil(lastPage.total / lastPage.page_size);
-      return lastPage.page < totalPages ? lastPage.page + 1 : undefined;
-    },
-    enabled: !!profileId && searchQuery.length >= 2,
+    getNextPageParam: nextPageParam,
+    enabled: scope != null && searchQuery.length >= 2,
   });
 
-  const items = query.data?.pages.flatMap((p) => p.items) ?? [];
-  const total = query.data?.pages[0]?.total ?? 0;
-
-  return { ...query, items, total };
+  return { ...query, ...flattenPages(query.data?.pages) };
 }

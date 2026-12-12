@@ -1,180 +1,94 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Clapperboard, Star, ChevronLeft, ChevronRight } from "lucide-react";
-import { Spinner } from "@/shared/components/Spinner";
+import { Clapperboard } from "lucide-react";
 import { VirtualGrid } from "@/shared/components/VirtualGrid";
-import { cn } from "@/shared/utils/cn";
-import { useHeaderSearch } from "@/shared/components/AppLayout";
+import { CatalogScreen } from "@/shared/components/CatalogScreen";
+import { CategoryTabs } from "@/shared/components/CategoryTabs";
+import { MediaTile } from "@/shared/components/MediaTile";
+import { resolveCatalogView } from "@/shared/components/catalogView";
+import { useCatalogScope } from "@/shared/hooks/useCatalogScope";
+import { useCatalogSearch, useCategorySelection } from "@/shared/hooks/useCatalogSearch";
+import { usePrimaryFocus } from "@/shared/hooks/useScreenFocus";
 import { useSeriesCategories, useSeriesList, useSearchSeries } from "../hooks/useSeries";
 import type { Series } from "@/shared/types/xtream";
 
 export function SeriesPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const [selectedCategory, setSelectedCategory] = useState<string>("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const scope = useCatalogScope();
+  const categories = useSeriesCategories();
+  const [categoryId, setCategoryId] = useCategorySelection(categories.data);
+  const search = useCatalogSearch(t("series.search"));
 
-  const { data: categories, isLoading: catLoading } = useSeriesCategories();
+  const categoryQuery = useSeriesList(categoryId);
+  const searchQuery = useSearchSeries(search.query);
+  const list = search.isSearching ? searchQuery : categoryQuery;
+  const { items, total, hasNextPage, isFetchingNextPage, fetchNextPage } = list;
 
-  // Auto-select first category
-  useEffect(() => {
-    if (!selectedCategory && categories && categories.length > 0) {
-      setSelectedCategory(categories[0].category_id);
-    }
-  }, [categories, selectedCategory]);
+  const view = resolveCatalogView({
+    scope: scope.status,
+    categories,
+    categoryCount: categories.data?.length ?? 0,
+    list,
+    listEnabled: search.isSearching || !!categoryId,
+    itemCount: items.length,
+    isSearching: search.isSearching,
+  });
+  usePrimaryFocus(view !== "loading");
 
-  // Debounce search
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(searchQuery), 300);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
-
-  const isSearching = debouncedSearch.length >= 2;
-
-  const categoryQuery = useSeriesList(selectedCategory);
-  const searchQueryResult = useSearchSeries(debouncedSearch);
-
-  const activeQuery = isSearching ? searchQueryResult : categoryQuery;
-  const { items, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage, total } = activeQuery;
-  const headerSearch = useMemo(
-    () => ({
-      placeholder: t("series.search"),
-      value: searchQuery,
-      onChange: setSearchQuery,
-    }),
-    [searchQuery, t],
-  );
-
-  useHeaderSearch(headerSearch);
-
-  const handleLoadMore = useCallback(() => {
-    if (hasNextPage && !isFetchingNextPage) {
-      fetchNextPage();
-    }
+  const loadMore = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  const scrollCategories = (direction: "left" | "right") => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollBy({
-        left: direction === "left" ? -200 : 200,
-        behavior: "smooth",
-      });
-    }
+  const retry = () => {
+    if (view === "scope-error") scope.retry();
+    else if (view === "categories-error") void categories.refetch();
+    else void list.refetch();
   };
 
   const renderSeries = useCallback(
-    (s: Series) => (
-      <button
-        onClick={() =>
-          navigate({
-            to: "/series/$seriesId",
-            params: { seriesId: String(s.series_id) },
-          })
-        }
-        className="group text-left cursor-pointer w-full"
-      >
-        <div className="relative aspect-[2/3] bg-bg-secondary rounded-xl overflow-hidden mb-2 transition-all duration-300 group-hover:scale-105 group-hover:shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
-          {s.cover ? (
-            <img src={s.cover} alt={s.name} className="w-full h-full object-cover" loading="lazy" />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center bg-bg-tertiary">
-              <Clapperboard size={32} className="text-text-muted/30" />
-            </div>
-          )}
-          {s.rating && parseFloat(s.rating) > 0 && (
-            <div className="absolute top-2 right-2 bg-black/70 backdrop-blur-sm px-2 py-0.5 rounded-md text-xs flex items-center gap-1">
-              <Star size={10} className="text-yellow-400 fill-yellow-400" />
-              <span className="font-bold text-white">{parseFloat(s.rating).toFixed(1)}</span>
-            </div>
-          )}
-          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-        </div>
-        <p className="text-sm text-text-secondary group-hover:text-text-primary transition-colors truncate">
-          {s.name}
-        </p>
-      </button>
+    (series: Series) => (
+      <MediaTile
+        to={`/series/${series.series_id}`}
+        title={series.name}
+        image={series.cover}
+        aspect="poster"
+        fallbackIcon={Clapperboard}
+        rating={parseFloat(series.rating) || null}
+      />
     ),
-    [navigate],
+    [],
   );
 
   return (
-    <div className="h-full overflow-y-auto p-6 pt-20" data-scroll-container>
-      {/* Header */}
-      <div className="mb-6 flex items-center justify-end py-3">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">{t("series.title")}</h1>
-          {total > 0 && (
-            <span className="text-xs text-text-muted bg-white/10 px-2.5 py-1 rounded-full">
-              {total.toLocaleString()}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Category pills */}
-      {!isSearching && (
-        <div className="relative mb-6 group">
-          <button
-            onClick={() => scrollCategories("left")}
-            className="absolute left-0 top-0 bottom-0 z-10 bg-gradient-to-r from-bg-primary to-transparent px-2 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-          >
-            <ChevronLeft size={20} className="text-text-secondary" />
-          </button>
-          <div
-            ref={scrollRef}
-            className="flex gap-0 overflow-x-auto scrollbar-hide border-b border-border"
-          >
-            {!catLoading &&
-              (categories ?? []).map((cat) => (
-                <button
-                  key={cat.category_id}
-                  onClick={() => setSelectedCategory(cat.category_id)}
-                  className={cn(
-                    "px-4 py-2.5 text-sm whitespace-nowrap transition-all duration-200 shrink-0 cursor-pointer relative",
-                    selectedCategory === cat.category_id
-                      ? "text-text-primary font-semibold"
-                      : "text-text-muted hover:text-text-secondary",
-                  )}
-                >
-                  {cat.category_name}
-                  {selectedCategory === cat.category_id && (
-                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent" />
-                  )}
-                </button>
-              ))}
-          </div>
-          <button
-            onClick={() => scrollCategories("right")}
-            className="absolute right-0 top-0 bottom-0 z-10 bg-gradient-to-l from-bg-primary to-transparent px-2 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-          >
-            <ChevronRight size={20} className="text-text-secondary" />
-          </button>
-        </div>
-      )}
-
-      {/* Series grid */}
-      {isLoading && !isFetchingNextPage ? (
-        <div className="flex justify-center py-20">
-          <Spinner size="lg" />
-        </div>
-      ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-text-muted">
-          <Clapperboard size={48} className="mb-4 opacity-50" />
-          <p>{t("series.no_series")}</p>
-        </div>
-      ) : (
-        <VirtualGrid
-          items={items}
-          renderItem={renderSeries}
-          itemHeight={300}
-          hasNextPage={hasNextPage}
-          isFetchingNextPage={isFetchingNextPage}
-          onLoadMore={handleLoadMore}
+    <CatalogScreen
+      title={t("series.title")}
+      countLabel={t("series.count", { count: total })}
+      view={view}
+      aspect="poster"
+      emptyIcon={Clapperboard}
+      emptyTitle={t("series.no_series")}
+      emptyDescription={t("catalog.empty_hint")}
+      searchQuery={search.query}
+      error={scope.error ?? categories.error ?? list.error}
+      onRetry={retry}
+      tabs={
+        <CategoryTabs
+          categories={categories.data}
+          activeId={categoryId}
+          onSelect={setCategoryId}
+          isLoading={categories.isPending}
         />
-      )}
-    </div>
+      }
+    >
+      <VirtualGrid
+        items={items}
+        getKey={(series) => series.series_id}
+        renderItem={renderSeries}
+        aspectRatio={2 / 3}
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        onLoadMore={loadMore}
+      />
+    </CatalogScreen>
   );
 }

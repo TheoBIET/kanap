@@ -1,217 +1,176 @@
-import { useState, useRef, useCallback, useEffect } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { invoke } from "@tauri-apps/api/core";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Play, Star, Bookmark } from "lucide-react";
-import { tmdbPoster, tmdbBackdrop } from "@/shared/utils/tmdb";
-import { useProfileStore } from "@/shared/stores/profileStore";
-import type { HomeRowItem } from "@/shared/types/tmdb";
+import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { Bookmark, Film, Star } from "lucide-react";
+import { tmdbPoster, tmdbBackdrop } from "../utils/tmdb";
+import { queryKeys } from "../api/queryKeys";
+import { useFavorites } from "../hooks/useFavorites";
+import { cn } from "../utils/cn";
+import type { HomeRowItem } from "../types/tmdb";
 
-const HOVER_DELAY = 800;
-const CARD_WIDTH = 180;
-const CARD_HEIGHT = CARD_WIDTH * 1.5; // 270px (2:3 ratio)
-const EXPANDED_WIDTH = Math.round(CARD_HEIGHT * (16 / 9)); // 480px to keep same height at 16:9
+const PREVIEW_DELAY_MS = 800;
+// rem sizes: the card scales with the screen (see html font-size).
+const CARD_WIDTH_REM = 11.25;
+const CARD_HEIGHT_REM = CARD_WIDTH_REM * 1.5;
+const EXPANDED_WIDTH_REM = (CARD_HEIGHT_REM * 16) / 9;
 
+/**
+ * A TMDB-backed card (home rows, "similar" rows). The card is a link; after a
+ * short hover or focus it widens into a muted trailer preview.
+ */
 export function ContentCard({ item }: { item: HomeRowItem }) {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const profileId = useProfileStore((s) => s.activeProfile?.id);
-
+  const { t, i18n } = useTranslation();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const [expanded, setExpanded] = useState(false);
-  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const poster = tmdbPoster(item.poster_path);
   const backdrop = tmdbBackdrop(item.backdrop_path, "w780");
   const path =
     item.stream_type === "vod" ? `/movies/${item.stream_id}` : `/series/${item.stream_id}`;
-
-  const { data: isFav } = useQuery({
-    queryKey: ["is-favorite", profileId, item.stream_id, item.stream_type],
-    queryFn: () =>
-      invoke<boolean>("is_favorite", {
-        profileId,
-        streamId: item.stream_id,
-        streamType: item.stream_type === "vod" ? "vod" : "series",
-      }),
-    enabled: !!profileId,
-    staleTime: 60 * 1000,
-  });
+  const favorite = isFavorite(item.stream_type, item.stream_id);
+  const year = item.release_date?.split("-")[0];
 
   const { data: trailerKey } = useQuery({
-    queryKey: ["tmdb-trailer", item.tmdb_id, item.media_type],
+    queryKey: queryKeys.tmdb.trailer(item.tmdb_id, item.media_type, i18n.language),
     queryFn: () =>
       invoke<string | null>("get_tmdb_trailer", {
         tmdbId: item.tmdb_id,
         mediaType: item.media_type,
-        language: "fr",
+        language: i18n.language,
       }),
     enabled: expanded && item.tmdb_id > 0,
     staleTime: Infinity,
   });
 
-  const handleToggleFavorite = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!profileId) return;
-    await invoke("toggle_favorite", {
-      profileId,
-      streamId: item.stream_id,
-      streamType: item.stream_type === "vod" ? "vod" : "series",
-    });
-    queryClient.invalidateQueries({
-      queryKey: ["is-favorite", profileId, item.stream_id, item.stream_type],
-    });
-    queryClient.invalidateQueries({ queryKey: ["favorites-list"] });
+  const cancelPreview = () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = null;
   };
 
-  const handleMouseEnter = useCallback(() => {
-    hoverTimerRef.current = setTimeout(() => setExpanded(true), HOVER_DELAY);
-  }, []);
+  const schedulePreview = () => {
+    cancelPreview();
+    timerRef.current = setTimeout(() => setExpanded(true), PREVIEW_DELAY_MS);
+  };
 
-  const handleMouseLeave = useCallback(() => {
-    if (hoverTimerRef.current) {
-      clearTimeout(hoverTimerRef.current);
-      hoverTimerRef.current = null;
-    }
+  const collapse = () => {
+    cancelPreview();
     setExpanded(false);
-  }, []);
+  };
 
-  useEffect(() => {
-    return () => {
-      if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
-    };
-  }, []);
-
-  const previewMedia = trailerKey ? (
-    <iframe
-      src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&mute=0&controls=0&modestbranding=1&rel=0&showinfo=0&iv_load_policy=3&loop=1&playlist=${trailerKey}`}
-      className="absolute inset-0 w-full h-full"
-      allow="autoplay; encrypted-media"
-      title={item.title}
-    />
-  ) : backdrop ? (
-    <img src={backdrop} alt={item.title} className="absolute inset-0 w-full h-full object-cover" />
-  ) : poster ? (
-    <img src={poster} alt={item.title} className="absolute inset-0 w-full h-full object-cover" />
-  ) : null;
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    [],
+  );
 
   return (
     <div
-      className="shrink-0 text-left transition-[width] duration-300 ease-out"
-      style={{ width: expanded ? EXPANDED_WIDTH : CARD_WIDTH }}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      className="group/card relative shrink-0 transition-[width] duration-300 ease-out"
+      style={{ width: `${expanded ? EXPANDED_WIDTH_REM : CARD_WIDTH_REM}rem` }}
+      onMouseEnter={schedulePreview}
+      onMouseLeave={collapse}
+      onFocus={schedulePreview}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) collapse();
+      }}
     >
-      <div
-        className="relative bg-bg-secondary rounded-xl overflow-hidden cursor-pointer"
-        style={{ height: CARD_HEIGHT }}
-        onClick={() => navigate({ to: path })}
+      <Link
+        to={path}
+        aria-label={item.title}
+        className={cn("group block rounded-xl focus-none", expanded && "[--focus-scale:1]")}
       >
-        {/* Poster (collapsed) */}
-        {!expanded && poster && (
-          <img
-            src={poster}
-            alt={item.title}
-            className="absolute inset-0 w-full h-full object-cover"
-            loading="lazy"
-          />
-        )}
-        {!expanded && !poster && (
-          <div className="absolute inset-0 flex items-center justify-center text-text-muted text-xs p-2 text-center">
-            {item.title}
-          </div>
-        )}
-
-        {/* Preview media (expanded) */}
-        {expanded && <div className="absolute inset-0 bg-black">{previewMedia}</div>}
-
-        {/* Gradient overlay */}
-        {expanded && (
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent z-10" />
-        )}
-
-        {/* Collapsed: play icon on hover */}
-        {!expanded && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/0 hover:bg-black/40 transition-colors duration-300">
-            <div className="w-12 h-12 rounded-full bg-white/90 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity duration-300 pointer-events-none">
-              <Play size={20} className="text-bg-primary ml-0.5" />
+        <div
+          className="focus-frame relative overflow-hidden rounded-xl bg-bg-secondary"
+          style={{ height: `${CARD_HEIGHT_REM}rem` }}
+        >
+          {expanded ? (
+            <div className="absolute inset-0 bg-black">
+              {trailerKey ? (
+                <iframe
+                  src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3&loop=1&playlist=${trailerKey}&hl=${i18n.language}&cc_lang_pref=${i18n.language}`}
+                  className="pointer-events-none absolute inset-0 h-full w-full"
+                  allow="autoplay; encrypted-media"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  title={item.title}
+                />
+              ) : (backdrop ?? poster) ? (
+                <img
+                  src={backdrop ?? poster}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover animate-page-in"
+                />
+              ) : null}
+              <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 z-20 p-4">
+                <p className="mb-1 truncate text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.6)]">
+                  {item.title}
+                </p>
+                <div className="flex items-center gap-2 text-xs">
+                  {item.vote_average > 0 && (
+                    <span className="flex items-center gap-0.5 text-yellow-400">
+                      <Star size={10} className="fill-yellow-400" />
+                      {item.vote_average.toFixed(1)}
+                    </span>
+                  )}
+                  {year && <span className="text-white/70">{year}</span>}
+                </div>
+              </div>
             </div>
-          </div>
-        )}
-
-        {/* Expanded: overlay content */}
-        {expanded && (
-          <div className="absolute inset-x-0 bottom-0 z-20 p-4 flex flex-col justify-end">
-            <p
-              className="text-base font-bold text-white truncate mb-1"
-              style={{ textShadow: "0 1px 4px rgba(0,0,0,0.6)" }}
-            >
-              {item.title}
-            </p>
-            <div className="flex items-center gap-2 mb-3">
-              {item.vote_average > 0 && (
-                <span className="flex items-center gap-0.5 text-xs text-yellow-400">
-                  <Star size={10} className="fill-yellow-400" />
-                  {item.vote_average.toFixed(1)}
-                </span>
-              )}
-              {item.release_date && (
-                <span className="text-xs text-white/70">{item.release_date.split("-")[0]}</span>
-              )}
+          ) : poster ? (
+            <img
+              src={poster}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover"
+              loading="lazy"
+              decoding="async"
+            />
+          ) : (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center">
+              <Film size={28} className="text-text-muted/50" />
+              <span className="line-clamp-2 text-xs text-text-muted">{item.title}</span>
             </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate({ to: path });
-                }}
-                className="h-8 px-4 rounded-md bg-white text-black text-xs font-semibold flex items-center gap-1.5 hover:bg-white/90 transition-colors cursor-pointer"
-              >
-                <Play size={13} fill="black" />
-              </button>
-              <button
-                onClick={handleToggleFavorite}
-                className="w-8 h-8 rounded-full border border-white/30 flex items-center justify-center hover:border-white/60 transition-colors cursor-pointer"
-              >
-                <Bookmark size={13} className={isFav ? "text-accent fill-accent" : "text-white"} />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Collapsed: bookmark */}
-        {!expanded && (
-          <button
-            onClick={handleToggleFavorite}
-            className="absolute top-2 left-2 w-8 h-8 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center opacity-0 hover:opacity-100 hover:bg-black/70 transition-all cursor-pointer z-20"
-          >
-            <Bookmark size={14} className={isFav ? "text-accent fill-accent" : "text-white"} />
-          </button>
-        )}
-
-        {/* Collapsed: rating */}
-        {!expanded && item.vote_average > 0 && (
-          <div className="absolute top-2 right-2 flex items-center gap-0.5 px-1.5 py-0.5 bg-black/70 backdrop-blur-sm rounded text-xs text-yellow-400 z-20">
-            <Star size={10} className="fill-yellow-400" />
-            {item.vote_average.toFixed(1)}
-          </div>
-        )}
-      </div>
-
-      {/* Title below (collapsed only) */}
-      {!expanded && (
-        <>
-          <p
-            className="mt-2 text-sm text-text-primary truncate cursor-pointer"
-            onClick={() => navigate({ to: path })}
-          >
-            {item.title}
-          </p>
-          {item.release_date && (
-            <p className="text-xs text-text-muted">{item.release_date.split("-")[0]}</p>
           )}
-        </>
-      )}
+
+          {!expanded && item.vote_average > 0 && (
+            <div className="absolute right-2 top-2 z-20 flex items-center gap-0.5 rounded bg-black/70 px-1.5 py-0.5 text-xs text-yellow-400 backdrop-blur-sm">
+              <Star size={10} className="fill-yellow-400" />
+              {item.vote_average.toFixed(1)}
+            </div>
+          )}
+        </div>
+
+        {!expanded && (
+          <div className="mt-2.5">
+            <p className="truncate text-sm text-text-primary">{item.title}</p>
+            {year && <p className="text-xs text-text-muted">{year}</p>}
+          </div>
+        )}
+      </Link>
+
+      {/* Sibling of the link (a button cannot live inside a link). */}
+      <button
+        type="button"
+        onClick={() => toggleFavorite(item.stream_type, item.stream_id)}
+        aria-pressed={favorite}
+        aria-label={
+          favorite
+            ? t("favorites.remove", { title: item.title })
+            : t("favorites.add", { title: item.title })
+        }
+        className={cn(
+          "absolute left-2 top-2 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 backdrop-blur-sm transition-opacity hover:bg-black/75 cursor-pointer",
+          favorite
+            ? "opacity-100"
+            : "opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100 focus-visible:opacity-100",
+        )}
+      >
+        <Bookmark size={14} className={favorite ? "fill-accent text-accent" : "text-white"} />
+      </button>
     </div>
   );
 }

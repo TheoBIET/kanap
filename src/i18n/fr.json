@@ -110,7 +110,10 @@
     "search_channels": "Rechercher...",
     "no_channels": "Aucune chaîne disponible",
     "categories": "Catégories",
-    "now_playing": "En cours"
+    "now_playing": "En cours",
+    "badge": "Direct",
+    "count_one": "{{count}} chaîne",
+    "count_other": "{{count}} chaînes"
   },
   "movies": {
     "title": "Films",
@@ -127,7 +130,12 @@
     "rating": "Note",
     "year": "Année",
     "country": "Pays",
-    "loading": "Chargement..."
+    "loading": "Chargement...",
+    "count_one": "{{count}} film",
+    "count_other": "{{count}} films",
+    "versions_one": "{{count}} version",
+    "versions_other": "{{count}} versions",
+    "synopsis": "Synopsis"
   },
   "series": {
     "title": "Séries",
@@ -140,7 +148,19 @@
     "play": "Lecture",
     "director": "Réalisateur",
     "cast": "Casting",
-    "loading": "Chargement..."
+    "loading": "Chargement...",
+    "count_one": "{{count}} série",
+    "count_other": "{{count}} séries",
+    "play_episode": "Lecture {{code}}",
+    "resume_episode": "Reprendre {{code}}",
+    "next_episode": "Épisode suivant {{code}}",
+    "season_count_one": "{{count}} saison",
+    "season_count_other": "{{count}} saisons",
+    "start_over": "Reprendre du début",
+    "seasons": "Saisons",
+    "no_episodes": "Aucun épisode disponible pour cette saison",
+    "in_progress": "En cours",
+    "up_next": "À suivre"
   },
   "player": {
     "info": "Informations",
@@ -227,7 +247,15 @@
     "tmdb_not_configured": "Configurez votre clé API TMDB pour enrichir votre expérience",
     "tmdb_configure_hint": "Rendez-vous dans les paramètres d'administration pour ajouter votre clé",
     "configure_tmdb": "Configurer",
-    "similar": "Similaires"
+    "similar": "Similaires",
+    "resume_title": "Reprendre {{title}}",
+    "minutes_left_one": "{{count}} min restante",
+    "minutes_left_other": "{{count}} min restantes",
+    "featured": "À la une",
+    "previous_slide": "Diapositive précédente",
+    "next_slide": "Diapositive suivante",
+    "go_to_slide": "Afficher la diapositive {{index}} sur {{count}}",
+    "rows_error": "Impossible de charger les recommandations"
   },
   "onboarding": {
     "splash_tagline": "Votre cinéma, chez vous",
@@ -326,7 +354,13 @@
     "confirm": "Confirmer",
     "yes": "Oui",
     "no": "Non",
-    "back": "Retour"
+    "back": "Retour",
+    "scroll_left": "Faire défiler vers la gauche",
+    "scroll_right": "Faire défiler vers la droite",
+    "categories": "Catégories",
+    "close": "Fermer",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min"
   },
   "update": {
     "available_title": "Mise à jour disponible",
@@ -346,5 +380,20 @@
     "go_home": "Retour à l'accueil",
     "not_found_title": "Page introuvable",
     "not_found_description": "Cette page n'existe pas ou n'est plus disponible."
+  },
+  "catalog": {
+    "empty_hint": "Essayez une autre catégorie, ou synchronisez la source depuis l'administration.",
+    "no_results": "Aucun résultat pour « {{query}} »",
+    "no_results_hint": "Vérifiez l'orthographe ou essayez un autre titre.",
+    "search_title": "Résultats pour « {{query}} »",
+    "no_source_title": "Aucune source active",
+    "no_source_admin": "Ce profil n'a pas encore de source IPTV. Ajoutez-en une et activez-la pour ce profil.",
+    "no_source_member": "Ce profil n'a pas encore de source IPTV. Demandez à un administrateur de vous en attribuer une.",
+    "manage_sources": "Gérer les sources",
+    "load_error": "Impossible de charger le contenu"
+  },
+  "favorites": {
+    "add": "Ajouter {{title}} à ma liste",
+    "remove": "Retirer {{title}} de ma liste"
   }
 }

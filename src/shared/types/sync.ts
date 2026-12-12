@@ -14,6 +14,8 @@ export interface SyncComplete {
   vod_tmdb_percent: number;
   series_tmdb_percent: number;
   duration_ms: number;
+  /** Categories that could not be fetched (the rest synced fine). */
+  failed_categories?: number;
 }
 
 export interface SyncError {

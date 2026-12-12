@@ -110,7 +110,10 @@
     "search_channels": "Search...",
     "no_channels": "No channels available",
     "categories": "Categories",
-    "now_playing": "Now playing"
+    "now_playing": "Now playing",
+    "badge": "Live",
+    "count_one": "{{count}} channel",
+    "count_other": "{{count}} channels"
   },
   "movies": {
     "title": "Movies",
@@ -127,7 +130,12 @@
     "rating": "Rating",
     "year": "Year",
     "country": "Country",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "count_one": "{{count}} movie",
+    "count_other": "{{count}} movies",
+    "versions_one": "{{count}} version",
+    "versions_other": "{{count}} versions",
+    "synopsis": "Synopsis"
   },
   "series": {
     "title": "Series",
@@ -140,7 +148,19 @@
     "play": "Play",
     "director": "Director",
     "cast": "Cast",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "count_one": "{{count}} series",
+    "count_other": "{{count}} series",
+    "play_episode": "Play {{code}}",
+    "resume_episode": "Resume {{code}}",
+    "next_episode": "Next episode {{code}}",
+    "season_count_one": "{{count}} season",
+    "season_count_other": "{{count}} seasons",
+    "start_over": "Start over",
+    "seasons": "Seasons",
+    "no_episodes": "No episodes available for this season",
+    "in_progress": "In progress",
+    "up_next": "Up next"
   },
   "player": {
     "info": "Info",
@@ -227,7 +247,15 @@
     "tmdb_not_configured": "Configure your TMDB API key to enrich your experience",
     "tmdb_configure_hint": "Go to admin settings to add your key",
     "configure_tmdb": "Configure",
-    "similar": "Similar"
+    "similar": "Similar",
+    "resume_title": "Resume {{title}}",
+    "minutes_left_one": "{{count}} min left",
+    "minutes_left_other": "{{count}} min left",
+    "featured": "Featured",
+    "previous_slide": "Previous slide",
+    "next_slide": "Next slide",
+    "go_to_slide": "Show slide {{index}} of {{count}}",
+    "rows_error": "Could not load recommendations"
   },
   "onboarding": {
     "splash_tagline": "Your cinema, at home",
@@ -326,7 +354,13 @@
     "confirm": "Confirm",
     "yes": "Yes",
     "no": "No",
-    "back": "Back"
+    "back": "Back",
+    "scroll_left": "Scroll left",
+    "scroll_right": "Scroll right",
+    "categories": "Categories",
+    "close": "Close",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min"
   },
   "update": {
     "available_title": "Update Available",
@@ -346,5 +380,20 @@
     "go_home": "Back to home",
     "not_found_title": "Page not found",
     "not_found_description": "This page does not exist or is no longer available."
+  },
+  "catalog": {
+    "empty_hint": "Try another category, or sync the source from the admin screens.",
+    "no_results": "No results for “{{query}}”",
+    "no_results_hint": "Check the spelling or try another title.",
+    "search_title": "Results for “{{query}}”",
+    "no_source_title": "No active source",
+    "no_source_admin": "This profile has no IPTV source yet. Add one and make it active for this profile.",
+    "no_source_member": "This profile has no IPTV source yet. Ask an administrator to assign one.",
+    "manage_sources": "Manage sources",
+    "load_error": "Could not load this content"
+  },
+  "favorites": {
+    "add": "Add {{title}} to my list",
+    "remove": "Remove {{title}} from my list"
   }
 }

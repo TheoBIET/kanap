@@ -1,201 +1,106 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Radio, Play, ChevronLeft, ChevronRight } from "lucide-react";
-import { Spinner } from "@/shared/components/Spinner";
+import { Radio } from "lucide-react";
 import { VirtualGrid } from "@/shared/components/VirtualGrid";
-import { cn } from "@/shared/utils/cn";
-import { useHeaderSearch } from "@/shared/components/AppLayout";
+import { CatalogScreen } from "@/shared/components/CatalogScreen";
+import { CategoryTabs } from "@/shared/components/CategoryTabs";
+import { MediaTile } from "@/shared/components/MediaTile";
+import { resolveCatalogView } from "@/shared/components/catalogView";
+import { useCatalogScope } from "@/shared/hooks/useCatalogScope";
+import { useCatalogSearch, useCategorySelection } from "@/shared/hooks/useCatalogSearch";
+import { usePrimaryFocus } from "@/shared/hooks/useScreenFocus";
 import { useLiveCategories, useLiveStreams, useSearchLiveStreams } from "../hooks/useLiveData";
 import type { LiveStream } from "@/shared/types/xtream";
 
+function LiveBadge({ label }: { label: string }) {
+  return (
+    <span className="absolute left-2 top-2 flex items-center gap-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-white backdrop-blur-sm">
+      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" />
+      {label}
+    </span>
+  );
+}
+
 export function LivePage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const [selectedCategory, setSelectedCategory] = useState<string>("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const scope = useCatalogScope();
+  const categories = useLiveCategories();
+  const [categoryId, setCategoryId] = useCategorySelection(categories.data);
+  const search = useCatalogSearch(t("live.search_channels"));
+  const liveLabel = t("live.badge");
 
-  const { data: categories, isLoading: catLoading } = useLiveCategories();
+  const categoryQuery = useLiveStreams(categoryId);
+  const searchQuery = useSearchLiveStreams(search.query);
+  const list = search.isSearching ? searchQuery : categoryQuery;
+  const { items, total, hasNextPage, isFetchingNextPage, fetchNextPage } = list;
 
-  // Auto-select first category
-  useEffect(() => {
-    if (!selectedCategory && categories && categories.length > 0) {
-      setSelectedCategory(categories[0].category_id);
-    }
-  }, [categories, selectedCategory]);
+  const view = resolveCatalogView({
+    scope: scope.status,
+    categories,
+    categoryCount: categories.data?.length ?? 0,
+    list,
+    listEnabled: search.isSearching || !!categoryId,
+    itemCount: items.length,
+    isSearching: search.isSearching,
+  });
+  usePrimaryFocus(view !== "loading");
 
-  // Debounce search
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(searchQuery), 300);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
-
-  const isSearching = debouncedSearch.length >= 2;
-
-  const categoryQuery = useLiveStreams(selectedCategory);
-  const searchQueryResult = useSearchLiveStreams(debouncedSearch);
-
-  const activeQuery = isSearching ? searchQueryResult : categoryQuery;
-  const { items, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage, total } = activeQuery;
-  const headerSearch = useMemo(
-    () => ({
-      placeholder: t("live.search_channels"),
-      value: searchQuery,
-      onChange: setSearchQuery,
-    }),
-    [searchQuery, t],
-  );
-
-  useHeaderSearch(headerSearch);
-
-  const handleLoadMore = useCallback(() => {
-    if (hasNextPage && !isFetchingNextPage) {
-      fetchNextPage();
-    }
+  const loadMore = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  const scrollCategories = (direction: "left" | "right") => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollBy({
-        left: direction === "left" ? -200 : 200,
-        behavior: "smooth",
-      });
-    }
+  const retry = () => {
+    if (view === "scope-error") scope.retry();
+    else if (view === "categories-error") void categories.refetch();
+    else void list.refetch();
   };
 
   const renderStream = useCallback(
     (stream: LiveStream) => (
-      <button
-        onClick={() =>
-          navigate({
-            to: "/live/$streamId",
-            params: { streamId: String(stream.stream_id) },
-          })
-        }
-        className="group text-left cursor-pointer w-full"
-      >
-        <div className="relative aspect-video bg-bg-secondary border border-border rounded-xl overflow-hidden mb-2 transition-all duration-200 group-hover:scale-[1.03] group-hover:border-accent/50 group-hover:shadow-lg">
-          {stream.stream_icon ? (
-            <img
-              src={stream.stream_icon}
-              alt={stream.name}
-              className="w-full h-full object-contain p-4"
-              loading="lazy"
-              onError={(e) => {
-                (e.target as HTMLImageElement).style.display = "none";
-              }}
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <Radio
-                size={28}
-                className="text-text-muted group-hover:text-accent transition-colors"
-              />
-            </div>
-          )}
-          {/* Live dot */}
-          <div className="absolute top-2 right-2 flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-          </div>
-          {/* Play overlay */}
-          <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/30 transition-colors">
-            <div className="w-9 h-9 rounded-full bg-white/80 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              <Play size={16} className="text-black ml-0.5" fill="black" />
-            </div>
-          </div>
-        </div>
-        <p className="text-sm text-text-secondary group-hover:text-text-primary transition-colors truncate">
-          {stream.name}
-        </p>
-      </button>
+      <MediaTile
+        to={`/live/${stream.stream_id}`}
+        title={stream.name}
+        image={stream.stream_icon}
+        aspect="landscape"
+        fit="contain"
+        fallbackIcon={Radio}
+        badge={<LiveBadge label={liveLabel} />}
+      />
     ),
-    [navigate],
+    [liveLabel],
   );
 
   return (
-    <div className="h-full overflow-y-auto p-6 pt-20" data-scroll-container>
-      {/* Top bar */}
-      <div className="mb-6 flex items-center justify-end py-3">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">{t("live.title")}</h1>
-          {total > 0 && (
-            <span className="text-xs text-text-muted bg-white/10 px-2.5 py-1 rounded-full">
-              {total.toLocaleString()} {t("live.search_channels").split(" ")[0]?.toLowerCase()}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Category tabs */}
-      {!isSearching && (
-        <div className="relative mb-6 group">
-          <button
-            onClick={() => scrollCategories("left")}
-            className="absolute left-0 top-0 bottom-0 z-10 bg-gradient-to-r from-bg-primary to-transparent px-2 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-          >
-            <ChevronLeft size={20} className="text-text-secondary" />
-          </button>
-          <div
-            ref={scrollRef}
-            className="flex gap-0 overflow-x-auto scrollbar-hide border-b border-border"
-          >
-            {!catLoading &&
-              (categories ?? []).map((cat) => (
-                <button
-                  key={cat.category_id}
-                  onClick={() => {
-                    setSelectedCategory(cat.category_id);
-                    setSearchQuery("");
-                    setDebouncedSearch("");
-                  }}
-                  className={cn(
-                    "px-4 py-2.5 text-sm whitespace-nowrap transition-all duration-200 shrink-0 cursor-pointer relative",
-                    selectedCategory === cat.category_id
-                      ? "text-text-primary font-semibold"
-                      : "text-text-muted hover:text-text-secondary",
-                  )}
-                >
-                  {cat.category_name}
-                  {selectedCategory === cat.category_id && (
-                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent" />
-                  )}
-                </button>
-              ))}
-          </div>
-          <button
-            onClick={() => scrollCategories("right")}
-            className="absolute right-0 top-0 bottom-0 z-10 bg-gradient-to-l from-bg-primary to-transparent px-2 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-          >
-            <ChevronRight size={20} className="text-text-secondary" />
-          </button>
-        </div>
-      )}
-
-      {/* Separator */}
-      <div className="h-px bg-border mb-6" />
-
-      {/* Channel grid */}
-      {isLoading && !isFetchingNextPage ? (
-        <div className="flex justify-center py-20">
-          <Spinner size="lg" />
-        </div>
-      ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-text-muted">
-          <Radio size={48} className="mb-4 opacity-30" />
-          <p className="text-lg">{t("live.no_channels")}</p>
-        </div>
-      ) : (
-        <VirtualGrid
-          items={items}
-          renderItem={renderStream}
-          itemHeight={200}
-          hasNextPage={hasNextPage}
-          isFetchingNextPage={isFetchingNextPage}
-          onLoadMore={handleLoadMore}
+    <CatalogScreen
+      title={t("live.title")}
+      countLabel={t("live.count", { count: total })}
+      view={view}
+      aspect="landscape"
+      emptyIcon={Radio}
+      emptyTitle={t("live.no_channels")}
+      emptyDescription={t("catalog.empty_hint")}
+      searchQuery={search.query}
+      error={scope.error ?? categories.error ?? list.error}
+      onRetry={retry}
+      tabs={
+        <CategoryTabs
+          categories={categories.data}
+          activeId={categoryId}
+          onSelect={setCategoryId}
+          isLoading={categories.isPending}
         />
-      )}
-    </div>
+      }
+    >
+      <VirtualGrid
+        items={items}
+        getKey={(stream) => stream.stream_id}
+        renderItem={renderStream}
+        aspectRatio={16 / 9}
+        minItemRem={13}
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        onLoadMore={loadMore}
+      />
+    </CatalogScreen>
   );
 }
