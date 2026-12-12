@@ -29,8 +29,15 @@ pub fn create_source(
     password: String,
 ) -> Result<Source, String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
-    source::create(&db, &name, &url, &username, &password, &state.encryption_key)
-        .map_err(|e| e.to_string())
+    source::create(
+        &db,
+        &name,
+        &url,
+        &username,
+        &password,
+        &state.encryption_key,
+    )
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

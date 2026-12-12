@@ -39,9 +39,7 @@ fn migrate_from_xtreamed(new_data_dir: &std::path::Path) {
     }
 
     // Derive old directory path: replace "com.thbiet.xtreamify" with "com.thbiet.xtreamed"
-    let old_data_dir = new_data_dir
-        .parent()
-        .map(|p| p.join("com.thbiet.xtreamed"));
+    let old_data_dir = new_data_dir.parent().map(|p| p.join("com.thbiet.xtreamed"));
 
     let old_data_dir = match old_data_dir {
         Some(d) if d.exists() => d,
@@ -148,7 +146,10 @@ pub fn run_migrations(conn: &Connection) -> Result<()> {
         let _ = conn.execute(stmt, []);
     }
     // Backfill avatar_seed with name for existing profiles
-    let _ = conn.execute("UPDATE profiles SET avatar_seed = name WHERE avatar_seed IS NULL", []);
+    let _ = conn.execute(
+        "UPDATE profiles SET avatar_seed = name WHERE avatar_seed IS NULL",
+        [],
+    );
 
     // Cache tables for synced data
     conn.execute_batch(

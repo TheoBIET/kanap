@@ -271,8 +271,8 @@ pub struct HomeRowItem {
     pub vote_average: f64,
     pub release_date: String,
     pub overview: String,
-    pub stream_id: i64,       // Xtream stream_id for navigation (best/recommended)
-    pub stream_type: String,  // "vod" or "series"
+    pub stream_id: i64,      // Xtream stream_id for navigation (best/recommended)
+    pub stream_type: String, // "vod" or "series"
     #[serde(skip_serializing_if = "Option::is_none")]
     pub available_sources: Option<Vec<StreamSourceInfo>>,
 }

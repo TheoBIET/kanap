@@ -31,8 +31,8 @@ pub fn get_all(conn: &Connection) -> Result<Vec<Source>> {
 }
 
 pub fn get_by_id(conn: &Connection, id: i64) -> Result<Source> {
-    let mut stmt = conn
-        .prepare("SELECT id, name, url, username, created_at FROM sources WHERE id = ?1")?;
+    let mut stmt =
+        conn.prepare("SELECT id, name, url, username, created_at FROM sources WHERE id = ?1")?;
 
     let source = stmt
         .query_row(params![id], |row| {

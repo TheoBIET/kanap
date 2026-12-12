@@ -94,7 +94,10 @@ pub struct StorageInfo {
 
 #[tauri::command]
 pub fn get_storage_info(app_handle: tauri::AppHandle) -> Result<StorageInfo, String> {
-    let app_data_dir = app_handle.path().app_data_dir().map_err(|e| e.to_string())?;
+    let app_data_dir = app_handle
+        .path()
+        .app_data_dir()
+        .map_err(|e| e.to_string())?;
     let db_path = app_data_dir.join("xtreamify.db");
     let metadata = std::fs::metadata(&db_path).map_err(|e| e.to_string())?;
     Ok(StorageInfo {
@@ -146,7 +149,10 @@ pub fn reset_app(state: State<'_, AppState>, app_handle: tauri::AppHandle) -> Re
     crate::services::database::run_migrations(&db).map_err(|e| e.to_string())?;
 
     // Delete encryption key
-    let app_data_dir = app_handle.path().app_data_dir().map_err(|e| e.to_string())?;
+    let app_data_dir = app_handle
+        .path()
+        .app_data_dir()
+        .map_err(|e| e.to_string())?;
     let key_path = app_data_dir.join(".encryption_key");
     let _ = std::fs::remove_file(key_path);
 

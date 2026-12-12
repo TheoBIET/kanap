@@ -41,25 +41,26 @@ pub async fn start_stream_server() -> u16 {
 
     // Serve HLS playlists + segments with Range support
     // Add no-cache headers so hls.js always gets the latest playlist
-    let files = warp::path("files")
-        .and(warp::fs::dir(streams_dir))
-        .with(warp::reply::with::headers(
-            vec![
-                ("cache-control", "no-cache, no-store, must-revalidate"),
-                ("pragma", "no-cache"),
-                ("expires", "0"),
-            ]
-            .into_iter()
-            .collect::<std::collections::HashMap<&str, &str>>()
-            .into_iter()
-            .fold(warp::http::HeaderMap::new(), |mut map, (k, v)| {
-                map.insert(
-                    warp::http::header::HeaderName::from_static(k),
-                    warp::http::header::HeaderValue::from_static(v),
-                );
-                map
-            }),
-        ));
+    let files =
+        warp::path("files")
+            .and(warp::fs::dir(streams_dir))
+            .with(warp::reply::with::headers(
+                vec![
+                    ("cache-control", "no-cache, no-store, must-revalidate"),
+                    ("pragma", "no-cache"),
+                    ("expires", "0"),
+                ]
+                .into_iter()
+                .collect::<std::collections::HashMap<&str, &str>>()
+                .into_iter()
+                .fold(warp::http::HeaderMap::new(), |mut map, (k, v)| {
+                    map.insert(
+                        warp::http::header::HeaderName::from_static(k),
+                        warp::http::header::HeaderValue::from_static(v),
+                    );
+                    map
+                }),
+            ));
 
     let cors = warp::cors()
         .allow_any_origin()
@@ -68,8 +69,7 @@ pub async fn start_stream_server() -> u16 {
 
     let routes = health.or(files).with(cors);
 
-    let (addr, server) =
-        warp::serve(routes).bind_ephemeral(SocketAddr::from(([127, 0, 0, 1], 0)));
+    let (addr, server) = warp::serve(routes).bind_ephemeral(SocketAddr::from(([127, 0, 0, 1], 0)));
 
     let port = addr.port();
     eprintln!("[stream_server] Started on port {}", port);
@@ -191,8 +191,7 @@ pub async fn probe_media_tracks(remote_url: &str) -> Result<Vec<MediaTrack>, Str
         return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
     }
 
-    let parsed: ProbeResult =
-        serde_json::from_slice(&output.stdout).map_err(|e| e.to_string())?;
+    let parsed: ProbeResult = serde_json::from_slice(&output.stdout).map_err(|e| e.to_string())?;
 
     let tracks = parsed
         .streams
@@ -261,7 +260,11 @@ pub async fn extract_subtitle_tracks(
                 .status()
                 .await;
 
-            if status.as_ref().map(|value| !value.success()).unwrap_or(true) {
+            if status
+                .as_ref()
+                .map(|value| !value.success())
+                .unwrap_or(true)
+            {
                 continue;
             }
         }

@@ -7,13 +7,20 @@ use std::collections::HashMap;
 fn flex_i64<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Result<i64, D::Error> {
     let v = serde_json::Value::deserialize(deserializer)?;
     match &v {
-        serde_json::Value::Number(n) => n.as_i64().ok_or_else(|| serde::de::Error::custom("not i64")),
+        serde_json::Value::Number(n) => n
+            .as_i64()
+            .ok_or_else(|| serde::de::Error::custom("not i64")),
         serde_json::Value::String(s) => {
-            if s.is_empty() { return Ok(0); }
+            if s.is_empty() {
+                return Ok(0);
+            }
             s.parse::<i64>().map_err(serde::de::Error::custom)
         }
         serde_json::Value::Null => Ok(0),
-        _ => Err(serde::de::Error::custom(format!("expected i64, got {:?}", v))),
+        _ => Err(serde::de::Error::custom(format!(
+            "expected i64, got {:?}",
+            v
+        ))),
     }
 }
 
@@ -21,30 +28,42 @@ fn flex_i64<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Result<i
 fn flex_f64<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Result<f64, D::Error> {
     let v = serde_json::Value::deserialize(deserializer)?;
     match &v {
-        serde_json::Value::Number(n) => n.as_f64().ok_or_else(|| serde::de::Error::custom("not f64")),
+        serde_json::Value::Number(n) => n
+            .as_f64()
+            .ok_or_else(|| serde::de::Error::custom("not f64")),
         serde_json::Value::String(s) => {
-            if s.is_empty() { return Ok(0.0); }
+            if s.is_empty() {
+                return Ok(0.0);
+            }
             s.parse::<f64>().map_err(serde::de::Error::custom)
         }
         serde_json::Value::Null => Ok(0.0),
-        _ => Err(serde::de::Error::custom(format!("expected f64, got {:?}", v))),
+        _ => Err(serde::de::Error::custom(format!(
+            "expected f64, got {:?}",
+            v
+        ))),
     }
 }
 
 /// Deserializes category_ids: can be [1,2], 1, "1", [], or null → Vec<i64>
-fn flex_vec_i64<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Vec<i64>, D::Error> {
+fn flex_vec_i64<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Vec<i64>, D::Error> {
     let v = serde_json::Value::deserialize(deserializer)?;
     match &v {
-        serde_json::Value::Array(arr) => {
-            Ok(arr.iter().filter_map(|item| match item {
+        serde_json::Value::Array(arr) => Ok(arr
+            .iter()
+            .filter_map(|item| match item {
                 serde_json::Value::Number(n) => n.as_i64(),
                 serde_json::Value::String(s) => s.parse::<i64>().ok(),
                 _ => None,
-            }).collect())
-        }
+            })
+            .collect()),
         serde_json::Value::Number(n) => Ok(vec![n.as_i64().unwrap_or(0)]),
         serde_json::Value::String(s) => {
-            if s.is_empty() { return Ok(vec![]); }
+            if s.is_empty() {
+                return Ok(vec![]);
+            }
             Ok(s.parse::<i64>().map(|v| vec![v]).unwrap_or_default())
         }
         serde_json::Value::Null => Ok(vec![]),
@@ -53,7 +72,9 @@ fn flex_vec_i64<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Resu
 }
 
 /// Deserializes a value that can be anything → String
-fn flex_string<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Result<String, D::Error> {
+fn flex_string<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<String, D::Error> {
     let v = serde_json::Value::deserialize(deserializer)?;
     match &v {
         serde_json::Value::String(s) => Ok(s.clone()),
@@ -65,14 +86,21 @@ fn flex_string<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Resul
 }
 
 /// Deserializes backdrop_path: can be an array of strings, a single string, or null
-fn flex_vec_string<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Vec<String>, D::Error> {
+fn flex_vec_string<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Vec<String>, D::Error> {
     let v = serde_json::Value::deserialize(deserializer)?;
     match &v {
-        serde_json::Value::Array(arr) => {
-            Ok(arr.iter().filter_map(|item| item.as_str().map(|s| s.to_string())).collect())
-        }
+        serde_json::Value::Array(arr) => Ok(arr
+            .iter()
+            .filter_map(|item| item.as_str().map(|s| s.to_string()))
+            .collect()),
         serde_json::Value::String(s) => {
-            if s.is_empty() { Ok(vec![]) } else { Ok(vec![s.clone()]) }
+            if s.is_empty() {
+                Ok(vec![])
+            } else {
+                Ok(vec![s.clone()])
+            }
         }
         serde_json::Value::Null => Ok(vec![]),
         _ => Ok(vec![]),
@@ -253,7 +281,11 @@ pub struct Series {
 impl Series {
     /// Get the release date, preferring release_date over releaseDate
     pub fn get_release_date(&self) -> &str {
-        if !self.release_date.is_empty() { &self.release_date } else { &self.release_date_alt }
+        if !self.release_date.is_empty() {
+            &self.release_date
+        } else {
+            &self.release_date_alt
+        }
     }
 }
 

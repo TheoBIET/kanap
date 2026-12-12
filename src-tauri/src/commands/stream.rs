@@ -14,7 +14,8 @@ pub async fn prepare_stream(
     selected_audio_track_index: Option<i64>,
     start_offset_seconds: Option<f64>,
 ) -> Result<PreparedStream, String> {
-    let selected_audio_track_id = selected_audio_track_index.map(|index| format!("audio:{}", index));
+    let selected_audio_track_id =
+        selected_audio_track_index.map(|index| format!("audio:{}", index));
     let normalized_start_offset_seconds = start_offset_seconds.unwrap_or(0.0).max(0.0);
 
     // If already MP4, use the remote URL directly — no remux needed

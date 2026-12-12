@@ -45,10 +45,7 @@ pub fn needs_sync(state: State<'_, AppState>, source_id: i64) -> Result<bool, St
 }
 
 #[tauri::command]
-pub fn get_source_stats(
-    state: State<'_, AppState>,
-    source_id: i64,
-) -> Result<SourceStats, String> {
+pub fn get_source_stats(state: State<'_, AppState>, source_id: i64) -> Result<SourceStats, String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
     let stats = db
         .query_row(

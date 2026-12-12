@@ -92,10 +92,13 @@ pub fn get_live_streams(
         .map_err(|e| e.to_string())?;
 
     let items = stmt
-        .query_map(params![source.id, category_id, hide_adult_param, page_size, offset], |row| {
-            let json: String = row.get(0)?;
-            Ok(json)
-        })
+        .query_map(
+            params![source.id, category_id, hide_adult_param, page_size, offset],
+            |row| {
+                let json: String = row.get(0)?;
+                Ok(json)
+            },
+        )
         .map_err(|e| e.to_string())?
         .filter_map(|r| r.ok())
         .filter_map(|json| serde_json::from_str::<LiveStream>(&json).ok())
@@ -160,10 +163,19 @@ pub fn search_live_streams(
         .map_err(|e| e.to_string())?;
 
     let items = stmt
-        .query_map(params![source.id, search_pattern, hide_adult_param, page_size, offset], |row| {
-            let json: String = row.get(0)?;
-            Ok(json)
-        })
+        .query_map(
+            params![
+                source.id,
+                search_pattern,
+                hide_adult_param,
+                page_size,
+                offset
+            ],
+            |row| {
+                let json: String = row.get(0)?;
+                Ok(json)
+            },
+        )
         .map_err(|e| e.to_string())?
         .filter_map(|r| r.ok())
         .filter_map(|json| serde_json::from_str::<LiveStream>(&json).ok())

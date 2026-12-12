@@ -64,9 +64,7 @@ impl XtreamClient {
         // Check if authentication was successful by looking at user_info
         if let Some(auth) = auth_response.user_info.get("auth") {
             if auth.as_i64() == Some(0) || auth.as_str() == Some("0") {
-                return Err(AppError::Unauthorized(
-                    "Invalid credentials".to_string(),
-                ));
+                return Err(AppError::Unauthorized("Invalid credentials".to_string()));
             }
         }
 
@@ -122,14 +120,22 @@ impl XtreamClient {
                 // Check if it's valid JSON at all
                 let detail = match serde_json::from_str::<serde_json::Value>(&text) {
                     Ok(_) => {
-                        let snippet = if text.len() > 500 { &text[..500] } else { &text };
+                        let snippet = if text.len() > 500 {
+                            &text[..500]
+                        } else {
+                            &text
+                        };
                         format!(
                             "Valid JSON but deserialization failed: {} | Response snippet: {}",
                             serde_err, snippet
                         )
                     }
                     Err(_) => {
-                        let snippet = if text.len() > 200 { &text[..200] } else { &text };
+                        let snippet = if text.len() > 200 {
+                            &text[..200]
+                        } else {
+                            &text
+                        };
                         format!(
                             "Response is not valid JSON: {} | Raw snippet: {}",
                             serde_err, snippet
@@ -198,7 +204,11 @@ impl XtreamClient {
 
     // --- EPG ---
 
-    pub async fn get_short_epg(&self, stream_id: i64, limit: Option<i32>) -> Result<ShortEpgResponse> {
+    pub async fn get_short_epg(
+        &self,
+        stream_id: i64,
+        limit: Option<i32>,
+    ) -> Result<ShortEpgResponse> {
         let mut url = self.api_url("get_short_epg");
         url.push_str(&format!("&stream_id={}", stream_id));
         if let Some(limit) = limit {

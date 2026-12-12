@@ -31,10 +31,16 @@ pub fn get_all(conn: &Connection) -> Result<Vec<Profile>> {
                 is_admin: row.get::<_, i32>(3)? != 0,
                 has_pin: pin.is_some(),
                 created_at: row.get(5)?,
-                avatar_style: row.get::<_, Option<String>>(6)?.unwrap_or_else(|| "adventurer".to_string()),
-                avatar_seed: row.get::<_, Option<String>>(7)?.unwrap_or_else(|| row.get::<_, String>(1).unwrap_or_default()),
+                avatar_style: row
+                    .get::<_, Option<String>>(6)?
+                    .unwrap_or_else(|| "adventurer".to_string()),
+                avatar_seed: row
+                    .get::<_, Option<String>>(7)?
+                    .unwrap_or_else(|| row.get::<_, String>(1).unwrap_or_default()),
                 hide_adult: row.get::<_, i32>(8).unwrap_or(0) != 0,
-                accent_color: row.get::<_, Option<String>>(9)?.unwrap_or_else(|| "#E50914".to_string()),
+                accent_color: row
+                    .get::<_, Option<String>>(9)?
+                    .unwrap_or_else(|| "#E50914".to_string()),
             })
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
@@ -57,10 +63,16 @@ pub fn get_by_id(conn: &Connection, id: i64) -> Result<Profile> {
                 is_admin: row.get::<_, i32>(3)? != 0,
                 has_pin: pin.is_some(),
                 created_at: row.get(5)?,
-                avatar_style: row.get::<_, Option<String>>(6)?.unwrap_or_else(|| "adventurer".to_string()),
-                avatar_seed: row.get::<_, Option<String>>(7)?.unwrap_or_else(|| row.get::<_, String>(1).unwrap_or_default()),
+                avatar_style: row
+                    .get::<_, Option<String>>(6)?
+                    .unwrap_or_else(|| "adventurer".to_string()),
+                avatar_seed: row
+                    .get::<_, Option<String>>(7)?
+                    .unwrap_or_else(|| row.get::<_, String>(1).unwrap_or_default()),
                 hide_adult: row.get::<_, i32>(8).unwrap_or(0) != 0,
-                accent_color: row.get::<_, Option<String>>(9)?.unwrap_or_else(|| "#E50914".to_string()),
+                accent_color: row
+                    .get::<_, Option<String>>(9)?
+                    .unwrap_or_else(|| "#E50914".to_string()),
             })
         })
         .map_err(|e| match e {
@@ -200,10 +212,11 @@ pub fn verify_pin(conn: &Connection, profile_id: i64, pin: &str) -> Result<bool>
 }
 
 pub fn has_any_admin(conn: &Connection) -> Result<bool> {
-    let count: i64 =
-        conn.query_row("SELECT COUNT(*) FROM profiles WHERE is_admin = 1", [], |row| {
-            row.get(0)
-        })?;
+    let count: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM profiles WHERE is_admin = 1",
+        [],
+        |row| row.get(0),
+    )?;
 
     Ok(count > 0)
 }

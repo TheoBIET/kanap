@@ -1,5 +1,4 @@
 use crate::errors::{AppError, Result};
-use tauri::Manager;
 use aes_gcm::{
     aead::{Aead, KeyInit},
     Aes256Gcm, Nonce,
@@ -7,6 +6,7 @@ use aes_gcm::{
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use rand::RngCore;
 use std::fs;
+use tauri::Manager;
 
 /// Encrypt plaintext using AES-256-GCM. Returns base64-encoded nonce + ciphertext.
 pub fn encrypt(plaintext: &str, key: &[u8; 32]) -> Result<String> {

@@ -19,8 +19,8 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
-            let db = services::database::init_db(app.handle())
-                .expect("Failed to initialize database");
+            let db =
+                services::database::init_db(app.handle()).expect("Failed to initialize database");
 
             let encryption_key = services::crypto::get_or_create_key(app.handle())
                 .expect("Failed to initialize encryption key");
@@ -41,7 +41,9 @@ pub fn run() {
                 let port = services::stream_server::start_stream_server().await;
                 eprintln!("Stream proxy server started on port {}", port);
                 let state = app_handle.state::<AppState>();
-                state.stream_server_port.store(port, std::sync::atomic::Ordering::Relaxed);
+                state
+                    .stream_server_port
+                    .store(port, std::sync::atomic::Ordering::Relaxed);
             });
 
             Ok(())

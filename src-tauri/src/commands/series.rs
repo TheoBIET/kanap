@@ -138,10 +138,13 @@ pub fn search_series(
         .map_err(|e| e.to_string())?;
 
     let items = stmt
-        .query_map(params![source.id, search_pattern, page_size, offset], |row| {
-            let json: String = row.get(0)?;
-            Ok(json)
-        })
+        .query_map(
+            params![source.id, search_pattern, page_size, offset],
+            |row| {
+                let json: String = row.get(0)?;
+                Ok(json)
+            },
+        )
         .map_err(|e| e.to_string())?
         .filter_map(|r| r.ok())
         .filter_map(|json| serde_json::from_str::<Series>(&json).ok())

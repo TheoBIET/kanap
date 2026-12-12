@@ -107,7 +107,8 @@ pub fn get_continue_watching(
                 duration: row.get(2)?,
                 name: row.get(3)?,
                 poster_path: row.get::<_, String>(4).unwrap_or_default(),
-                tmdb_id: row.get::<_, String>(5)
+                tmdb_id: row
+                    .get::<_, String>(5)
                     .unwrap_or_default()
                     .parse::<i64>()
                     .unwrap_or(0),
@@ -139,7 +140,8 @@ pub fn get_continue_watching(
                 duration: row.get(2)?,
                 name: row.get(3)?,
                 poster_path: row.get::<_, String>(4).unwrap_or_default(),
-                tmdb_id: row.get::<_, String>(5)
+                tmdb_id: row
+                    .get::<_, String>(5)
                     .unwrap_or_default()
                     .parse::<i64>()
                     .unwrap_or(0),
@@ -185,7 +187,8 @@ pub fn get_watch_again(
                 stream_type: "vod".to_string(),
                 name: row.get(1)?,
                 poster_path: row.get::<_, String>(2).unwrap_or_default(),
-                tmdb_id: row.get::<_, String>(3)
+                tmdb_id: row
+                    .get::<_, String>(3)
                     .unwrap_or_default()
                     .parse::<i64>()
                     .unwrap_or(0),
@@ -280,7 +283,8 @@ pub fn get_favorites(
                 stream_type: "vod".to_string(),
                 name: row.get(1)?,
                 poster_path: row.get::<_, String>(2).unwrap_or_default(),
-                tmdb_id: row.get::<_, String>(3)
+                tmdb_id: row
+                    .get::<_, String>(3)
                     .unwrap_or_default()
                     .parse::<i64>()
                     .unwrap_or(0),
@@ -307,7 +311,8 @@ pub fn get_favorites(
                 stream_type: "series".to_string(),
                 name: row.get(1)?,
                 poster_path: row.get::<_, String>(2).unwrap_or_default(),
-                tmdb_id: row.get::<_, String>(3)
+                tmdb_id: row
+                    .get::<_, String>(3)
                     .unwrap_or_default()
                     .parse::<i64>()
                     .unwrap_or(0),
