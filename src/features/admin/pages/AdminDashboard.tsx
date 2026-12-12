@@ -22,8 +22,11 @@ export function AdminDashboard() {
   const profiles = profilesQuery.data ?? [];
   const adminCount = profiles.filter((p) => p.is_admin).length;
   const failed = sourcesQuery.isError || profilesQuery.isError;
-  const pending = (query: { isPending: boolean; isError: boolean }, text: string) =>
-    query.isPending ? '…' : query.isError ? '—' : text;
+  const pending = (query: { isPending: boolean; isError: boolean }, text: string) => {
+    if (query.isPending) return '…';
+    if (query.isError) return '—';
+    return text;
+  };
 
   const cards = [
     {

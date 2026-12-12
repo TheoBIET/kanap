@@ -99,7 +99,9 @@ export function PlayerControls({
 }: PlayerControlsProps) {
   const { t } = useTranslation();
   const percent = (value: number) => (duration > 0 ? Math.min(100, (value / duration) * 100) : 0);
-  const VolumeIcon = isMuted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
+  let VolumeIcon = Volume2;
+  if (isMuted || volume === 0) VolumeIcon = VolumeX;
+  else if (volume < 0.5) VolumeIcon = Volume1;
 
   return (
     <>

@@ -22,7 +22,7 @@ export function targetKey(target: PlayerTarget) {
 }
 
 /** Saved position worth resuming from: started, and not finished. */
-export function resumePosition(progress: WatchProgress | null | undefined): number {
+export function resumePosition(progress: Pick<WatchProgress, 'progress' | 'duration'> | null | undefined): number {
   if (!progress || progress.duration <= 0) return 0;
   const ratio = progress.progress / progress.duration;
   return progress.progress > 30 && ratio < 0.92 ? progress.progress : 0;
@@ -62,6 +62,12 @@ function prepare(
 
 export type LoadingKey = 'player.loading_movie' | 'player.loading_episode' | 'player.loading_channel';
 
+const LOADING_KEYS: Record<PlayerTarget['kind'], LoadingKey> = {
+  movie: 'player.loading_movie',
+  episode: 'player.loading_episode',
+  live: 'player.loading_channel',
+};
+
 interface State {
   session: PlayerSession | null;
   /** Position to start at, in seconds of the whole title. */
@@ -91,13 +97,13 @@ export function usePlayerSession(profileId: number | undefined, target: PlayerTa
 
   useEffect(() => {
     if (!profileId) return;
+    const pid = profileId;
     const request = ++requestRef.current;
     const current = () => request === requestRef.current;
     const lang = languageRef.current;
     setState((s) => ({ ...s, loading: true, error: null }));
 
     async function load(): Promise<{ session: PlayerSession; startTime: number }> {
-      const pid = profileId!;
       if (target.kind === 'live') {
         const channel = await invoke<LiveStream | null>('get_live_stream_by_id', {
           profileId: pid,
@@ -254,9 +260,7 @@ export function usePlayerSession(profileId: number | undefined, target: PlayerTa
         const stream = await prepare(profileId, session.type, id, session.containerExtension, time, audioStreamIndex);
         if (request !== requestRef.current) return;
         setState((s) =>
-          s.session && s.session.type !== 'live'
-            ? { ...s, session: { ...s.session, stream } as PlayerSession, startTime: time }
-            : s,
+          s.session && s.session.type !== 'live' ? { ...s, session: { ...s.session, stream }, startTime: time } : s,
         );
       } catch (error) {
         if (request === requestRef.current) setState((s) => ({ ...s, error }));
@@ -267,12 +271,7 @@ export function usePlayerSession(profileId: number | undefined, target: PlayerTa
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
-  const loadingKey: LoadingKey =
-    target.kind === 'movie'
-      ? 'player.loading_movie'
-      : target.kind === 'episode'
-        ? 'player.loading_episode'
-        : 'player.loading_channel';
+  const loadingKey = LOADING_KEYS[target.kind];
 
   return { ...state, loadingKey, restartAt, retry };
 }

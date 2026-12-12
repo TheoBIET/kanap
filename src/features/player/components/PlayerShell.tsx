@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { invalidateWatch } from '@/shared/api/invalidate';
 import { Spinner } from '@/shared/components/Spinner';
 import { useProfileStore } from '@/shared/stores/profileStore';
-import type { MediaTrack } from '@/shared/types/player';
+import type { MediaTrack, PlayerSession } from '@/shared/types/player';
 import type { SeriesInfo } from '@/shared/types/xtream';
 
 import { sortEpisodes, usePlayerSession, type PlayerTarget } from '../hooks/usePlayerSession';
@@ -23,6 +23,18 @@ function mergeTracks(primary: MediaTrack[], secondary: MediaTrack[]) {
   const byId = new Map<string, MediaTrack>();
   for (const track of [...primary, ...secondary]) byId.set(track.id, track);
   return Array.from(byId.values());
+}
+
+/** The watch-progress type of a session; live channels have no progress. */
+function progressStreamType(session: PlayerSession | null): 'vod' | 'series_episode' | null {
+  if (!session || session.type === 'live') return null;
+  return session.type === 'movie' ? 'vod' : 'series_episode';
+}
+
+function progressStreamId(session: PlayerSession | null): number | null {
+  if (session?.type === 'movie') return session.vodId;
+  if (session?.type === 'episode') return session.episodeId;
+  return null;
 }
 
 function episodeCode(season: number, episode: number) {
@@ -94,8 +106,8 @@ export function PlayerShell(target: PlayerTarget) {
   const lastSaveRef = useRef(0);
   const positionRef = useRef<{ time: number; duration: number } | null>(null);
   // Primitive deps: a restart (seek, audio track) keeps the same target.
-  const streamType = !session || session.type === 'live' ? null : session.type === 'movie' ? 'vod' : 'series_episode';
-  const streamId = session?.type === 'movie' ? session.vodId : session?.type === 'episode' ? session.episodeId : null;
+  const streamType = progressStreamType(session);
+  const streamId = progressStreamId(session);
   const seriesId = session?.type === 'episode' ? session.seriesId : null;
   const progressTarget = useMemo(
     () => (streamType && streamId !== null ? { streamId, streamType, seriesId } : null),

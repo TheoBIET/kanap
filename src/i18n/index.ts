@@ -7,11 +7,15 @@ import fr from './fr.json';
 export const SUPPORTED_LOCALES = ['fr', 'en'] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
+function isLocale(value: string): value is Locale {
+  return (SUPPORTED_LOCALES as readonly string[]).includes(value);
+}
+
 /** The saved locale wins; otherwise French on French systems, English elsewhere. */
 export function resolveLocale(saved: string | null | undefined, systemLanguage: string): Locale {
   const normalized = saved?.slice(0, 2).toLowerCase();
-  if (normalized && (SUPPORTED_LOCALES as readonly string[]).includes(normalized)) {
-    return normalized as Locale;
+  if (normalized && isLocale(normalized)) {
+    return normalized;
   }
   return systemLanguage.toLowerCase().startsWith('fr') ? 'fr' : 'en';
 }

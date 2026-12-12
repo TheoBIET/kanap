@@ -41,7 +41,8 @@ export function SourcePickerSheet({ onClose, sources, onSelect, currentStreamId,
     };
   }, [onClose]);
 
-  const sorted = [...sources].sort((a, b) => (a.is_recommended === b.is_recommended ? 0 : a.is_recommended ? -1 : 1));
+  // Recommended sources first; the sort is stable, so the order is kept otherwise.
+  const sorted = [...sources].sort((a, b) => Number(b.is_recommended) - Number(a.is_recommended));
 
   return (
     <div

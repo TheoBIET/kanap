@@ -44,6 +44,21 @@ interface SourceFormData {
 
 type ConnectionStatus = 'idle' | 'testing' | 'success' | 'failed';
 
+const TEST_BUTTON_CLASSES: Record<ConnectionStatus, string> = {
+  idle: '',
+  testing: '',
+  success: 'border-success/30 bg-success/5',
+  failed: 'border-accent/30',
+};
+
+/** The i18n key of the sync phase named in a progress label, if any. */
+function syncPhaseKey(label: string) {
+  if (label.includes('live')) return 'onboarding.syncing_live';
+  if (label.includes('vod')) return 'onboarding.syncing_vod';
+  if (label.includes('series')) return 'onboarding.syncing_series';
+  return null;
+}
+
 const LANGUAGE_NAMES: Record<Locale, { flag: string; name: string }> = {
   fr: { flag: '🇫🇷', name: 'Français' },
   en: { flag: '🇬🇧', name: 'English' },
@@ -103,6 +118,7 @@ export function SetupPage() {
   // Step 5: Sync
   const [syncPercentage, setSyncPercentage] = useState(0);
   const [syncLabel, setSyncLabel] = useState('');
+  const syncPhase = syncPhaseKey(syncLabel);
   const [syncCounts, setSyncCounts] = useState({ live: 0, vod: 0, series: 0 });
   const [syncDone, setSyncDone] = useState(false);
   const [syncError, setSyncError] = useState('');
@@ -472,13 +488,7 @@ export function SetupPage() {
                 <Button
                   type="button"
                   variant="secondary"
-                  className={`w-full ${
-                    connectionStatus === 'success'
-                      ? 'border-success/30 bg-success/5'
-                      : connectionStatus === 'failed'
-                        ? 'border-accent/30'
-                        : ''
-                  }`}
+                  className={`w-full ${TEST_BUTTON_CLASSES[connectionStatus]}`}
                   isLoading={connectionStatus === 'testing'}
                   onClick={() => void handleTestConnection()}
                 >
@@ -595,15 +605,7 @@ export function SetupPage() {
                   <CircularProgress percentage={syncPercentage} />
                   <div className="text-center">
                     <p className="text-lg text-white">{t('onboarding.preparing')}</p>
-                    <p className="mt-1 text-sm text-text-muted">
-                      {syncLabel.includes('live')
-                        ? t('onboarding.syncing_live')
-                        : syncLabel.includes('vod')
-                          ? t('onboarding.syncing_vod')
-                          : syncLabel.includes('series')
-                            ? t('onboarding.syncing_series')
-                            : ''}
-                    </p>
+                    <p className="mt-1 text-sm text-text-muted">{syncPhase ? t(syncPhase) : ''}</p>
                     <p className="mt-3 font-mono text-xs text-text-muted">
                       {syncCounts.live > 0 &&
                         t('onboarding.channels_loaded', {

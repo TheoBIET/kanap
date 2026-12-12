@@ -19,6 +19,12 @@ interface PinDialogProps {
 const PIN_LENGTH = 4;
 const KEYPAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
+function pinCellClass(hasError: boolean, isCurrent: boolean) {
+  if (hasError) return 'border-error bg-error/10';
+  if (isCurrent) return 'border-accent bg-bg-secondary shadow-[0_0_12px_var(--color-accent-muted)]';
+  return 'border-border bg-bg-secondary/60';
+}
+
 /**
  * PIN entry that works with a keyboard (digits, Backspace, Escape) and with a
  * TV remote (on-screen keypad reachable with the arrows).
@@ -136,11 +142,7 @@ export function PinDialog({ profile, subtitle, onSuccess, onCancel }: PinDialogP
               key={i}
               className={cn(
                 'flex h-14 w-12 items-center justify-center rounded-lg border-2 transition-all duration-200',
-                error
-                  ? 'border-error bg-error/10'
-                  : pin.length === i
-                    ? 'border-accent bg-bg-secondary shadow-[0_0_12px_var(--color-accent-muted)]'
-                    : 'border-border bg-bg-secondary/60',
+                pinCellClass(error, pin.length === i),
               )}
             >
               {pin[i] ? <span className="h-2.5 w-2.5 rounded-full bg-white" /> : null}

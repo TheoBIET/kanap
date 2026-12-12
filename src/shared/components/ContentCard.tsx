@@ -17,6 +17,27 @@ const CARD_WIDTH_REM = 11.25;
 const CARD_HEIGHT_REM = CARD_WIDTH_REM * 1.5;
 const EXPANDED_WIDTH_REM = (CARD_HEIGHT_REM * 16) / 9;
 
+/** The poster of a collapsed card, or its title when there is none. */
+function CardArtwork({ poster, title }: { poster: string | undefined; title: string }) {
+  if (poster) {
+    return (
+      <img
+        src={poster}
+        alt=""
+        className="absolute inset-0 h-full w-full object-cover"
+        loading="lazy"
+        decoding="async"
+      />
+    );
+  }
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center">
+      <Film size={28} className="text-text-muted/50" />
+      <span className="line-clamp-2 text-xs text-text-muted">{title}</span>
+    </div>
+  );
+}
+
 /**
  * A TMDB-backed card (home rows, "similar" rows). The card is a link; after a
  * short hover or focus it widens into a muted trailer preview.
@@ -29,6 +50,7 @@ export function ContentCard({ item }: { item: HomeRowItem }) {
 
   const poster = tmdbPoster(item.poster_path);
   const backdrop = tmdbBackdrop(item.backdrop_path, 'w780');
+  const previewImage = backdrop ?? poster;
   const path = item.stream_type === 'vod' ? `/movies/${item.stream_id}` : `/series/${item.stream_id}`;
   const favorite = isFavorite(item.stream_type, item.stream_id);
   const year = item.release_date?.split('-')[0];
@@ -75,7 +97,7 @@ export function ContentCard({ item }: { item: HomeRowItem }) {
       onMouseLeave={collapse}
       onFocus={schedulePreview}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) collapse();
+        if (!event.currentTarget.contains(event.relatedTarget)) collapse();
       }}
     >
       <Link
@@ -98,9 +120,10 @@ export function ContentCard({ item }: { item: HomeRowItem }) {
                   aria-hidden="true"
                   title={item.title}
                 />
-              ) : (backdrop ?? poster) ? (
+              ) : null}
+              {!trailerKey && previewImage ? (
                 <img
-                  src={backdrop ?? poster}
+                  src={previewImage}
                   alt=""
                   className="animate-page-in absolute inset-0 h-full w-full object-cover"
                 />
@@ -121,19 +144,8 @@ export function ContentCard({ item }: { item: HomeRowItem }) {
                 </div>
               </div>
             </div>
-          ) : poster ? (
-            <img
-              src={poster}
-              alt=""
-              className="absolute inset-0 h-full w-full object-cover"
-              loading="lazy"
-              decoding="async"
-            />
           ) : (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center">
-              <Film size={28} className="text-text-muted/50" />
-              <span className="line-clamp-2 text-xs text-text-muted">{item.title}</span>
-            </div>
+            <CardArtwork poster={poster} title={item.title} />
           )}
 
           {!expanded && item.vote_average > 0 && (

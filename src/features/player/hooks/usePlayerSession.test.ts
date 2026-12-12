@@ -17,11 +17,11 @@ const episode = (id: string, season: number, episode_num: number) =>
 
 describe('resumePosition', () => {
   it('resumes a started, unfinished title', () => {
-    expect(resumePosition({ progress: 600, duration: 3000 } as never)).toBe(600);
+    expect(resumePosition({ progress: 600, duration: 3000 })).toBe(600);
   });
   it('starts over when barely started or finished', () => {
-    expect(resumePosition({ progress: 10, duration: 3000 } as never)).toBe(0);
-    expect(resumePosition({ progress: 2900, duration: 3000 } as never)).toBe(0);
+    expect(resumePosition({ progress: 10, duration: 3000 })).toBe(0);
+    expect(resumePosition({ progress: 2900, duration: 3000 })).toBe(0);
     expect(resumePosition(null)).toBe(0);
   });
 });

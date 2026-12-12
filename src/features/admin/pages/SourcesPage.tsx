@@ -65,7 +65,7 @@ export function SourcesPage() {
         }),
       );
       setLoadError(null);
-      setSourceStats(Object.fromEntries(entries.filter((entry) => entry !== null)) as Record<number, SourceStats>);
+      setSourceStats(Object.fromEntries(entries.filter((entry) => entry !== null)));
     } catch (error) {
       setLoadError(error);
     } finally {

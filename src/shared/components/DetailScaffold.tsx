@@ -71,22 +71,26 @@ export function DetailScaffold({
   children: ReactNode;
 }) {
   const failed = status === 'error' || status === 'detail-error' || status === 'no-source';
+  let body: ReactNode = children;
+  if (status === 'no-source') {
+    body = (
+      <div className="flex min-h-full items-center justify-center pt-20">
+        <NoSourceState />
+      </div>
+    );
+  } else if (failed) {
+    body = (
+      <div className="flex min-h-full items-center justify-center pt-20">
+        <QueryErrorState error={error} onRetry={onRetry} />
+      </div>
+    );
+  }
   return (
     <div className="relative h-full overflow-y-auto" data-scroll-container>
       <div className={cn('absolute top-24 left-[var(--page-gutter)] z-20', failed && 'fixed')}>
         <BackButton onClick={onBack} />
       </div>
-      {status === 'no-source' ? (
-        <div className="flex min-h-full items-center justify-center pt-20">
-          <NoSourceState />
-        </div>
-      ) : failed ? (
-        <div className="flex min-h-full items-center justify-center pt-20">
-          <QueryErrorState error={error} onRetry={onRetry} />
-        </div>
-      ) : (
-        children
-      )}
+      {body}
     </div>
   );
 }

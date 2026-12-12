@@ -68,6 +68,12 @@ function isTypingTarget(target: EventTarget | null) {
   );
 }
 
+function subtitlePosition(position: SubtitlePreferences['position']): CSSProperties {
+  if (position === 'top') return { top: '10%' };
+  if (position === 'center') return { top: '50%', transform: 'translate(-50%, -50%)' };
+  return { bottom: '9%' };
+}
+
 function subtitleStyle(preferences: SubtitlePreferences): CSSProperties {
   const fontFamily = {
     serif: "Georgia, Cambria, 'Times New Roman', serif",
@@ -76,14 +82,8 @@ function subtitleStyle(preferences: SubtitlePreferences): CSSProperties {
     'small-caps': "'Trebuchet MS', Verdana, sans-serif",
     sans: "Inter, 'Helvetica Neue', Arial, sans-serif",
   }[preferences.fontFamily];
-  const position =
-    preferences.position === 'top'
-      ? { top: '10%' }
-      : preferences.position === 'center'
-        ? { top: '50%', transform: 'translate(-50%, -50%)' }
-        : { bottom: '9%' };
   return {
-    ...position,
+    ...subtitlePosition(preferences.position),
     fontFamily,
     fontSize: `${(Math.max(50, preferences.size) / 100) * 1.6}rem`,
     color: preferences.textColor,
@@ -438,8 +438,9 @@ export function VideoPlayer({
     if (hls) {
       hls.subtitleTrack = selectedSubtitleTrackId?.startsWith('hls-subtitle:') ? index(selectedSubtitleTrackId) : -1;
     }
-    const nativeAudio = (video as (HTMLVideoElement & { audioTracks?: ArrayLike<{ enabled: boolean }> }) | null)
-      ?.audioTracks;
+    // Native audio tracks are missing from the DOM typings (and from Chromium).
+    const videoWithTracks: (HTMLVideoElement & { audioTracks?: ArrayLike<{ enabled: boolean }> }) | null = video;
+    const nativeAudio = videoWithTracks?.audioTracks;
     if (nativeAudio && selectedAudioTrackId?.startsWith('native-audio:')) {
       Array.from(nativeAudio).forEach((track, i) => {
         track.enabled = i === index(selectedAudioTrackId);
@@ -629,11 +630,11 @@ export function VideoPlayer({
           }
           return;
         }
-        if (!inControls || wasHidden) {
+        if (!focused || !inControls || wasHidden) {
           focusPrimaryControl();
           return;
         }
-        const next = findNextElement(focused!, direction);
+        const next = findNextElement(focused, direction);
         if (next) focusElement(next);
         return;
       }
@@ -696,7 +697,8 @@ export function VideoPlayer({
   const remaining = duration > 0 ? duration - currentTime : Number.POSITIVE_INFINITY;
   const showNextCard = !!onPlayNext && !!nextLabel && !nextDismissed && remaining <= NEXT_EPISODE_LEAD && !isLive;
 
-  const errorKey = externalError ? playerErrorKey(externalError) : mediaError ? playerErrorKey(mediaError) : null;
+  const shownError = externalError || mediaError;
+  const errorKey = shownError ? playerErrorKey(shownError) : null;
   const controlsVisible = showControls || !!activePanel || !isPlaying;
 
   return (

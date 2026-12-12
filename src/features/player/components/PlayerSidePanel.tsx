@@ -29,6 +29,33 @@ const TEXT_COLORS = ['#ffffff', '#facc15', '#22c55e', '#22d3ee', '#f472b6', '#11
 
 const BACKGROUND_COLORS = ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0.5)', 'rgba(0, 0, 0, 0.8)', 'rgba(0, 0, 0, 1)'];
 
+const PANEL_TITLE_KEYS = {
+  info: 'player.info',
+  subtitles: 'player.subtitles',
+  audio: 'player.audio',
+} as const;
+
+function previewFontFamily(fontFamily: SubtitlePreferences['fontFamily']) {
+  switch (fontFamily) {
+    case 'serif':
+      return "Georgia, Cambria, 'Times New Roman', serif";
+    case 'mono':
+      return "'SFMono-Regular', Consolas, monospace";
+    case 'casual':
+      return "'Comic Sans MS', cursive";
+    case 'small-caps':
+      return "'Trebuchet MS', sans-serif";
+    default:
+      return "'Helvetica Neue', Arial, sans-serif";
+  }
+}
+
+function radioItemClass(disabled: boolean | undefined, selected: boolean) {
+  if (disabled) return 'cursor-not-allowed border-white/6 text-white/25';
+  if (selected) return 'border-accent/50 bg-accent/12 text-white';
+  return 'border-white/6 text-white/75 hover:border-white/12 hover:bg-white/[0.04]';
+}
+
 function PanelSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="border-t border-white/6 pt-5">
@@ -56,11 +83,7 @@ function RadioList({
           disabled={item.disabled}
           className={cn(
             'flex w-full items-start gap-3 rounded-2xl border px-4 py-3 text-left transition-colors',
-            item.disabled
-              ? 'cursor-not-allowed border-white/6 text-white/25'
-              : item.id === selectedId
-                ? 'border-accent/50 bg-accent/12 text-white'
-                : 'border-white/6 text-white/75 hover:border-white/12 hover:bg-white/[0.04]',
+            radioItemClass(item.disabled, item.id === selectedId),
           )}
         >
           <span className={cn('mt-1 h-2.5 w-2.5 rounded-full', item.id === selectedId ? 'bg-accent' : 'bg-white/20')} />
@@ -95,8 +118,7 @@ export function PlayerSidePanel({
   const { t } = useTranslation();
   const [liveSearch, setLiveSearch] = useState('');
 
-  const panelTitle =
-    activePanel === 'info' ? t('player.info') : activePanel === 'subtitles' ? t('player.subtitles') : t('player.audio');
+  const panelTitle = t(PANEL_TITLE_KEYS[activePanel]);
 
   const liveResults =
     session.type === 'live'
@@ -104,16 +126,7 @@ export function PlayerSidePanel({
       : [];
 
   const subtitlePreviewStyle = useMemo(() => {
-    const fontFamily =
-      subtitlePreferences.fontFamily === 'serif'
-        ? "Georgia, Cambria, 'Times New Roman', serif"
-        : subtitlePreferences.fontFamily === 'mono'
-          ? "'SFMono-Regular', Consolas, monospace"
-          : subtitlePreferences.fontFamily === 'casual'
-            ? "'Comic Sans MS', cursive"
-            : subtitlePreferences.fontFamily === 'small-caps'
-              ? "'Trebuchet MS', sans-serif"
-              : "'Helvetica Neue', Arial, sans-serif";
+    const fontFamily = previewFontFamily(subtitlePreferences.fontFamily);
 
     return {
       color: subtitlePreferences.textColor,
