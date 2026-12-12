@@ -40,7 +40,7 @@ export function focusInitialElement() {
   const focused = document.activeElement;
   if (focused && focused !== document.body && document.contains(focused)) return true;
   const scope = activeScope(null);
-  const preferred = (scope as ParentNode).querySelector<HTMLElement>('[data-autofocus]');
+  const preferred = scope.querySelector<HTMLElement>('[data-autofocus]');
   const target = preferred ?? focusableElements(scope)[0];
   if (target) {
     focusElement(target);

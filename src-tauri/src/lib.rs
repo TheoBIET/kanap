@@ -9,13 +9,14 @@ use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = tauri::Builder::default().plugin(tauri_plugin_opener::init());
-
-    // Self-update only exists on desktop; app stores update mobile builds.
-    #[cfg(desktop)]
-    let builder = builder
-        .plugin(tauri_plugin_updater::Builder::new().build())
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        // Relaunch after an update on desktop; leaving the app with Back on Android TV.
         .plugin(tauri_plugin_process::init());
+
+    // Self-update only exists on desktop; Android builds are updated by reinstalling the APK.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
 
     builder
         .setup(|app| {

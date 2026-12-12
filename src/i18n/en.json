@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "Kanap"
+    "name": "Kanap",
+    "press_back_to_exit": "Press Back again to leave Kanap"
   },
   "nav": {
     "home": "Home",
