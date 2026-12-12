@@ -3,48 +3,51 @@ use std::collections::HashMap;
 
 // --- Flexible deserializers for Xtream API inconsistencies ---
 
-/// Deserializes a value that can be an int, a string containing an int, or null → i64
-fn flex_i64<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Result<i64, D::Error> {
-    let v = serde_json::Value::deserialize(deserializer)?;
-    match &v {
-        serde_json::Value::Number(n) => n.as_i64().ok_or_else(|| serde::de::Error::custom("not i64")),
-        serde_json::Value::String(s) => {
-            if s.is_empty() { return Ok(0); }
-            s.parse::<i64>().map_err(serde::de::Error::custom)
-        }
-        serde_json::Value::Null => Ok(0),
-        _ => Err(serde::de::Error::custom(format!("expected i64, got {:?}", v))),
+/// Lenient number parsing: providers send ints, floats, strings, bools or null.
+/// A malformed value becomes 0 instead of failing the whole response.
+fn value_to_f64(v: &serde_json::Value) -> f64 {
+    match v {
+        serde_json::Value::Number(n) => n.as_f64().unwrap_or(0.0),
+        serde_json::Value::String(s) => s.trim().parse::<f64>().unwrap_or(0.0),
+        serde_json::Value::Bool(b) => f64::from(u8::from(*b)),
+        _ => 0.0,
     }
 }
 
-/// Deserializes a value that can be a float, a string, or null → f64
+/// Deserializes an int, a string containing a number, or null → i64
+fn flex_i64<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Result<i64, D::Error> {
+    let v = serde_json::Value::deserialize(deserializer)?;
+    Ok(match &v {
+        serde_json::Value::Number(n) => n.as_i64().unwrap_or_else(|| value_to_f64(&v) as i64),
+        serde_json::Value::String(s) => s.trim().parse::<i64>().unwrap_or_else(|_| value_to_f64(&v) as i64),
+        _ => value_to_f64(&v) as i64,
+    })
+}
+
+/// Deserializes a float, a string containing a number, or null → f64
 fn flex_f64<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Result<f64, D::Error> {
     let v = serde_json::Value::deserialize(deserializer)?;
-    match &v {
-        serde_json::Value::Number(n) => n.as_f64().ok_or_else(|| serde::de::Error::custom("not f64")),
-        serde_json::Value::String(s) => {
-            if s.is_empty() { return Ok(0.0); }
-            s.parse::<f64>().map_err(serde::de::Error::custom)
-        }
-        serde_json::Value::Null => Ok(0.0),
-        _ => Err(serde::de::Error::custom(format!("expected f64, got {:?}", v))),
-    }
+    let n = value_to_f64(&v);
+    Ok(if n.is_finite() { n } else { 0.0 })
 }
 
 /// Deserializes category_ids: can be [1,2], 1, "1", [], or null → Vec<i64>
 fn flex_vec_i64<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Vec<i64>, D::Error> {
     let v = serde_json::Value::deserialize(deserializer)?;
     match &v {
-        serde_json::Value::Array(arr) => {
-            Ok(arr.iter().filter_map(|item| match item {
+        serde_json::Value::Array(arr) => Ok(arr
+            .iter()
+            .filter_map(|item| match item {
                 serde_json::Value::Number(n) => n.as_i64(),
                 serde_json::Value::String(s) => s.parse::<i64>().ok(),
                 _ => None,
-            }).collect())
-        }
+            })
+            .collect()),
         serde_json::Value::Number(n) => Ok(vec![n.as_i64().unwrap_or(0)]),
         serde_json::Value::String(s) => {
-            if s.is_empty() { return Ok(vec![]); }
+            if s.is_empty() {
+                return Ok(vec![]);
+            }
             Ok(s.parse::<i64>().map(|v| vec![v]).unwrap_or_default())
         }
         serde_json::Value::Null => Ok(vec![]),
@@ -68,11 +71,16 @@ fn flex_string<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Resul
 fn flex_vec_string<'de, D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Vec<String>, D::Error> {
     let v = serde_json::Value::deserialize(deserializer)?;
     match &v {
-        serde_json::Value::Array(arr) => {
-            Ok(arr.iter().filter_map(|item| item.as_str().map(|s| s.to_string())).collect())
-        }
+        serde_json::Value::Array(arr) => Ok(arr
+            .iter()
+            .filter_map(|item| item.as_str().map(|s| s.to_string()))
+            .collect()),
         serde_json::Value::String(s) => {
-            if s.is_empty() { Ok(vec![]) } else { Ok(vec![s.clone()]) }
+            if s.is_empty() {
+                Ok(vec![])
+            } else {
+                Ok(vec![s.clone()])
+            }
         }
         serde_json::Value::Null => Ok(vec![]),
         _ => Ok(vec![]),
@@ -253,7 +261,11 @@ pub struct Series {
 impl Series {
     /// Get the release date, preferring release_date over releaseDate
     pub fn get_release_date(&self) -> &str {
-        if !self.release_date.is_empty() { &self.release_date } else { &self.release_date_alt }
+        if !self.release_date.is_empty() {
+            &self.release_date
+        } else {
+            &self.release_date_alt
+        }
     }
 }
 
@@ -371,4 +383,28 @@ pub struct EpgListing {
 pub struct ShortEpgResponse {
     #[serde(default)]
     pub epg_listings: Vec<EpgListing>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tolerates_inconsistent_provider_values() {
+        let json = r#"[
+            {"num": "3", "name": 12, "stream_id": "1001", "is_adult": "1", "category_id": 5},
+            {"num": 4.0, "name": "Chaîne", "stream_id": 1002, "is_adult": null, "category_id": null},
+            {"num": "n/a", "name": null, "stream_id": "1003", "is_adult": true}
+        ]"#;
+        let streams: Vec<LiveStream> = serde_json::from_str(json).unwrap();
+        assert_eq!(streams.len(), 3);
+        assert_eq!(streams[0].stream_id, 1001);
+        assert_eq!(streams[0].name, "12");
+        assert_eq!(streams[0].is_adult, 1);
+        assert_eq!(streams[0].category_id, "5");
+        assert_eq!(streams[1].num, 4);
+        assert_eq!(streams[2].num, 0);
+        assert_eq!(streams[2].name, "");
+        assert_eq!(streams[2].is_adult, 1);
+    }
 }

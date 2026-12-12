@@ -31,8 +31,7 @@ pub fn get_all(conn: &Connection) -> Result<Vec<Source>> {
 }
 
 pub fn get_by_id(conn: &Connection, id: i64) -> Result<Source> {
-    let mut stmt = conn
-        .prepare("SELECT id, name, url, username, created_at FROM sources WHERE id = ?1")?;
+    let mut stmt = conn.prepare("SELECT id, name, url, username, created_at FROM sources WHERE id = ?1")?;
 
     let source = stmt
         .query_row(params![id], |row| {
@@ -45,9 +44,7 @@ pub fn get_by_id(conn: &Connection, id: i64) -> Result<Source> {
             })
         })
         .map_err(|e| match e {
-            rusqlite::Error::QueryReturnedNoRows => {
-                AppError::NotFound(format!("Source with id {} not found", id))
-            }
+            rusqlite::Error::QueryReturnedNoRows => AppError::NotFound(format!("Source with id {} not found", id)),
             other => AppError::Database(other.to_string()),
         })?;
 
@@ -66,7 +63,12 @@ pub fn create(
 
     conn.execute(
         "INSERT INTO sources (name, url, username, password_encrypted) VALUES (?1, ?2, ?3, ?4)",
-        params![name, url, username, password_encrypted],
+        params![
+            name.trim(),
+            url.trim().trim_end_matches('/'),
+            username.trim(),
+            password_encrypted
+        ],
     )?;
 
     let id = conn.last_insert_rowid();
@@ -86,27 +88,19 @@ pub fn update(
     get_by_id(conn, id)?;
 
     if let Some(name) = name {
-        conn.execute(
-            "UPDATE sources SET name = ?1 WHERE id = ?2",
-            params![name, id],
-        )?;
+        conn.execute("UPDATE sources SET name = ?1 WHERE id = ?2", params![name, id])?;
     }
 
     if let Some(url) = url {
-        conn.execute(
-            "UPDATE sources SET url = ?1 WHERE id = ?2",
-            params![url, id],
-        )?;
+        conn.execute("UPDATE sources SET url = ?1 WHERE id = ?2", params![url, id])?;
     }
 
     if let Some(username) = username {
-        conn.execute(
-            "UPDATE sources SET username = ?1 WHERE id = ?2",
-            params![username, id],
-        )?;
+        conn.execute("UPDATE sources SET username = ?1 WHERE id = ?2", params![username, id])?;
     }
 
-    if let Some(password) = password {
+    // An empty password means "keep the stored one" (edit forms leave it blank).
+    if let Some(password) = password.filter(|p| !p.is_empty()) {
         let password_encrypted = crypto::encrypt(password, encryption_key)?;
         conn.execute(
             "UPDATE sources SET password_encrypted = ?1 WHERE id = ?2",
@@ -120,19 +114,13 @@ pub fn update(
 pub fn delete(conn: &Connection, id: i64) -> Result<()> {
     let affected = conn.execute("DELETE FROM sources WHERE id = ?1", params![id])?;
     if affected == 0 {
-        return Err(AppError::NotFound(format!(
-            "Source with id {} not found",
-            id
-        )));
+        return Err(AppError::NotFound(format!("Source with id {} not found", id)));
     }
-    Ok(())
+    // Profiles that used this source fall back to another one they have.
+    crate::models::profile_source::ensure_active_for_all(conn)
 }
 
-pub fn get_decrypted_password(
-    conn: &Connection,
-    id: i64,
-    encryption_key: &[u8; 32],
-) -> Result<String> {
+pub fn get_decrypted_password(conn: &Connection, id: i64, encryption_key: &[u8; 32]) -> Result<String> {
     let encrypted: String = conn
         .query_row(
             "SELECT password_encrypted FROM sources WHERE id = ?1",
@@ -140,9 +128,7 @@ pub fn get_decrypted_password(
             |row| row.get(0),
         )
         .map_err(|e| match e {
-            rusqlite::Error::QueryReturnedNoRows => {
-                AppError::NotFound(format!("Source with id {} not found", id))
-            }
+            rusqlite::Error::QueryReturnedNoRows => AppError::NotFound(format!("Source with id {} not found", id)),
             other => AppError::Database(other.to_string()),
         })?;
 

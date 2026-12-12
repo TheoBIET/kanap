@@ -271,8 +271,8 @@ pub struct HomeRowItem {
     pub vote_average: f64,
     pub release_date: String,
     pub overview: String,
-    pub stream_id: i64,       // Xtream stream_id for navigation (best/recommended)
-    pub stream_type: String,  // "vod" or "series"
+    pub stream_id: i64,      // Xtream stream_id for navigation (best/recommended)
+    pub stream_type: String, // "vod" or "series"
     #[serde(skip_serializing_if = "Option::is_none")]
     pub available_sources: Option<Vec<StreamSourceInfo>>,
 }
@@ -328,13 +328,18 @@ pub struct TmdbTvDetail {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ContinueWatchingItem {
+    /// Film id, or series id for series.
     pub stream_id: i64,
+    /// "vod" or "series".
     pub stream_type: String,
     pub name: String,
     pub poster_path: String,
     pub tmdb_id: i64,
     pub progress: f64,
     pub duration: f64,
+    /// For series: the episode to resume.
+    pub episode_id: Option<i64>,
+    pub last_watched: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -1,156 +1,200 @@
-import { useCallback, useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { useNavigate } from "@tanstack/react-router";
-import { invoke } from "@tauri-apps/api/core";
-import { Settings } from "lucide-react";
-import { DiceBearAvatar } from "../../../shared/components/DiceBearAvatar";
-import { Button } from "../../../shared/components/Button";
-import { Spinner } from "../../../shared/components/Spinner";
-import { SyncModal } from "../../../shared/components/SyncModal";
-import { useProfileStore } from "../../../shared/stores/profileStore";
-import { PinDialog } from "../components/PinDialog";
-import type { Profile, ProfileSource } from "../../../shared/types/profile";
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { invoke } from '@tauri-apps/api/core';
+import { AlertTriangle, ChevronLeft, RotateCcw, Settings, Shield } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { invalidateCatalog } from '@/shared/api/invalidate';
+import { activateProfile, profilesQueryOptions } from '@/shared/api/profiles';
+import { Button } from '@/shared/components/Button';
+import { DiceBearAvatar } from '@/shared/components/DiceBearAvatar';
+import { EmptyState } from '@/shared/components/EmptyState';
+import { SyncModal } from '@/shared/components/SyncModal';
+import type { Profile, ProfileSource } from '@/shared/types/profile';
+import { cn } from '@/shared/utils/cn';
+
+import { PinDialog } from '../components/PinDialog';
+
+type Mode = 'watch' | 'manage';
+
+interface PendingPin {
+  profile: Profile;
+  mode: Mode;
+}
 
 export function ProfileSelectPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { setActiveProfile } = useProfileStore();
-  const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [pinProfile, setPinProfile] = useState<Profile | null>(null);
+  const queryClient = useQueryClient();
+  const profilesQuery = useQuery({ ...profilesQueryOptions(), staleTime: 0 });
+  const [mode, setMode] = useState<Mode>('watch');
+  const [pendingPin, setPendingPin] = useState<PendingPin | null>(null);
   const [syncSourceId, setSyncSourceId] = useState<number | null>(null);
-  const [, setPendingProfile] = useState<Profile | null>(null);
 
-  const fetchProfiles = useCallback(async () => {
+  const profiles = profilesQuery.data ?? [];
+  const admins = profiles.filter((profile) => profile.is_admin);
+  const visibleProfiles = mode === 'manage' ? admins : profiles;
+
+  const enterAsViewer = async (profile: Profile) => {
+    activateProfile(queryClient, profile);
+
+    // First use of the active source: sync it before showing an empty catalog.
     try {
-      const result = await invoke<Profile[]>("get_profiles");
-      setProfiles(result);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchProfiles();
-  }, [fetchProfiles]);
-
-  const proceedWithProfile = async (profile: Profile) => {
-    setActiveProfile(profile);
-
-    // Check if active source needs sync
-    try {
-      const sources = await invoke<ProfileSource[]>("get_profile_sources", {
+      const sources = await invoke<ProfileSource[]>('get_profile_sources', {
         profileId: profile.id,
       });
-      const activeSource = sources.find((s) => s.is_active);
-      if (activeSource) {
-        const needsSync = await invoke<boolean>("needs_sync", {
-          sourceId: activeSource.id,
-        });
-        if (needsSync) {
-          setPendingProfile(profile);
-          setSyncSourceId(activeSource.id);
-          return;
-        }
+      const activeSource = sources.find((source) => source.is_active);
+      if (activeSource && (await invoke<boolean>('needs_sync', { sourceId: activeSource.id }))) {
+        setSyncSourceId(activeSource.id);
+        return;
       }
     } catch {
-      // If check fails, just navigate
+      // The catalog screens show their own error state if the source is broken.
     }
-
-    navigate({ to: "/home" });
+    void navigate({ to: '/home' });
   };
 
-  const handleProfileClick = (profile: Profile) => {
-    if (profile.has_pin) {
-      setPinProfile(profile);
-    } else {
-      proceedWithProfile(profile);
-    }
+  const enterAsAdmin = (profile: Profile) => {
+    activateProfile(queryClient, profile);
+    void navigate({ to: '/admin/profiles' });
+  };
+
+  const proceed = (profile: Profile, as: Mode) => {
+    if (as === 'manage') enterAsAdmin(profile);
+    else void enterAsViewer(profile);
+  };
+
+  const selectProfile = (profile: Profile, as: Mode = mode) => {
+    if (profile.has_pin) setPendingPin({ profile, mode: as });
+    else proceed(profile, as);
+  };
+
+  const startManaging = () => {
+    // A single administrator: no need to ask which one.
+    if (admins.length === 1) selectProfile(admins[0], 'manage');
+    else setMode('manage');
   };
 
   const handlePinSuccess = () => {
-    if (!pinProfile) return;
-    setPinProfile(null);
-    proceedWithProfile(pinProfile);
+    if (!pendingPin) return;
+    setPendingPin(null);
+    proceed(pendingPin.profile, pendingPin.mode);
   };
 
   const handleSyncComplete = () => {
     setSyncSourceId(null);
-    setPendingProfile(null);
-    navigate({ to: "/home" });
+    void invalidateCatalog(queryClient);
+    void navigate({ to: '/home' });
   };
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-bg-primary flex items-center justify-center">
-        <Spinner size="lg" />
-      </div>
-    );
-  }
 
   return (
     <div
-      className="min-h-screen bg-bg-primary flex flex-col items-center justify-center p-4"
-      style={{ background: "radial-gradient(ellipse at center, #1a1a1a 0%, #0D0D0D 70%)" }}
+      className="relative flex min-h-screen flex-col items-center justify-center bg-bg-primary px-6 py-16"
+      style={{ background: 'radial-gradient(ellipse at center, #1a1a1a 0%, #0D0D0D 70%)' }}
     >
-      <h1 className="text-5xl font-bold text-text-primary mb-12">
-        {t("profiles.who_watching")}
-      </h1>
+      <div data-tauri-drag-region className="absolute inset-x-0 top-0 h-10" />
 
-      {/* Profiles grid */}
-      <div className="flex flex-wrap justify-center gap-10 mb-14">
-        {profiles.map((profile) => (
-          <button
-            key={profile.id}
-            onClick={() => handleProfileClick(profile)}
-            className="group flex flex-col items-center gap-3 cursor-pointer focus:outline-none opacity-80 hover:opacity-100 transition-all duration-200"
-          >
-            <div className="rounded-full transition-all duration-200 group-hover:scale-110 group-hover:ring-2 group-hover:ring-accent group-hover:shadow-[0_0_24px_var(--color-accent-muted)] group-focus-visible:ring-2 group-focus-visible:ring-accent">
-              <DiceBearAvatar
-                style={profile.avatar_style}
-                seed={profile.avatar_seed}
-                size={120}
-              />
-            </div>
-            <span className="text-sm font-medium text-text-secondary group-hover:text-text-primary transition-colors">
-              {profile.name}
-            </span>
-          </button>
+      {profilesQuery.isPending && <ProfilesSkeleton />}
+
+      {profilesQuery.isError && (
+        <EmptyState
+          tone="error"
+          icon={AlertTriangle}
+          title={t('profiles.load_error')}
+          description={String(profilesQuery.error)}
+          actions={
+            <Button size="lg" onClick={() => void profilesQuery.refetch()} data-autofocus>
+              <RotateCcw size={18} />
+              {t('common.retry')}
+            </Button>
+          }
+        />
+      )}
+
+      {profilesQuery.isSuccess && (
+        <div className="animate-page-in flex flex-col items-center">
+          <h1 className="mb-3 text-center text-[clamp(2rem,3.5vw,3.5rem)] font-bold text-text-primary">
+            {mode === 'manage' ? t('profiles.choose_admin') : t('profiles.who_watching')}
+          </h1>
+          <p className={cn('mb-12 text-center text-sm text-text-muted', mode !== 'manage' && 'invisible')}>
+            {t('profiles.choose_admin_hint')}
+          </p>
+
+          <ul className="mb-14 flex flex-wrap justify-center gap-[clamp(1.5rem,3vw,3rem)]">
+            {visibleProfiles.map((profile, index) => (
+              <li key={profile.id}>
+                <button
+                  type="button"
+                  onClick={() => selectProfile(profile)}
+                  data-autofocus={index === 0 ? true : undefined}
+                  className="group flex cursor-pointer flex-col items-center gap-3 rounded-2xl p-3 outline-none"
+                >
+                  <span className="relative rounded-full opacity-85 transition-all duration-200 group-hover:scale-105 group-hover:opacity-100 group-hover:ring-2 group-hover:ring-white/80 group-focus-visible:opacity-100">
+                    <DiceBearAvatar
+                      style={profile.avatar_style}
+                      seed={profile.avatar_seed}
+                      size={128}
+                      className="h-[clamp(6rem,9vw,10rem)] w-[clamp(6rem,9vw,10rem)]"
+                    />
+                    {mode === 'manage' && (
+                      <span className="absolute -right-1 -bottom-1 flex h-8 w-8 items-center justify-center rounded-full bg-accent text-white shadow-lg">
+                        <Shield size={16} />
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-base font-medium text-text-secondary transition-colors group-hover:text-text-primary group-focus-visible:text-text-primary">
+                    {profile.name}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          {mode === 'manage' ? (
+            <Button variant="secondary" size="lg" onClick={() => setMode('watch')}>
+              <ChevronLeft size={18} />
+              {t('common.back')}
+            </Button>
+          ) : (
+            admins.length > 0 && (
+              <Button variant="secondary" size="lg" onClick={startManaging}>
+                <Settings size={18} />
+                {t('profiles.manage')}
+              </Button>
+            )
+          )}
+        </div>
+      )}
+
+      {pendingPin && (
+        <PinDialog
+          profile={pendingPin.profile}
+          subtitle={pendingPin.mode === 'manage' ? t('profiles.admin_pin_required') : undefined}
+          onSuccess={handlePinSuccess}
+          onCancel={() => setPendingPin(null)}
+        />
+      )}
+
+      {syncSourceId && (
+        <SyncModal sourceId={syncSourceId} onComplete={handleSyncComplete} onCancel={() => setSyncSourceId(null)} />
+      )}
+    </div>
+  );
+}
+
+function ProfilesSkeleton() {
+  return (
+    <div className="flex flex-col items-center" aria-hidden="true">
+      <div className="skeleton-shimmer mb-14 h-12 w-80 rounded-lg bg-bg-secondary" />
+      <div className="flex gap-12">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <div key={index} className="flex flex-col items-center gap-3">
+            <div className="skeleton-shimmer h-[clamp(6rem,9vw,10rem)] w-[clamp(6rem,9vw,10rem)] rounded-full bg-bg-secondary" />
+            <div className="skeleton-shimmer h-4 w-20 rounded bg-bg-secondary" />
+          </div>
         ))}
       </div>
-
-      {/* Manage profiles button */}
-      <Button
-        variant="ghost"
-        size="lg"
-        onClick={() => navigate({ to: "/admin/profiles" })}
-        className="gap-2 text-text-muted hover:text-text-secondary"
-      >
-        <Settings size={18} />
-        {t("profiles.manage")}
-      </Button>
-
-      {/* PIN dialog */}
-      {pinProfile && (
-        <PinDialog
-          profileId={pinProfile.id}
-          profileName={pinProfile.name}
-          onSuccess={handlePinSuccess}
-          onCancel={() => setPinProfile(null)}
-        />
-      )}
-
-      {/* Sync modal */}
-      {syncSourceId && (
-        <SyncModal
-          sourceId={syncSourceId}
-          onComplete={handleSyncComplete}
-          onCancel={() => {
-            setSyncSourceId(null);
-            setPendingProfile(null);
-          }}
-        />
-      )}
     </div>
   );
 }

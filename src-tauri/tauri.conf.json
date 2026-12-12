@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "xtreamed",
+  "productName": "Kanap",
   "version": "0.1.0",
-  "identifier": "com.thbiet.xtreamed",
+  "identifier": "dev.theobiet.kanap",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -12,25 +12,35 @@
   "app": {
     "windows": [
       {
-        "title": "",
-        "width": 800,
-        "height": 600,
-        "titleBarStyle": "Overlay"
+        "title": "Kanap",
+        "width": 1440,
+        "height": 900,
+        "titleBarStyle": "Overlay",
+        "minWidth": 960,
+        "minHeight": 600,
+        "center": true,
+        "backgroundColor": "#0D0D0D"
       }
     ],
     "security": {
       "csp": null
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZGMTg1MkNBODEzRDk1M0UKUldRK2xUMkJ5bElZLzF0SVM5VG5ycjRwOEZvY2RZNXcrdk1zTVNqdTFGV3pObys1U2ZQZEdDa1IK",
+      "endpoints": ["https://github.com/TheoBIET/kanap/releases/latest/download/latest.json"],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": "all",
-    "icon": [
-      "icons/32x32.png",
-      "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.icns",
-      "icons/icon.ico"
-    ]
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "category": "Entertainment",
+    "shortDescription": "Your IPTV, on the couch.",
+    "longDescription": "Kanap turns an Xtream Codes IPTV subscription into a streaming app: profiles, a catalogue enriched with TMDB, resume where you stopped, and a player made for the remote."
   }
 }

@@ -1,14 +1,24 @@
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface CinematicSplashProps {
   onComplete: () => void;
 }
 
-const LETTERS = "XTREAMED".split("");
+const LETTERS = 'KANAP'.split('');
 const LETTER_STAGGER_MS = 60;
 const PARTICLE_COUNT = 10;
 
+// Drawn once per app run: render stays pure and re-renders don't reshuffle.
+const PARTICLES = Array.from({ length: PARTICLE_COUNT }, () => ({
+  left: 30 + Math.random() * 40,
+  delay: 2500 + Math.random() * 800,
+  duration: 1500 + Math.random() * 1000,
+  size: 2 + Math.random() * 3,
+}));
+
 export function CinematicSplash({ onComplete }: CinematicSplashProps) {
+  const { t } = useTranslation();
   const calledRef = useRef(false);
 
   const complete = useCallback(() => {
@@ -19,7 +29,7 @@ export function CinematicSplash({ onComplete }: CinematicSplashProps) {
 
   // Skip for reduced motion
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (mq.matches) {
       complete();
     }
@@ -28,11 +38,11 @@ export function CinematicSplash({ onComplete }: CinematicSplashProps) {
   // Skip on click or keypress
   useEffect(() => {
     const handleSkip = () => complete();
-    window.addEventListener("click", handleSkip);
-    window.addEventListener("keydown", handleSkip);
+    window.addEventListener('click', handleSkip);
+    window.addEventListener('keydown', handleSkip);
     return () => {
-      window.removeEventListener("click", handleSkip);
-      window.removeEventListener("keydown", handleSkip);
+      window.removeEventListener('click', handleSkip);
+      window.removeEventListener('keydown', handleSkip);
     };
   }, [complete]);
 
@@ -73,9 +83,9 @@ export function CinematicSplash({ onComplete }: CinematicSplashProps) {
         }
       `}</style>
       <div
-        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black select-none cursor-pointer"
+        className="fixed inset-0 z-50 flex cursor-pointer flex-col items-center justify-center bg-black select-none"
         style={{
-          animation: "cs-fadeout 500ms ease-in 4000ms forwards",
+          animation: 'cs-fadeout 500ms ease-in 4000ms forwards',
         }}
       >
         {/* Radial halo */}
@@ -84,9 +94,8 @@ export function CinematicSplash({ onComplete }: CinematicSplashProps) {
           style={{
             width: 400,
             height: 400,
-            background:
-              "radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%)",
-            animation: "cs-halo 1000ms ease-out forwards",
+            background: 'radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%)',
+            animation: 'cs-halo 1000ms ease-out forwards',
             opacity: 0,
           }}
         />
@@ -95,8 +104,8 @@ export function CinematicSplash({ onComplete }: CinematicSplashProps) {
         <div
           className="relative flex items-center justify-center"
           style={{
-            animation: "cs-spacing 1500ms ease-out 1000ms both",
-            letterSpacing: "0.3em",
+            animation: 'cs-spacing 1500ms ease-out 1000ms both',
+            letterSpacing: '0.3em',
           }}
         >
           {LETTERS.map((letter, i) => (
@@ -106,7 +115,7 @@ export function CinematicSplash({ onComplete }: CinematicSplashProps) {
               style={{
                 opacity: 0,
                 animation: `cs-letter-in 500ms ease-out ${1000 + i * LETTER_STAGGER_MS}ms forwards`,
-                display: "inline-block",
+                display: 'inline-block',
               }}
             >
               {letter}
@@ -119,21 +128,17 @@ export function CinematicSplash({ onComplete }: CinematicSplashProps) {
           className="mt-4 text-text-muted"
           style={{
             fontSize: 14,
-            letterSpacing: "0.15em",
+            letterSpacing: '0.15em',
             opacity: 0,
-            animation: "cs-tagline 600ms ease-out 2500ms forwards",
+            animation: 'cs-tagline 600ms ease-out 2500ms forwards',
           }}
         >
-          Votre cinéma, chez vous
+          {t('onboarding.splash_tagline')}
         </p>
 
         {/* Particles */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          {Array.from({ length: PARTICLE_COUNT }).map((_, i) => {
-            const left = 30 + Math.random() * 40;
-            const delay = 2500 + Math.random() * 800;
-            const duration = 1500 + Math.random() * 1000;
-            const size = 2 + Math.random() * 3;
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          {PARTICLES.map(({ left, delay, duration, size }, i) => {
             return (
               <div
                 key={i}
@@ -142,8 +147,8 @@ export function CinematicSplash({ onComplete }: CinematicSplashProps) {
                   width: size,
                   height: size,
                   left: `${left}%`,
-                  top: "55%",
-                  background: "rgba(255,255,255,0.15)",
+                  top: '55%',
+                  background: 'rgba(255,255,255,0.15)',
                   opacity: 0,
                   animation: `cs-particle ${duration}ms ease-out ${delay}ms forwards`,
                 }}

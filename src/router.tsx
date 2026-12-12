@@ -1,175 +1,184 @@
-import {
-  createRouter,
-  createRootRoute,
-  createRoute,
-  redirect,
-} from "@tanstack/react-router";
-import { invoke } from "@tauri-apps/api/core";
-import { AppLayout } from "./shared/components/AppLayout";
-import { SetupPage } from "./features/auth/pages/SetupPage";
-import { ProfileSelectPage } from "./features/profiles/pages/ProfileSelectPage";
-import { PinPage } from "./features/profiles/pages/PinPage";
-import { HomePage } from "./features/home/pages/HomePage";
-import { AdminLayout } from "./features/admin/pages/AdminLayout";
-import { SourcesPage } from "./features/admin/pages/SourcesPage";
-import { ProfilesManagePage } from "./features/admin/pages/ProfilesManagePage";
-import { SettingsPage } from "./features/admin/pages/SettingsPage";
-import { AdminDashboard } from "./features/admin/pages/AdminDashboard";
-import { LivePage } from "./features/live/pages/LivePage";
-import { LivePlayerPage } from "./features/live/pages/LivePlayerPage";
-import { MoviesPage } from "./features/movies/pages/MoviesPage";
-import { MovieDetailPage } from "./features/movies/pages/MovieDetailPage";
-import { MoviePlayerPage } from "./features/movies/pages/MoviePlayerPage";
-import { SeriesPage } from "./features/series/pages/SeriesPage";
-import { SeriesDetailPage } from "./features/series/pages/SeriesDetailPage";
-import { EpisodePlayerPage } from "./features/series/pages/EpisodePlayerPage";
+import type { QueryClient } from '@tanstack/react-query';
+import { createRouter, createRootRouteWithContext, createRoute, redirect } from '@tanstack/react-router';
+import { invoke } from '@tauri-apps/api/core';
 
-// Root route
-const rootRoute = createRootRoute();
+import { AdminDashboard } from '@/features/admin/pages/AdminDashboard';
+import { AdminLayout } from '@/features/admin/pages/AdminLayout';
+import { ProfilesManagePage } from '@/features/admin/pages/ProfilesManagePage';
+import { SettingsPage } from '@/features/admin/pages/SettingsPage';
+import { SourcesPage } from '@/features/admin/pages/SourcesPage';
+import { SetupPage } from '@/features/auth/pages/SetupPage';
+import { HomePage } from '@/features/home/pages/HomePage';
+import { LivePage } from '@/features/live/pages/LivePage';
+import { MovieDetailPage } from '@/features/movies/pages/MovieDetailPage';
+import { MoviesPage } from '@/features/movies/pages/MoviesPage';
+import { EpisodePlayerPage } from '@/features/player/pages/EpisodePlayerPage';
+import { LivePlayerPage } from '@/features/player/pages/LivePlayerPage';
+import { MoviePlayerPage } from '@/features/player/pages/MoviePlayerPage';
+import { ProfileSelectPage } from '@/features/profiles/pages/ProfileSelectPage';
+import { SeriesDetailPage } from '@/features/series/pages/SeriesDetailPage';
+import { SeriesPage } from '@/features/series/pages/SeriesPage';
+import { accessRedirect, toError, type AccessRequirement } from '@/shared/api/guards';
+import { syncActiveProfile } from '@/shared/api/profiles';
+import { queryClient } from '@/shared/api/queryClient';
+import { AppLayout } from '@/shared/components/AppLayout';
+import { RootLayout } from '@/shared/components/RootLayout';
+import { NotFoundScreen, RouteErrorScreen } from '@/shared/components/RouteFallbacks';
+import { useProfileStore } from '@/shared/stores/profileStore';
 
-// Setup route (first launch)
-const setupRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/setup",
-  component: SetupPage,
-});
+interface RouterContext {
+  queryClient: QueryClient;
+}
 
-// Profile selection route
-const profilesRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/profiles",
-  component: ProfileSelectPage,
-});
+async function isFirstLaunch() {
+  try {
+    return await invoke<boolean>('is_first_launch');
+  } catch (error) {
+    // Tauri rejects with strings: surface a real Error to the error screen.
+    throw toError(error);
+  }
+}
 
-// Pin page route
-const pinRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/profiles/$profileId/pin",
-  component: PinPage,
-});
+/** Redirects unless the active profile (refreshed from the backend) qualifies. */
+async function requireAccess(client: QueryClient, requirement: AccessRequirement) {
+  let profile = useProfileStore.getState().activeProfile;
+  try {
+    profile = await syncActiveProfile(client);
+  } catch {
+    // Backend unreachable: trust the stored profile rather than locking out.
+  }
+  const target = accessRedirect(profile, requirement);
+  if (target) throw redirect({ to: target });
+}
 
-// App layout (with sidebar) — parent for authenticated routes
-const appLayoutRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  id: "app",
-  component: AppLayout,
-});
-
-// Home route
-const homeRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: "/home",
-  component: HomePage,
-});
-
-// Live TV routes
-const liveRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: "/live",
-  component: LivePage,
-});
-
-const livePlayerRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: "/live/$streamId",
-  component: LivePlayerPage,
-});
-
-// Movies routes
-const moviesRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: "/movies",
-  component: MoviesPage,
-});
-
-const movieDetailRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: "/movies/$vodId",
-  component: MovieDetailPage,
-});
-
-const moviePlayerRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: "/movies/$vodId/play",
-  component: MoviePlayerPage,
-});
-
-// Series routes
-const seriesRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: "/series",
-  component: SeriesPage,
-});
-
-const seriesDetailRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: "/series/$seriesId",
-  component: SeriesDetailPage,
-});
-
-const episodePlayerRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: "/series/$seriesId/$episodeId",
-  component: EpisodePlayerPage,
-});
-
-// Admin layout route
-const adminRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: "/admin",
-  component: AdminLayout,
-});
-
-const adminIndexRoute = createRoute({
-  getParentRoute: () => adminRoute,
-  path: "/",
-  component: AdminDashboard,
-});
-
-const adminSourcesRoute = createRoute({
-  getParentRoute: () => adminRoute,
-  path: "/sources",
-  component: SourcesPage,
-});
-
-const adminProfilesRoute = createRoute({
-  getParentRoute: () => adminRoute,
-  path: "/profiles",
-  component: ProfilesManagePage,
-});
-
-const adminSettingsRoute = createRoute({
-  getParentRoute: () => adminRoute,
-  path: "/settings",
-  component: SettingsPage,
+const rootRoute = createRootRouteWithContext<RouterContext>()({
+  component: RootLayout,
 });
 
 // Index route — redirects based on app state
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/",
+  path: '/',
   beforeLoad: async () => {
-    try {
-      const isFirst = await invoke<boolean>("is_first_launch");
-      if (isFirst) {
-        throw redirect({ to: "/setup" });
-      }
-    } catch (e) {
-      if (e instanceof Error) {
-        throw redirect({ to: "/setup" });
-      }
-      throw e;
-    }
-    throw redirect({ to: "/profiles" });
+    if (await isFirstLaunch()) throw redirect({ to: '/setup' });
+    throw redirect({ to: '/profiles' });
   },
 });
 
-// Build route tree
+// First launch wizard: only reachable while no admin exists.
+const setupRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/setup',
+  beforeLoad: async () => {
+    if (!(await isFirstLaunch())) throw redirect({ to: '/profiles' });
+  },
+  component: SetupPage,
+});
+
+const profilesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/profiles',
+  component: ProfileSelectPage,
+});
+
+// App layout (top navigation) — every child needs an active profile.
+const appLayoutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'app',
+  beforeLoad: ({ context }) => requireAccess(context.queryClient, 'profile'),
+  component: AppLayout,
+});
+
+const homeRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/home',
+  component: HomePage,
+});
+
+const liveRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/live',
+  component: LivePage,
+});
+
+const livePlayerRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/live/$streamId',
+  component: LivePlayerPage,
+});
+
+const moviesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/movies',
+  component: MoviesPage,
+});
+
+const movieDetailRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/movies/$vodId',
+  component: MovieDetailPage,
+});
+
+const moviePlayerRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/movies/$vodId/play',
+  component: MoviePlayerPage,
+});
+
+const seriesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/series',
+  component: SeriesPage,
+});
+
+const seriesDetailRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/series/$seriesId',
+  component: SeriesDetailPage,
+});
+
+const episodePlayerRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/series/$seriesId/$episodeId',
+  component: EpisodePlayerPage,
+});
+
+// Admin screens — the active profile must be an admin.
+const adminRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/admin',
+  beforeLoad: ({ context }) => requireAccess(context.queryClient, 'admin'),
+  component: AdminLayout,
+});
+
+const adminIndexRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/',
+  component: AdminDashboard,
+});
+
+const adminSourcesRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/sources',
+  component: SourcesPage,
+});
+
+const adminProfilesRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/profiles',
+  component: ProfilesManagePage,
+});
+
+const adminSettingsRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/settings',
+  component: SettingsPage,
+});
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   setupRoute,
   profilesRoute,
-  pinRoute,
   appLayoutRoute.addChildren([
     homeRoute,
     liveRoute,
@@ -184,11 +193,14 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 
-// Create router
-export const router = createRouter({ routeTree });
+export const router = createRouter({
+  routeTree,
+  context: { queryClient },
+  defaultErrorComponent: RouteErrorScreen,
+  defaultNotFoundComponent: NotFoundScreen,
+});
 
-// Type declaration for TanStack Router
-declare module "@tanstack/react-router" {
+declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router;
   }

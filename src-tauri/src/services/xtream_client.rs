@@ -1,12 +1,42 @@
 use crate::errors::{AppError, Result};
 use crate::models::xtream::*;
 use serde::{Deserialize, Serialize};
+use std::sync::OnceLock;
+use std::time::Duration;
+
+/// Shared HTTP client: one connection pool for every Xtream request.
+pub fn http_client() -> &'static reqwest::Client {
+    static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+    CLIENT.get_or_init(|| {
+        reqwest::Client::builder()
+            .connect_timeout(Duration::from_secs(15))
+            .timeout(Duration::from_secs(300))
+            .user_agent(concat!("Kanap/", env!("CARGO_PKG_VERSION")))
+            .build()
+            .expect("static HTTP client configuration is valid")
+    })
+}
+
+/// Turns a reqwest error into a message that never contains the request URL,
+/// since Xtream URLs carry the account's credentials.
+fn http_error(context: &str, error: reqwest::Error) -> AppError {
+    AppError::Xtream(format!("{}: {}", context, error.without_url()))
+}
+
+/// First `max` characters of `text`, cut on a character boundary.
+fn snippet(text: &str, max: usize) -> String {
+    let mut out: String = text.chars().take(max).collect();
+    if text.chars().nth(max).is_some() {
+        out.push('…');
+    }
+    out
+}
 
 #[derive(Debug, Clone)]
 pub struct XtreamClient {
-    pub base_url: String,
-    pub username: String,
-    pub password: String,
+    base_url: String,
+    username: String,
+    password: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -17,216 +47,207 @@ pub struct XtreamAuthResponse {
 
 impl XtreamClient {
     pub fn new(base_url: &str, username: &str, password: &str) -> Self {
-        // Normalize URL: remove trailing slash
-        let base_url = base_url.trim_end_matches('/').to_string();
-
         Self {
-            base_url,
-            username: username.to_string(),
+            base_url: base_url.trim().trim_end_matches('/').to_string(),
+            username: username.trim().to_string(),
             password: password.to_string(),
         }
     }
 
-    pub async fn authenticate(&self) -> Result<XtreamAuthResponse> {
-        let url = format!(
-            "{}/player_api.php?username={}&password={}",
-            self.base_url, self.username, self.password
-        );
+    fn credentials_query(&self) -> String {
+        format!(
+            "username={}&password={}",
+            urlencoding::encode(&self.username),
+            urlencoding::encode(&self.password)
+        )
+    }
 
-        let client = reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(60))
-            .no_gzip()
-            .no_brotli()
-            .no_deflate()
-            .build()
-            .map_err(|e| AppError::Xtream(format!("Failed to create HTTP client: {}", e)))?;
-        let response = client
-            .get(&url)
+    /// Build a player_api.php URL for `action` with extra query parameters.
+    fn api_url(&self, action: Option<&str>, params: &[(&str, &str)]) -> String {
+        let mut url = format!("{}/player_api.php?{}", self.base_url, self.credentials_query());
+        if let Some(action) = action {
+            url.push_str("&action=");
+            url.push_str(&urlencoding::encode(action));
+        }
+        for (key, value) in params {
+            url.push('&');
+            url.push_str(key);
+            url.push('=');
+            url.push_str(&urlencoding::encode(value));
+        }
+        url
+    }
+
+    async fn get_text(&self, url: &str) -> Result<String> {
+        let response = http_client()
+            .get(url)
+            // Some panels send broken compressed bodies: ask for the raw payload.
+            .header(reqwest::header::ACCEPT_ENCODING, "identity")
             .send()
             .await
-            .map_err(|e| AppError::Xtream(format!("Connection failed: {}", e)))?;
+            .map_err(|e| http_error("Connection failed", e))?;
 
-        if !response.status().is_success() {
-            return Err(AppError::Xtream(format!(
-                "Server returned status: {}",
-                response.status()
-            )));
+        let status = response.status();
+        if !status.is_success() {
+            return Err(AppError::Xtream(format!("Server returned status: {}", status)));
         }
 
         let bytes = response
             .bytes()
             .await
-            .map_err(|e| AppError::Xtream(format!("Failed to read response body: {}", e)))?;
-        let text = String::from_utf8_lossy(&bytes);
-        let auth_response: XtreamAuthResponse = serde_json::from_str(&text)
-            .map_err(|e| AppError::Xtream(format!("Failed to parse response: {}", e)))?;
+            .map_err(|e| http_error("Failed to read response", e))?;
+        Ok(String::from_utf8_lossy(&bytes).into_owned())
+    }
 
-        // Check if authentication was successful by looking at user_info
+    async fn get_json<T: serde::de::DeserializeOwned>(&self, url: &str) -> Result<T> {
+        let text = self.get_text(url).await?;
+        serde_json::from_str::<T>(&text).map_err(|err| {
+            let detail = if serde_json::from_str::<serde_json::Value>(&text).is_ok() {
+                format!("Unexpected response format: {} | {}", err, snippet(&text, 300))
+            } else {
+                format!("Response is not valid JSON: {} | {}", err, snippet(&text, 200))
+            };
+            AppError::Xtream(detail)
+        })
+    }
+
+    pub async fn authenticate(&self) -> Result<XtreamAuthResponse> {
+        let url = self.api_url(None, &[]);
+        let auth_response: XtreamAuthResponse = self.get_json(&url).await?;
+
         if let Some(auth) = auth_response.user_info.get("auth") {
             if auth.as_i64() == Some(0) || auth.as_str() == Some("0") {
-                return Err(AppError::Unauthorized(
-                    "Invalid credentials".to_string(),
-                ));
+                return Err(AppError::Unauthorized("Invalid credentials".to_string()));
             }
         }
-
         Ok(auth_response)
-    }
-
-    /// Build a player_api.php URL with the given action and optional extra query params.
-    fn api_url(&self, action: &str) -> String {
-        format!(
-            "{}/player_api.php?username={}&password={}&action={}",
-            self.base_url, self.username, self.password, action
-        )
-    }
-
-    /// Generic GET request that deserializes JSON response.
-    /// Streams response in chunks to handle massive payloads from Xtream servers.
-    async fn get_json<T: serde::de::DeserializeOwned>(&self, url: &str) -> Result<T> {
-        use futures_util::StreamExt;
-
-        let client = reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(300))
-            .build()
-            .map_err(|e| AppError::Xtream(format!("Failed to create HTTP client: {}", e)))?;
-
-        let response = client
-            .get(url)
-            .header("Accept-Encoding", "identity") // Explicitly ask for no compression
-            .send()
-            .await
-            .map_err(|e| AppError::Xtream(format!("Connection failed: {}", e)))?;
-
-        if !response.status().is_success() {
-            return Err(AppError::Xtream(format!(
-                "Server returned status: {}",
-                response.status()
-            )));
-        }
-
-        // Stream the response body in chunks to handle huge payloads
-        let mut body = Vec::new();
-        let mut stream = response.bytes_stream();
-        while let Some(chunk_result) = stream.next().await {
-            let chunk = chunk_result
-                .map_err(|e| AppError::Xtream(format!("Error reading response chunk: {}", e)))?;
-            body.extend_from_slice(&chunk);
-        }
-
-        let text = String::from_utf8_lossy(&body).into_owned();
-
-        match serde_json::from_str::<T>(&text) {
-            Ok(result) => Ok(result),
-            Err(serde_err) => {
-                // Check if it's valid JSON at all
-                let detail = match serde_json::from_str::<serde_json::Value>(&text) {
-                    Ok(_) => {
-                        let snippet = if text.len() > 500 { &text[..500] } else { &text };
-                        format!(
-                            "Valid JSON but deserialization failed: {} | Response snippet: {}",
-                            serde_err, snippet
-                        )
-                    }
-                    Err(_) => {
-                        let snippet = if text.len() > 200 { &text[..200] } else { &text };
-                        format!(
-                            "Response is not valid JSON: {} | Raw snippet: {}",
-                            serde_err, snippet
-                        )
-                    }
-                };
-                Err(AppError::Xtream(detail))
-            }
-        }
     }
 
     // --- Categories ---
 
     pub async fn get_live_categories(&self) -> Result<Vec<XtreamCategory>> {
-        let url = self.api_url("get_live_categories");
-        self.get_json(&url).await
+        self.get_json(&self.api_url(Some("get_live_categories"), &[])).await
     }
 
     pub async fn get_vod_categories(&self) -> Result<Vec<XtreamCategory>> {
-        let url = self.api_url("get_vod_categories");
-        self.get_json(&url).await
+        self.get_json(&self.api_url(Some("get_vod_categories"), &[])).await
     }
 
     pub async fn get_series_categories(&self) -> Result<Vec<XtreamCategory>> {
-        let url = self.api_url("get_series_categories");
-        self.get_json(&url).await
+        self.get_json(&self.api_url(Some("get_series_categories"), &[])).await
     }
 
     // --- Streams ---
 
+    fn category_params(category_id: Option<&str>) -> Vec<(&'static str, &str)> {
+        category_id.map(|id| vec![("category_id", id)]).unwrap_or_default()
+    }
+
     pub async fn get_live_streams(&self, category_id: Option<&str>) -> Result<Vec<LiveStream>> {
-        let mut url = self.api_url("get_live_streams");
-        if let Some(cat_id) = category_id {
-            url.push_str(&format!("&category_id={}", cat_id));
-        }
-        self.get_json(&url).await
+        let params = Self::category_params(category_id);
+        self.get_json(&self.api_url(Some("get_live_streams"), &params)).await
     }
 
     pub async fn get_vod_streams(&self, category_id: Option<&str>) -> Result<Vec<VodStream>> {
-        let mut url = self.api_url("get_vod_streams");
-        if let Some(cat_id) = category_id {
-            url.push_str(&format!("&category_id={}", cat_id));
-        }
-        self.get_json(&url).await
-    }
-
-    pub async fn get_vod_info(&self, vod_id: i64) -> Result<VodInfo> {
-        let mut url = self.api_url("get_vod_info");
-        url.push_str(&format!("&vod_id={}", vod_id));
-        self.get_json(&url).await
+        let params = Self::category_params(category_id);
+        self.get_json(&self.api_url(Some("get_vod_streams"), &params)).await
     }
 
     pub async fn get_series(&self, category_id: Option<&str>) -> Result<Vec<Series>> {
-        let mut url = self.api_url("get_series");
-        if let Some(cat_id) = category_id {
-            url.push_str(&format!("&category_id={}", cat_id));
-        }
-        self.get_json(&url).await
+        let params = Self::category_params(category_id);
+        self.get_json(&self.api_url(Some("get_series"), &params)).await
+    }
+
+    pub async fn get_vod_info(&self, vod_id: i64) -> Result<VodInfo> {
+        let id = vod_id.to_string();
+        self.get_json(&self.api_url(Some("get_vod_info"), &[("vod_id", &id)]))
+            .await
     }
 
     pub async fn get_series_info(&self, series_id: i64) -> Result<SeriesInfo> {
-        let mut url = self.api_url("get_series_info");
-        url.push_str(&format!("&series_id={}", series_id));
-        self.get_json(&url).await
+        let id = series_id.to_string();
+        self.get_json(&self.api_url(Some("get_series_info"), &[("series_id", &id)]))
+            .await
     }
 
     // --- EPG ---
 
     pub async fn get_short_epg(&self, stream_id: i64, limit: Option<i32>) -> Result<ShortEpgResponse> {
-        let mut url = self.api_url("get_short_epg");
-        url.push_str(&format!("&stream_id={}", stream_id));
-        if let Some(limit) = limit {
-            url.push_str(&format!("&limit={}", limit));
+        let id = stream_id.to_string();
+        let limit = limit.map(|l| l.to_string());
+        let mut params = vec![("stream_id", id.as_str())];
+        if let Some(limit) = &limit {
+            params.push(("limit", limit.as_str()));
         }
-        self.get_json(&url).await
+        self.get_json(&self.api_url(Some("get_short_epg"), &params)).await
     }
 
-    // --- Stream URLs (no HTTP call, just build URLs) ---
+    // --- Stream URLs (no HTTP call). They contain credentials: never send
+    // them to the frontend or to logs. ---
+
+    fn stream_url(&self, kind: &str, id: i64, extension: &str) -> String {
+        let prefix = if kind.is_empty() {
+            String::new()
+        } else {
+            format!("/{}", kind)
+        };
+        format!(
+            "{}{}/{}/{}/{}.{}",
+            self.base_url,
+            prefix,
+            urlencoding::encode(&self.username),
+            urlencoding::encode(&self.password),
+            id,
+            extension.trim_start_matches('.')
+        )
+    }
 
     pub fn get_live_stream_url(&self, stream_id: i64, extension: &str) -> String {
-        format!(
-            "{}/live/{}/{}/{}.{}",
-            self.base_url, self.username, self.password, stream_id, extension
-        )
+        self.stream_url("live", stream_id, extension)
     }
 
     pub fn get_vod_stream_url(&self, stream_id: i64, extension: &str) -> String {
-        format!(
-            "{}/movie/{}/{}/{}.{}",
-            self.base_url, self.username, self.password, stream_id, extension
-        )
+        self.stream_url("movie", stream_id, extension)
     }
 
     pub fn get_series_stream_url(&self, episode_id: i64, extension: &str) -> String {
-        format!(
-            "{}/series/{}/{}/{}.{}",
-            self.base_url, self.username, self.password, episode_id, extension
-        )
+        self.stream_url("series", episode_id, extension)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn encodes_credentials_in_api_urls() {
+        let client = XtreamClient::new("http://host:8080/", "user", "p&ss#1+");
+        let url = client.api_url(Some("get_vod_streams"), &[("category_id", "12")]);
+        assert_eq!(
+            url,
+            "http://host:8080/player_api.php?username=user&password=p%26ss%231%2B&action=get_vod_streams&category_id=12"
+        );
+    }
+
+    #[test]
+    fn encodes_credentials_in_stream_urls() {
+        let client = XtreamClient::new("http://host", "us er", "p/w");
+        assert_eq!(
+            client.get_vod_stream_url(42, "mkv"),
+            "http://host/movie/us%20er/p%2Fw/42.mkv"
+        );
+        assert_eq!(
+            client.get_live_stream_url(7, ".m3u8"),
+            "http://host/live/us%20er/p%2Fw/7.m3u8"
+        );
+    }
+
+    #[test]
+    fn snippet_never_splits_a_character() {
+        let text = "é".repeat(600);
+        let cut = snippet(&text, 500);
+        assert_eq!(cut.chars().count(), 501);
+        assert!(cut.ends_with('…'));
+        assert_eq!(snippet("short", 500), "short");
     }
 }

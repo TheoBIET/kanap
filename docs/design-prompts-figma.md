@@ -1,4 +1,4 @@
-# Xtreamed — Prompts Design Figma
+# Xtreamify — Prompts Design Figma
 
 > Application IPTV desktop (Tauri) — Direction artistique : Netflix (dark theme, UX) + Disney+ (animations fluides) + Apple TV+ (pureté typographique, espaces généreux)
 
@@ -9,7 +9,7 @@
 ```
 CONTEXTE
 Tu es un UI/UX designer senior spécialisé dans les applications de streaming premium.
-Tu conçois le design system de "Xtreamed", une application IPTV desktop (1440×900 minimum, jusqu'à 4K).
+Tu conçois le design system de "Xtreamify", une application IPTV desktop (1440×900 minimum, jusqu'à 4K).
 L'application est un lecteur IPTV personnel avec gestion multi-profils (comme Netflix).
 
 DIRECTION ARTISTIQUE
@@ -148,7 +148,7 @@ STYLE GLOBAL
 
 ```
 CONTEXTE
-Tu conçois les 3 écrans d'onboarding de Xtreamed, une app IPTV desktop premium.
+Tu conçois les 3 écrans d'onboarding de Xtreamify, une app IPTV desktop premium.
 Utilise le design system défini précédemment. Résolution : 1440×900 (desktop).
 
 DIRECTION ARTISTIQUE
@@ -164,7 +164,7 @@ DIRECTION ARTISTIQUE
 Layout : centré verticalement et horizontalement, max-width 480px
 
 Étape 1 — Création du profil administrateur
-- Logo "XTREAMED" en haut, 24px, tracking élargi, rouge accent
+- Logo "XTREAMIFY" en haut, 24px, tracking élargi, rouge accent
   Sous-titre : "Bienvenue" en hero title (56px, blanc), suivi de "Créons votre profil administrateur" en body (texte-secondary)
 - Champs de formulaire (apparition séquencée, 100ms entre chaque) :
   - Nom du profil (input avec label flottant)
@@ -238,7 +238,7 @@ Layout : centré, plein écran, similaire à l'écran profil en arrière-plan (f
 
 ```
 CONTEXTE
-Tu conçois la page d'accueil de Xtreamed après connexion.
+Tu conçois la page d'accueil de Xtreamify après connexion.
 L'utilisateur a sélectionné son profil et arrive sur le Home.
 Sidebar de navigation à gauche (240px). Zone de contenu principale à droite.
 
@@ -320,7 +320,7 @@ EMPTY STATE (si aucun contenu chargé / première utilisation)
 
 ```
 CONTEXTE
-Tu conçois les 3 pages de catalogue de Xtreamed.
+Tu conçois les 3 pages de catalogue de Xtreamify.
 Ces pages partagent une structure commune mais avec des variantes par type de contenu.
 Sidebar toujours visible (240px). Zone contenu principale.
 
@@ -448,7 +448,7 @@ Search Overlay (si recherche active et résultats) :
 
 ```
 CONTEXTE
-Tu conçois les pages de détail pour un film et une série dans Xtreamed.
+Tu conçois les pages de détail pour un film et une série dans Xtreamify.
 L'utilisateur arrive ici en cliquant sur une card depuis le catalogue.
 Sidebar visible. Zone contenu principale avec scroll vertical.
 
@@ -552,7 +552,7 @@ CONTENU SIMILAIRE
 
 ```
 CONTEXTE
-Tu conçois le lecteur vidéo premium de Xtreamed.
+Tu conçois le lecteur vidéo premium de Xtreamify.
 Le player est PLEIN ÉCRAN (pas dans un layout avec sidebar). C'est une expérience immersive.
 Il supporte : Live TV (HLS/m3u8), Films (MP4/MKV), Épisodes de séries.
 Résolutions : 1440×900 à 3840×2160.
@@ -727,7 +727,7 @@ PICTURE-IN-PICTURE
 
 ```
 CONTEXTE
-Tu conçois la section d'administration de Xtreamed.
+Tu conçois la section d'administration de Xtreamify.
 Accessible uniquement aux profils administrateurs.
 2 sous-pages : gestion des sources Xtream et gestion des profils.
 Sidebar visible. Zone contenu.
@@ -874,7 +874,7 @@ MODALE AJOUT/ÉDITION PROFIL
 
 ```
 CONTEXTE
-Tu conçois le système d'animations et micro-interactions de Xtreamed.
+Tu conçois le système d'animations et micro-interactions de Xtreamify.
 Ce document définit les standards d'animation pour toute l'application.
 L'objectif est un rendu Disney+ (fluide, magique) avec la retenue d'Apple TV (jamais gratuit).
 
@@ -985,7 +985,7 @@ Navigation catalogue → player :
 - Pull-to-refresh (si applicable) : icône rotation proportionnelle au pull
 
 11. EASTER EGG / POLISH
-- Logo XTREAMED dans la sidebar : léger reflet lumineux qui passe de gauche à droite au hover (800ms)
+- Logo XTREAMIFY dans la sidebar : léger reflet lumineux qui passe de gauche à droite au hover (800ms)
 - Première visite : animation spéciale du logo (lettres apparaissent une par une, 50ms stagger)
 - Profil switch : transition douce entre les contenus (crossfade 400ms)
 
@@ -1008,13 +1008,13 @@ OUTILS RECOMMANDÉS
 
 ## Récapitulatif
 
-| # | Prompt | Contenu |
-|---|--------|---------|
-| 1 | Design System | Couleurs, typo, espaces, 12 composants de base avec tous les états |
-| 2 | Onboarding | Setup wizard 2 étapes, sélection profil, saisie PIN |
-| 3 | Home | Hero billboard, rows de contenu, sections catégories, empty state |
-| 4 | Catalogues | Live TV, Films, Séries — grilles, search, filtres, skeleton loading |
-| 5 | Pages détail | Film detail hero, série detail + saisons/épisodes, contenu similaire |
-| 6 | Player Premium | Contrôles complets, panneau sous-titres customisable, panneau audio, next episode, PiP |
-| 7 | Admin | Sources CRUD + sync, profils CRUD + assignation sources, modales |
-| 8 | Animations | 11 catégories d'animations, principes, performance, outils |
+| #   | Prompt         | Contenu                                                                                |
+| --- | -------------- | -------------------------------------------------------------------------------------- |
+| 1   | Design System  | Couleurs, typo, espaces, 12 composants de base avec tous les états                     |
+| 2   | Onboarding     | Setup wizard 2 étapes, sélection profil, saisie PIN                                    |
+| 3   | Home           | Hero billboard, rows de contenu, sections catégories, empty state                      |
+| 4   | Catalogues     | Live TV, Films, Séries — grilles, search, filtres, skeleton loading                    |
+| 5   | Pages détail   | Film detail hero, série detail + saisons/épisodes, contenu similaire                   |
+| 6   | Player Premium | Contrôles complets, panneau sous-titres customisable, panneau audio, next episode, PiP |
+| 7   | Admin          | Sources CRUD + sync, profils CRUD + assignation sources, modales                       |
+| 8   | Animations     | 11 catégories d'animations, principes, performance, outils                             |

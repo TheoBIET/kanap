@@ -1,13 +1,13 @@
 export interface StreamSourceInfo {
   stream_id: number;
-  stream_type: "vod" | "series";
+  stream_type: 'vod' | 'series';
   name: string;
   is_recommended: boolean;
 }
 
 export interface HomeRowItem {
   tmdb_id: number;
-  media_type: "movie" | "tv";
+  media_type: 'movie' | 'tv';
   title: string;
   poster_path: string | null;
   backdrop_path: string | null;
@@ -15,7 +15,7 @@ export interface HomeRowItem {
   release_date: string;
   overview: string;
   stream_id: number;
-  stream_type: "vod" | "series";
+  stream_type: 'vod' | 'series';
   available_sources?: StreamSourceInfo[];
 }
 
@@ -50,17 +50,6 @@ export interface TmdbSeasonSummary {
   air_date: string | null;
 }
 
-export interface TmdbEpisode {
-  id: number;
-  episode_number: number;
-  name: string;
-  overview: string;
-  still_path: string | null;
-  air_date: string | null;
-  vote_average: number;
-  runtime: number | null;
-}
-
 export interface TmdbMovieDetail {
   id: number;
   title: string;
@@ -92,28 +81,22 @@ export interface TmdbTvDetail {
   similar: HomeRowItem[];
 }
 
-export interface TmdbSeason {
-  season_number: number;
-  name: string;
-  overview: string;
-  poster_path: string | null;
-  air_date: string | null;
-  episodes: TmdbEpisode[];
-}
-
 export interface ContinueWatchingItem {
   stream_id: number;
-  stream_type: "vod" | "series";
+  stream_type: 'vod' | 'series';
   name: string;
   poster_path: string;
   tmdb_id: number;
   progress: number;
   duration: number;
+  /** Series only: the episode to resume. */
+  episode_id?: number | null;
+  last_watched?: string;
 }
 
 export interface WatchAgainItem {
   stream_id: number;
-  stream_type: "vod" | "series";
+  stream_type: 'vod' | 'series';
   name: string;
   poster_path: string;
   tmdb_id: number;
@@ -121,7 +104,7 @@ export interface WatchAgainItem {
 
 export interface FavoriteItem {
   stream_id: number;
-  stream_type: "vod" | "series";
+  stream_type: 'vod' | 'series';
   name: string;
   poster_path: string;
   tmdb_id: number;
@@ -130,4 +113,9 @@ export interface FavoriteItem {
 export interface WatchProgress {
   progress: number;
   duration: number;
+}
+
+/** Last watched episode of a series (`get_series_progress`). */
+export interface SeriesProgress extends WatchProgress {
+  episode_id: number;
 }

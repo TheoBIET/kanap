@@ -1,3 +1,4 @@
+use crate::services::sync::{run_sync, SyncMode};
 use crate::AppState;
 use rusqlite::params;
 use serde::Serialize;
@@ -14,26 +15,18 @@ pub struct SourceStats {
 }
 
 #[tauri::command]
-pub async fn sync_source(
-    app_handle: tauri::AppHandle,
-    _state: State<'_, AppState>,
-    source_id: i64,
-) -> Result<(), String> {
-    crate::services::sync::run_sync(&app_handle, source_id).await
+pub async fn sync_source(app_handle: tauri::AppHandle, source_id: i64) -> Result<(), String> {
+    run_sync(&app_handle, source_id, SyncMode::Full).await
 }
 
 #[tauri::command]
-pub async fn sync_source_active(
-    app_handle: tauri::AppHandle,
-    _state: State<'_, AppState>,
-    source_id: i64,
-) -> Result<(), String> {
-    crate::services::sync::run_sync_active(&app_handle, source_id).await
+pub async fn sync_source_active(app_handle: tauri::AppHandle, source_id: i64) -> Result<(), String> {
+    run_sync(&app_handle, source_id, SyncMode::ActiveOnly).await
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn needs_sync(state: State<'_, AppState>, source_id: i64) -> Result<bool, String> {
-    let db = state.db.lock().map_err(|e| e.to_string())?;
+    let db = state.conn()?;
     let last_sync: Option<String> = db
         .query_row(
             "SELECT last_sync_at FROM sources WHERE id = ?",
@@ -44,12 +37,9 @@ pub fn needs_sync(state: State<'_, AppState>, source_id: i64) -> Result<bool, St
     Ok(last_sync.is_none())
 }
 
-#[tauri::command]
-pub fn get_source_stats(
-    state: State<'_, AppState>,
-    source_id: i64,
-) -> Result<SourceStats, String> {
-    let db = state.db.lock().map_err(|e| e.to_string())?;
+#[tauri::command(async)]
+pub fn get_source_stats(state: State<'_, AppState>, source_id: i64) -> Result<SourceStats, String> {
+    let db = state.conn()?;
     let stats = db
         .query_row(
             "SELECT last_sync_at, live_count, vod_count, series_count, vod_tmdb_count, series_tmdb_count FROM sources WHERE id = ?",

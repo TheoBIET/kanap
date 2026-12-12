@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "Xtreamed"
+    "name": "Kanap",
+    "press_back_to_exit": "Appuyez encore sur Retour pour quitter Kanap"
   },
   "nav": {
     "home": "Accueil",
@@ -11,18 +12,15 @@
     "favorites": "Favoris",
     "settings": "Paramètres",
     "admin": "Administration",
-    "logout": "Changer de profil"
+    "logout": "Changer de profil",
+    "main": "Navigation principale",
+    "profile_menu": "Menu du profil {{name}}"
   },
   "setup": {
-    "welcome": "Bienvenue sur Xtreamed",
-    "subtitle": "Configurez votre application en quelques étapes",
-    "step_profile": "Créer votre profil administrateur",
-    "step_source": "Ajouter votre première source IPTV",
     "name": "Nom",
     "name_placeholder": "Votre nom",
     "pin": "Code PIN (optionnel)",
     "pin_placeholder": "4 chiffres",
-    "pin_hint": "Protégez votre profil avec un code PIN",
     "source_name": "Nom de la source",
     "source_name_placeholder": "Ma source IPTV",
     "source_url": "URL du serveur",
@@ -30,23 +28,23 @@
     "source_username": "Nom d'utilisateur",
     "source_password": "Mot de passe",
     "test_connection": "Tester la connexion",
-    "testing": "Test en cours...",
     "connection_success": "Connexion réussie !",
     "connection_failed": "Échec de la connexion",
     "next": "Suivant",
-    "finish": "Terminer la configuration",
     "back": "Retour"
   },
   "profiles": {
     "who_watching": "Qui regarde ?",
     "manage": "Gérer les profils",
-    "add": "Ajouter un profil",
-    "edit": "Modifier",
-    "delete": "Supprimer",
-    "delete_confirm": "Êtes-vous sûr de vouloir supprimer ce profil ?",
     "enter_pin": "Entrez votre code PIN",
     "wrong_pin": "Code PIN incorrect",
-    "admin": "Administrateur"
+    "admin": "Administrateur",
+    "pin_progress": "{{count}} chiffre(s) sur {{total}}",
+    "pin_delete": "Effacer le dernier chiffre",
+    "load_error": "Impossible de charger les profils",
+    "choose_admin": "Quel administrateur ?",
+    "choose_admin_hint": "Seul un administrateur peut gérer les profils",
+    "admin_pin_required": "Code PIN administrateur requis"
   },
   "admin": {
     "title": "Administration",
@@ -62,15 +60,10 @@
     "source_password": "Mot de passe",
     "source_password_keep": "Laisser vide pour conserver l'actuel",
     "test_connection": "Tester la connexion",
-    "testing": "Test en cours...",
     "connection_success": "Connexion réussie",
     "connection_failed": "Échec de la connexion",
-    "source_assigned": "Source assignée",
-    "source_unassigned": "Source retirée",
     "active_source": "Source active",
-    "assign_to_profile": "Assigner aux profils",
     "delete_source_confirm": "Êtes-vous sûr de vouloir supprimer cette source ?",
-    "back": "Retour",
     "add_profile": "Ajouter un profil",
     "edit_profile": "Modifier le profil",
     "no_profiles": "Aucun profil configuré",
@@ -85,28 +78,37 @@
     "hide_adult_desc": "Masque les chaînes marquées 18+",
     "filtered": "Filtré",
     "accent_color": "Couleur",
-    "settings_subtitle": "Configuration générale de l'application",
     "tmdb_description": "Clé API pour enrichir les films et séries avec des affiches et métadonnées",
     "tmdb_placeholder": "Entrez votre clé API TMDB",
-    "saved": "Enregistré !",
     "dashboard_subtitle": "Gérer vos sources, profils et paramètres",
     "dashboard_sources_desc": "Gérer vos sources IPTV",
     "dashboard_sources_count": "{{count}} source(s)",
     "dashboard_profiles_desc": "Gérer les profils utilisateurs",
     "dashboard_profiles_count": "{{admin}} admin, {{members}} membre(s)",
-    "dashboard_settings_desc": "Langue, couleur, stockage"
+    "dashboard_settings_desc": "Langue, couleur, stockage",
+    "profile_name_required": "Le nom est obligatoire",
+    "profile_pin_invalid": "Le code PIN doit comporter 4 chiffres",
+    "back_to_app": "Retour à l'application",
+    "dashboard_load_error": "Impossible de charger les statistiques.",
+    "pin_badge": "PIN",
+    "edit_profile_named": "Modifier le profil {{name}}",
+    "delete_profile_named": "Supprimer le profil {{name}}",
+    "active_source_for": "Faire de {{source}} la source active de {{profile}}",
+    "assign_source_to": "Attribuer {{source}} à {{profile}}",
+    "sources_title": "Sources IPTV",
+    "edit_source_named": "Modifier la source {{name}}",
+    "delete_source_named": "Supprimer la source {{name}}"
   },
   "live": {
     "title": "TV en direct",
-    "all_channels": "Toutes les chaînes",
     "search_channels": "Rechercher...",
     "no_channels": "Aucune chaîne disponible",
-    "categories": "Catégories",
-    "now_playing": "En cours"
+    "badge": "Direct",
+    "count_one": "{{count}} chaîne",
+    "count_other": "{{count}} chaînes"
   },
   "movies": {
     "title": "Films",
-    "all": "Tous",
     "search": "Rechercher un film...",
     "no_movies": "Aucun film disponible",
     "play": "Lecture",
@@ -114,25 +116,32 @@
     "restart": "Recommencer",
     "director": "Réalisateur",
     "cast": "Casting",
-    "genre": "Genre",
-    "duration": "Durée",
-    "rating": "Note",
-    "year": "Année",
     "country": "Pays",
-    "loading": "Chargement..."
+    "count_one": "{{count}} film",
+    "count_other": "{{count}} films",
+    "versions_one": "{{count}} version",
+    "versions_other": "{{count}} versions",
+    "synopsis": "Synopsis"
   },
   "series": {
     "title": "Séries",
-    "all": "Toutes",
     "search": "Rechercher une série...",
     "no_series": "Aucune série disponible",
     "season": "Saison",
     "episode": "Épisode",
-    "episodes": "épisodes",
-    "play": "Lecture",
-    "director": "Réalisateur",
     "cast": "Casting",
-    "loading": "Chargement..."
+    "count_one": "{{count}} série",
+    "count_other": "{{count}} séries",
+    "play_episode": "Lecture {{code}}",
+    "resume_episode": "Reprendre {{code}}",
+    "next_episode": "Épisode suivant {{code}}",
+    "season_count_one": "{{count}} saison",
+    "season_count_other": "{{count}} saisons",
+    "start_over": "Reprendre du début",
+    "seasons": "Saisons",
+    "no_episodes": "Aucun épisode disponible pour cette saison",
+    "in_progress": "En cours",
+    "up_next": "À suivre"
   },
   "player": {
     "info": "Informations",
@@ -176,7 +185,6 @@
     "title": "Synchronisation",
     "connecting": "Connexion au serveur...",
     "step_indicator": "Étape {{step}}/{{total}}",
-    "items_loaded": "{{count}} éléments chargés",
     "complete": "Synchronisation terminée !",
     "stats_channels": "chaînes",
     "stats_movies": "films",
@@ -195,13 +203,21 @@
       "vod_streams": "Chargement des films...",
       "series_categories": "Chargement des catégories séries...",
       "series_list": "Chargement des séries..."
-    }
+    },
+    "log_start": "Démarrage de la synchronisation…",
+    "log_retry": "Nouvelle tentative de synchronisation…",
+    "log_fatal": "Erreur fatale : {{error}}",
+    "log_items_one": "{{formatted}} élément traité",
+    "log_items_other": "{{formatted}} éléments traités",
+    "log_done": "Terminé en {{seconds}} s — {{live}} chaînes, {{vod}} films, {{series}} séries",
+    "log_step_error": "Erreur à l'étape {{step}} : {{error}}",
+    "failed_categories_one": "{{count}} catégorie n'a pas pu être récupérée. Le reste du catalogue est à jour.",
+    "failed_categories_other": "{{count}} catégories n'ont pas pu être récupérées. Le reste du catalogue est à jour.",
+    "debug_logs": "Journal de débogage ({{count}})",
+    "waiting": "En attente…"
   },
   "home": {
     "welcome": "Bienvenue, {{name}} !",
-    "coming_soon": "Le contenu arrive bientôt...",
-    "live_hint": "TV en direct, Films et Séries seront disponibles dans les prochaines mises à jour.",
-    "trending": "Tendances de la semaine",
     "trending_movies": "Films tendances",
     "trending_series": "Séries tendances",
     "top_action": "Top Action",
@@ -219,7 +235,15 @@
     "tmdb_not_configured": "Configurez votre clé API TMDB pour enrichir votre expérience",
     "tmdb_configure_hint": "Rendez-vous dans les paramètres d'administration pour ajouter votre clé",
     "configure_tmdb": "Configurer",
-    "similar": "Similaires"
+    "similar": "Similaires",
+    "resume_title": "Reprendre {{title}}",
+    "minutes_left_one": "{{count}} min restante",
+    "minutes_left_other": "{{count}} min restantes",
+    "featured": "À la une",
+    "previous_slide": "Diapositive précédente",
+    "next_slide": "Diapositive suivante",
+    "go_to_slide": "Afficher la diapositive {{index}} sur {{count}}",
+    "rows_error": "Impossible de charger les recommandations"
   },
   "onboarding": {
     "splash_tagline": "Votre cinéma, chez vous",
@@ -229,7 +253,6 @@
     "continue": "Continuer",
     "create_profile": "Créez votre profil",
     "profile_subtitle": "Ce profil sera l'administrateur de l'application",
-    "your_name": "Votre nom",
     "pin_toggle": "Protéger par un code PIN",
     "connect_source": "Connectez votre source",
     "source_subtitle": "Entrez les identifiants fournis par votre fournisseur IPTV",
@@ -264,7 +287,11 @@
     "stepper_source": "Source",
     "stepper_categories": "Catégories",
     "stepper_sync": "Sync",
-    "stepper_done": "Terminé"
+    "stepper_done": "Terminé",
+    "no_categories": "Aucune catégorie trouvée",
+    "choose_country": "Choisir un pays",
+    "search_country": "Rechercher un pays…",
+    "no_country": "Aucun pays trouvé"
   },
   "settings": {
     "language_region": "Langue & Région",
@@ -290,7 +317,8 @@
     "reset_app_confirm": "Attention : cette action est irréversible ! Toutes les données seront supprimées et l'application retournera à l'écran de configuration initiale.",
     "reset": "Réinitialiser",
     "about": "À propos",
-    "data_dir": "Données"
+    "data_dir": "Données",
+    "version": "Version"
   },
   "wizard": {
     "step_connection": "Connexion",
@@ -304,19 +332,65 @@
     "active_categories": "catégories actives",
     "categories_changed": "Les catégories actives ont été modifiées. Une synchronisation est recommandée.",
     "save_no_sync": "Enregistrer sans sync",
-    "save_and_sync": "Enregistrer et synchroniser"
+    "save_and_sync": "Enregistrer et synchroniser",
+    "password_required": "Saisissez le mot de passe : le serveur ou l'identifiant a changé.",
+    "save_failed": "Échec de l'enregistrement"
   },
   "common": {
     "save": "Enregistrer",
     "cancel": "Annuler",
     "delete": "Supprimer",
     "edit": "Modifier",
-    "create": "Créer",
-    "loading": "Chargement...",
     "error": "Une erreur est survenue",
     "retry": "Réessayer",
     "confirm": "Confirmer",
-    "yes": "Oui",
-    "no": "Non"
+    "back": "Retour",
+    "scroll_left": "Faire défiler vers la gauche",
+    "scroll_right": "Faire défiler vers la droite",
+    "categories": "Catégories",
+    "close": "Fermer",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min"
+  },
+  "update": {
+    "checking": "Recherche de mises à jour…",
+    "installing_version": "Mise à jour vers la version {{version}}…",
+    "installing_short": "Mise à jour…",
+    "update": "Mettre à jour",
+    "update_to": "Installer Kanap {{version}} et redémarrer",
+    "whats_new": "Nouveautés de Kanap {{version}}",
+    "got_it": "Compris",
+    "default_notes": "Corrections et améliorations.",
+    "section": "Mises à jour",
+    "check_now": "Rechercher",
+    "up_to_date": "Kanap est à jour",
+    "check_failed": "Impossible de vérifier les mises à jour",
+    "available": "La version {{version}} est disponible",
+    "install": "Installer et redémarrer",
+    "on_launch": "Mettre à jour au démarrage",
+    "on_launch_desc": "Cherche, installe et redémarre à l'ouverture de Kanap",
+    "dev_build": "Version de développement : pas de mises à jour automatiques"
+  },
+  "errors": {
+    "screen_title": "Cet écran n'a pas pu s'afficher",
+    "screen_description": "Une erreur inattendue est survenue. Réessayez, ou revenez à l'accueil.",
+    "go_home": "Retour à l'accueil",
+    "not_found_title": "Page introuvable",
+    "not_found_description": "Cette page n'existe pas ou n'est plus disponible."
+  },
+  "catalog": {
+    "empty_hint": "Essayez une autre catégorie, ou synchronisez la source depuis l'administration.",
+    "no_results": "Aucun résultat pour « {{query}} »",
+    "no_results_hint": "Vérifiez l'orthographe ou essayez un autre titre.",
+    "search_title": "Résultats pour « {{query}} »",
+    "no_source_title": "Aucune source active",
+    "no_source_admin": "Ce profil n'a pas encore de source IPTV. Ajoutez-en une et activez-la pour ce profil.",
+    "no_source_member": "Ce profil n'a pas encore de source IPTV. Demandez à un administrateur de vous en attribuer une.",
+    "manage_sources": "Gérer les sources",
+    "load_error": "Impossible de charger le contenu"
+  },
+  "favorites": {
+    "add": "Ajouter {{title}} à ma liste",
+    "remove": "Retirer {{title}} de ma liste"
   }
 }

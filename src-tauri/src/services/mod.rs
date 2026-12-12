@@ -1,3 +1,4 @@
+pub mod catalog;
 pub mod crypto;
 pub mod database;
 pub mod stream_server;

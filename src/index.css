@@ -1,47 +1,58 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
   /* Background layers (deepest → elevated) */
-  --color-bg-primary: #0D0D0D;
+  --color-bg-primary: #0d0d0d;
   --color-bg-secondary: #161616;
-  --color-bg-tertiary: #1E1E1E;
-  --color-bg-hover: #FFFFFF0D;
-  --color-bg-overlay: #000000B3;
+  --color-bg-tertiary: #1e1e1e;
+  --color-bg-hover: #ffffff0d;
+  --color-bg-overlay: #000000b3;
 
   /* Accent */
-  --color-accent: #E50914;
-  --color-accent-hover: #FF0A16;
-  --color-accent-muted: #E5091433;
+  --color-accent: #e50914;
+  --color-accent-hover: #ff0a16;
+  --color-accent-muted: #e5091433;
 
   /* Text (white at varying opacities) */
-  --color-text-primary: #FFFFFF;
-  --color-text-secondary: #FFFFFFB3;
-  --color-text-muted: #FFFFFF80;
-  --color-text-disabled: #FFFFFF4D;
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #ffffffb3;
+  --color-text-muted: #ffffff80;
+  --color-text-disabled: #ffffff4d;
 
   /* Borders */
-  --color-border: #FFFFFF0F;
-  --color-border-default: #FFFFFF26;
+  --color-border: #ffffff0f;
+  --color-border-default: #ffffff26;
 
   /* Surfaces */
-  --color-surface-active: #FFFFFF14;
-  --color-surface-hover: #FFFFFF0D;
+  --color-surface-active: #ffffff14;
+  --color-surface-hover: #ffffff0d;
 
   /* Semantic */
-  --color-success: #46D369;
-  --color-warning: #E5A00D;
-  --color-error: #DC2626;
+  --color-success: #46d369;
+  --color-warning: #e5a00d;
+  --color-error: #dc2626;
 
-  /* Typography */
-  --font-sans: "Inter", "Helvetica Neue", Arial, sans-serif;
+  /* Typography (Inter is self-hosted via @fontsource-variable/inter) */
+  --font-sans: 'Inter Variable', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+}
+
+:root {
+  /* Horizontal page padding, shared by the header and every screen. */
+  --page-gutter: clamp(1.5rem, 3.5vw, 4.5rem);
+  /* Focus indicator: the "selected" look for keyboard and TV remote users. */
+  --focus-ring: 0 0 0 2px #fff, 0 0 0 5px rgb(0 0 0 / 0.35), 0 16px 40px -8px rgb(0 0 0 / 0.75);
+  --focus-scale: 1.05;
 }
 
 html {
   color-scheme: dark;
+  /* 16px up to 1920px wide, then grows with the screen (32px on a 4K TV):
+     every rem-based size scales, so layouts hold from 720p to 2160p. */
+  font-size: clamp(16px, 0.834vw, 32px);
 }
 
 body {
-  @apply bg-bg-primary text-text-primary font-sans antialiased m-0;
+  @apply m-0 bg-bg-primary font-sans text-text-primary antialiased;
   overflow: hidden;
 }
 
@@ -59,29 +70,165 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #FFFFFF26;
+  background: #ffffff26;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #FFFFFF40;
+  background: #ffffff40;
 }
 
 /* Animations */
 @keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-6px); }
-  40%, 80% { transform: translateX(6px); }
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
 }
 
 @keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
 }
 
 @keyframes fade-in-up {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Indeterminate progress: a bar sliding across its track (update check at launch). */
+@keyframes update-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes carousel-progress {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+/* Focus: one consistent, premium indicator, only for keyboard/remote focus. */
+@layer base {
+  :where(
+    a[href],
+    button,
+    [role='button'],
+    [role='tab'],
+    [role='checkbox'],
+    [role='switch'],
+    summary,
+    select,
+    [tabindex]:not([tabindex='-1'])
+  ) {
+    transition-property: scale, box-shadow, background-color, border-color, color, opacity;
+    transition-duration: 160ms;
+    transition-timing-function: ease-out;
+  }
+
+  :where(
+    a[href],
+    button,
+    [role='button'],
+    [role='tab'],
+    [role='checkbox'],
+    [role='switch'],
+    summary,
+    select,
+    [tabindex]:not([tabindex='-1'])
+  ):focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+    scale: var(--focus-scale);
+    position: relative;
+    z-index: 5;
+  }
+
+  :where(input, textarea):focus-visible {
+    outline: none;
+  }
+}
+
+/* Wide elements (list rows) grow less when focused. */
+@utility focus-soft {
+  --focus-scale: 1.015;
+}
+
+/* Elements whose focus is shown by a child (e.g. a card's poster). */
+@utility focus-none {
+  &:focus-visible {
+    box-shadow: none;
+    scale: 1;
+  }
+}
+
+/* The part of a card that shows the focus of its `.group` ancestor
+   (the poster of a poster+title link). Pair with `focus-none` on the group. */
+@utility focus-frame {
+  transition:
+    scale 200ms ease-out,
+    box-shadow 200ms ease-out;
+  :where(.group):focus-visible & {
+    box-shadow: var(--focus-ring);
+    scale: var(--focus-scale);
+  }
+}
+
+/* Horizontal page padding matching the header. */
+@utility px-page {
+  padding-inline: var(--page-gutter);
+}
+
+/* Room for focused (scaled) items inside a horizontal scroller. */
+@utility scroll-row {
+  padding-block: 0.75rem;
+  margin-block: -0.75rem;
+  padding-inline: 0.5rem;
+  margin-inline: -0.5rem;
+  scroll-padding-inline: 3rem;
 }
 
 /* Utility classes */
@@ -95,7 +242,7 @@ body {
 
 /* Skeleton shimmer */
 .skeleton-shimmer {
-  background: linear-gradient(90deg, transparent 0%, #FFFFFF0D 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, #ffffff0d 50%, transparent 100%);
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
 }
@@ -119,7 +266,9 @@ body {
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

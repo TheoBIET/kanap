@@ -4,6 +4,18 @@ use serde::de::DeserializeOwned;
 
 const TMDB_BASE_URL: &str = "https://api.themoviedb.org/3";
 
+/// TMDB language tag for an app language: "fr" → "fr-FR", "en" → "en-US",
+/// full tags ("pt-BR") are kept as they are.
+pub fn tmdb_language(language: &str) -> String {
+    let language = language.trim();
+    match language.to_ascii_lowercase().as_str() {
+        "" | "fr" => "fr-FR".to_string(),
+        "en" => "en-US".to_string(),
+        other if other.len() == 2 => format!("{}-{}", other, other.to_ascii_uppercase()),
+        _ => language.replace('_', "-"),
+    }
+}
+
 pub struct TmdbClient {
     api_key: String,
     language: String,
@@ -12,12 +24,6 @@ pub struct TmdbClient {
 
 impl TmdbClient {
     pub fn new(api_key: &str, language: &str) -> Result<Self> {
-        let tmdb_language = match language {
-            "fr" => "fr-FR",
-            "en" => "en-US",
-            _ => "fr-FR",
-        };
-
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(30))
             .build()
@@ -25,7 +31,7 @@ impl TmdbClient {
 
         Ok(Self {
             api_key: api_key.to_string(),
-            language: tmdb_language.to_string(),
+            language: tmdb_language(language),
             client,
         })
     }
@@ -34,14 +40,25 @@ impl TmdbClient {
     async fn get_json<T: DeserializeOwned>(&self, path: &str, extra_params: &str) -> Result<T> {
         let url = format!(
             "{}{}?api_key={}&language={}{}",
-            TMDB_BASE_URL, path, self.api_key, self.language,
-            if extra_params.is_empty() { String::new() } else { format!("&{}", extra_params) }
+            TMDB_BASE_URL,
+            path,
+            self.api_key,
+            self.language,
+            if extra_params.is_empty() {
+                String::new()
+            } else {
+                format!("&{}", extra_params)
+            }
         );
 
         let mut retries = 0;
         loop {
-            let response = self.client.get(&url).send().await
-                .map_err(|e| AppError::Tmdb(format!("Request failed: {}", e)))?;
+            let response = self
+                .client
+                .get(&url)
+                .send()
+                .await
+                .map_err(|e| AppError::Tmdb(format!("Request failed: {}", e.without_url())))?;
 
             if response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
                 if retries >= 2 {
@@ -62,8 +79,10 @@ impl TmdbClient {
                 return Err(AppError::Tmdb(format!("TMDB returned status: {}", response.status())));
             }
 
-            let text = response.text().await
-                .map_err(|e| AppError::Tmdb(format!("Failed to read response: {}", e)))?;
+            let text = response
+                .text()
+                .await
+                .map_err(|e| AppError::Tmdb(format!("Failed to read response: {}", e.without_url())))?;
 
             return serde_json::from_str::<T>(&text)
                 .map_err(|e| AppError::Tmdb(format!("Failed to parse TMDB response: {}", e)));
@@ -88,7 +107,8 @@ impl TmdbClient {
         self.get_json(
             "/discover/movie",
             &format!("with_genres={}&sort_by={}&vote_count.gte=100", genre_id, sort_by),
-        ).await
+        )
+        .await
     }
 
     pub async fn discover_tv(&self, genre_id: Option<i64>, sort_by: &str) -> Result<TmdbPageResult<TmdbTvShow>> {
@@ -130,7 +150,8 @@ impl TmdbClient {
     }
 
     pub async fn tv_season(&self, tmdb_id: i64, season_number: i64) -> Result<TmdbSeason> {
-        self.get_json(&format!("/tv/{}/season/{}", tmdb_id, season_number), "").await
+        self.get_json(&format!("/tv/{}/season/{}", tmdb_id, season_number), "")
+            .await
     }
 
     pub async fn tv_similar(&self, tmdb_id: i64) -> Result<TmdbPageResult<TmdbTvShow>> {
@@ -141,5 +162,18 @@ impl TmdbClient {
     pub async fn test_connection(&self) -> Result<bool> {
         let result: std::result::Result<serde_json::Value, _> = self.get_json("/configuration", "").await;
         Ok(result.is_ok())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::tmdb_language;
+
+    #[test]
+    fn maps_app_languages_to_tmdb_tags() {
+        assert_eq!(tmdb_language("fr"), "fr-FR");
+        assert_eq!(tmdb_language("en"), "en-US");
+        assert_eq!(tmdb_language("de"), "de-DE");
+        assert_eq!(tmdb_language("pt_BR"), "pt-BR");
     }
 }

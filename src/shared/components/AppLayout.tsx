@@ -1,19 +1,16 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
-import { Home, Tv, Film, Clapperboard, Shield, Search, Users } from "lucide-react";
-import { useProfileStore } from "../stores/profileStore";
-import { useAccentColor } from "../hooks/useAccentColor";
-import { Avatar } from "./Avatar";
-import { cn } from "../utils/cn";
+import { useQueryClient } from '@tanstack/react-query';
+import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
+import { Home, Tv, Film, Clapperboard, Shield, Search, Users } from 'lucide-react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import { leaveProfile } from '../api/profiles';
+import { useAccentColor } from '../hooks/useAccentColor';
+import { useProfileStore } from '../stores/profileStore';
+import { UpdateButton } from '../updates/UpdateButton';
+import { cn } from '../utils/cn';
+import { DiceBearAvatar } from './DiceBearAvatar';
+import { Logo } from './Logo';
 
 type HeaderSearchConfig = {
   placeholder: string;
@@ -21,9 +18,7 @@ type HeaderSearchConfig = {
   onChange: (value: string) => void;
 };
 
-const HeaderSearchContext = createContext<
-  ((config: HeaderSearchConfig | null) => void) | null
->(null);
+const HeaderSearchContext = createContext<((config: HeaderSearchConfig | null) => void) | null>(null);
 
 function NavItem({
   to,
@@ -41,9 +36,9 @@ function NavItem({
       to={to}
       data-nav-key={navKey}
       className={cn(
-        "relative z-10 inline-flex h-8 items-center gap-2 rounded-full px-3 text-sm transition-colors duration-200",
-        "[&:not(.active)]:text-text-muted [&:not(.active)]:hover:text-text-primary",
-        "[&.active]:text-text-primary [&.active]:font-medium",
+        'relative z-10 inline-flex h-8 items-center gap-2 rounded-full px-3 text-sm transition-colors duration-200',
+        '[&:not(.active)]:text-text-muted [&:not(.active)]:hover:text-text-primary',
+        '[&.active]:font-medium [&.active]:text-text-primary',
       )}
     >
       <Icon size={16} />
@@ -57,18 +52,14 @@ function NavItem({
   );
 }
 
-const PLAYER_ROUTE_PATTERNS = [
-  /^\/live\/[^/]+$/,
-  /^\/movies\/[^/]+\/play$/,
-  /^\/series\/[^/]+\/[^/]+$/,
-];
+const PLAYER_ROUTE_PATTERNS = [/^\/live\/[^/]+$/, /^\/movies\/[^/]+\/play$/, /^\/series\/[^/]+\/[^/]+$/];
 
 const HIDE_TOP_NAV_PATTERNS = [/^\/admin(?:\/|$)/, ...PLAYER_ROUTE_PATTERNS];
 const PRIMARY_NAV_ITEMS = [
-  { key: "home", to: "/home", icon: Home },
-  { key: "live", to: "/live", icon: Tv },
-  { key: "movies", to: "/movies", icon: Film },
-  { key: "series", to: "/series", icon: Clapperboard },
+  { key: 'home', to: '/home', icon: Home },
+  { key: 'live', to: '/live', icon: Tv },
+  { key: 'movies', to: '/movies', icon: Film },
+  { key: 'series', to: '/series', icon: Clapperboard },
 ] as const;
 
 export function useHeaderSearch(config: HeaderSearchConfig | null) {
@@ -91,13 +82,18 @@ export function AppLayout() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { activeProfile, clearProfile } = useProfileStore();
+  const queryClient = useQueryClient();
+  const activeProfile = useProfileStore((s) => s.activeProfile);
   useAccentColor();
-  const lastScrollTopRef = useRef(0);
+  const lastScrollRef = useRef({ path: '', top: 0 });
   const navRef = useRef<HTMLElement | null>(null);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
-  const [isNavHidden, setIsNavHidden] = useState(false);
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  // Both are tied to the screen they were set on: a new screen starts clean.
+  const [navHiddenOn, setNavHiddenOn] = useState<string | null>(null);
+  const [profileMenuOn, setProfileMenuOn] = useState<string | null>(null);
+  const isNavHidden = navHiddenOn === location.pathname;
+  const isProfileMenuOpen = profileMenuOn === location.pathname;
+  const setIsProfileMenuOpen = (open: boolean) => setProfileMenuOn(open ? location.pathname : null);
   const [headerSearch, setHeaderSearch] = useState<HeaderSearchConfig | null>(null);
   const [activePillStyle, setActivePillStyle] = useState<{
     width: number;
@@ -109,38 +105,41 @@ export function AppLayout() {
     opacity: 0,
   });
 
-  const hideTopNav = HIDE_TOP_NAV_PATTERNS.some((pattern) =>
-    pattern.test(location.pathname),
-  );
+  const hideTopNav = HIDE_TOP_NAV_PATTERNS.some((pattern) => pattern.test(location.pathname));
   const activeNavKey = useMemo(() => {
-    if (location.pathname.startsWith("/series")) return "series";
-    if (location.pathname.startsWith("/movies")) return "movies";
-    if (location.pathname.startsWith("/live")) return "live";
-    return "home";
-  }, [location.pathname]);
-
-  useEffect(() => {
-    setIsNavHidden(false);
-    lastScrollTopRef.current = 0;
-    setIsProfileMenuOpen(false);
-    setHeaderSearch(null);
+    if (location.pathname.startsWith('/series')) return 'series';
+    if (location.pathname.startsWith('/movies')) return 'movies';
+    if (location.pathname.startsWith('/live')) return 'live';
+    return 'home';
   }, [location.pathname]);
 
   useEffect(() => {
     if (!isProfileMenuOpen) return;
+    const menu = profileMenuRef.current;
+    menu?.querySelector<HTMLElement>("[role='menuitem']")?.focus({ preventScroll: true });
 
+    const close = () => {
+      setProfileMenuOn(null);
+      menu?.querySelector<HTMLElement>('[aria-haspopup]')?.focus({ preventScroll: true });
+    };
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target;
       if (!(target instanceof Node)) return;
-
-      if (profileMenuRef.current?.contains(target)) return;
-      setIsProfileMenuOpen(false);
+      if (menu?.contains(target)) return;
+      setProfileMenuOn(null);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+      }
     };
 
-    document.addEventListener("pointerdown", handlePointerDown);
-
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isProfileMenuOpen]);
 
@@ -151,9 +150,7 @@ export function AppLayout() {
       const navElement = navRef.current;
       if (!navElement) return;
 
-      const activeItem = navElement.querySelector<HTMLElement>(
-        `[data-nav-key="${activeNavKey}"]`,
-      );
+      const activeItem = navElement.querySelector<HTMLElement>(`[data-nav-key="${activeNavKey}"]`);
 
       if (!activeItem) {
         setActivePillStyle((current) => ({ ...current, opacity: 0 }));
@@ -174,88 +171,88 @@ export function AppLayout() {
       resizeObserver.observe(navRef.current);
     }
 
-    window.addEventListener("resize", updateActivePill);
+    window.addEventListener('resize', updateActivePill);
 
     return () => {
       resizeObserver.disconnect();
-      window.removeEventListener("resize", updateActivePill);
+      window.removeEventListener('resize', updateActivePill);
     };
   }, [activeNavKey, hideTopNav]);
 
   const handleSwitchProfile = () => {
     setIsProfileMenuOpen(false);
-    clearProfile();
-    navigate({ to: "/profiles" });
+    leaveProfile(queryClient);
+    void navigate({ to: '/profiles' });
   };
 
   const handleGoToAdmin = () => {
     setIsProfileMenuOpen(false);
-    navigate({ to: "/admin/sources" });
+    void navigate({ to: '/admin' });
   };
 
   const handleScrollCapture = (event: React.UIEvent<HTMLElement>) => {
     const target = event.target;
-    if (!(target instanceof HTMLElement)) return;
+    // Only the screen's vertical scroller drives the header, not carousels.
+    if (!(target instanceof HTMLElement) || !target.hasAttribute('data-scroll-container')) return;
 
+    const path = location.pathname;
     const currentScrollTop = target.scrollTop;
-    const lastScrollTop = lastScrollTopRef.current;
+    const last = lastScrollRef.current;
+    const lastScrollTop = last.path === path ? last.top : 0;
     const delta = currentScrollTop - lastScrollTop;
 
-    lastScrollTopRef.current = currentScrollTop;
+    lastScrollRef.current = { path, top: currentScrollTop };
 
     if (currentScrollTop <= 12) {
-      setIsNavHidden(false);
+      setNavHiddenOn(null);
       return;
     }
 
     if (Math.abs(delta) < 8) return;
 
     if (delta > 0 && currentScrollTop > 96) {
-      setIsNavHidden(true);
+      setNavHiddenOn(path);
       return;
     }
 
     if (delta < 0) {
-      setIsNavHidden(false);
+      setNavHiddenOn(null);
     }
   };
 
   return (
     <HeaderSearchContext.Provider value={setHeaderSearch}>
       <div className="flex h-screen flex-col bg-bg-primary">
-        {/* Invisible drag region for window dragging */}
-        <div
-          data-tauri-drag-region
-          className="fixed inset-x-0 top-0 z-30 h-12"
-        />
         {!hideTopNav && (
-          <div className="pointer-events-none fixed inset-x-0 top-0 z-40 px-4 pt-4">
+          <div className="pointer-events-none fixed inset-x-0 top-0 z-40 pt-4">
+            {/* The header is the window's drag region (macOS overlay title bar):
+                it never covers the content below it. */}
             <header
               data-tauri-drag-region
               className={cn(
-                "pointer-events-auto mx-auto flex h-14 max-w-[1200px] items-center gap-4 pl-20 pr-1 transition-all duration-300 ease-out",
+                'pointer-events-auto mx-auto flex h-14 w-full max-w-[160rem] items-center gap-4 px-page transition-all duration-300 ease-out',
+                'pl-[max(5rem,var(--page-gutter))]',
                 isNavHidden
-                  ? "-translate-y-5 opacity-0"
-                  : "translate-y-0 opacity-100",
+                  ? '-translate-y-5 opacity-0 focus-within:translate-y-0 focus-within:opacity-100'
+                  : 'translate-y-0 opacity-100',
               )}
             >
               <Link
                 to="/home"
-                className="mr-2 flex shrink-0 items-center gap-2 text-text-primary transition-opacity hover:opacity-90"
+                className="mr-2 flex shrink-0 items-center gap-2 rounded-full px-2 py-1 text-text-primary transition-opacity hover:opacity-90"
               >
-                <Tv size={18} className="text-accent" />
-                <span className="text-sm font-semibold tracking-[0.18em] uppercase">
-                  Xtreamed
-                </span>
+                <Logo className="size-7" />
+                <span className="text-sm font-semibold tracking-[0.18em] uppercase">Kanap</span>
               </Link>
 
               <nav
                 ref={navRef}
-                className="relative flex min-w-0 items-center gap-1 overflow-x-auto scrollbar-hide rounded-full border border-white/[0.05] bg-white/[0.025] p-1"
+                aria-label={t('nav.main')}
+                className="relative flex min-w-0 items-center gap-1 rounded-full border border-white/[0.05] bg-white/[0.025] p-1"
               >
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-1 left-1 rounded-full border border-white/[0.08] bg-white/[0.11] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_10px_24px_rgba(0,0,0,0.2)] transition-[transform,width,opacity] duration-300 delay-75 ease-out"
+                  className="pointer-events-none absolute inset-y-1 left-1 rounded-full border border-white/[0.08] bg-white/[0.11] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_10px_24px_rgba(0,0,0,0.2)] transition-[transform,width,opacity] delay-75 duration-300 ease-out"
                   style={{
                     width: activePillStyle.width,
                     opacity: activePillStyle.opacity,
@@ -275,51 +272,75 @@ export function AppLayout() {
 
               <div className="ml-auto flex items-center gap-3">
                 {headerSearch && (
-                  <div className="relative w-80 max-w-[32vw] min-w-56">
+                  <div className="relative w-[clamp(14rem,24vw,26rem)]">
                     <Search
                       size={16}
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted"
+                      className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-text-muted"
                     />
                     <input
-                      type="text"
+                      type="search"
+                      aria-label={headerSearch.placeholder}
                       placeholder={headerSearch.placeholder}
                       value={headerSearch.value}
                       onChange={(event) => headerSearch.onChange(event.target.value)}
-                      className="h-10 w-full rounded-full border border-white/[0.08] bg-black/30 pl-10 pr-4 text-sm text-text-primary placeholder:text-text-muted outline-none transition-colors focus:border-accent/70 focus:bg-black/45"
+                      className="h-10 w-full rounded-full border border-white/[0.08] bg-black/30 pr-4 pl-10 text-sm text-text-primary transition-colors outline-none placeholder:text-text-muted focus:border-white/70 focus:bg-black/45"
                     />
                   </div>
                 )}
 
+                <UpdateButton />
+
                 {activeProfile && (
                   <div ref={profileMenuRef} className="relative">
                     <button
-                      onClick={() => setIsProfileMenuOpen((open) => !open)}
-                      className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-black/25 text-text-primary transition-colors hover:bg-black/40 cursor-pointer"
+                      type="button"
+                      aria-haspopup="menu"
+                      aria-expanded={isProfileMenuOpen}
+                      aria-label={t('nav.profile_menu', { name: activeProfile.name })}
+                      onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
+                      className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/[0.08] bg-black/25 text-text-primary transition-colors hover:bg-black/40"
                     >
-                      <Avatar name={activeProfile.name} size="sm" className="h-8 w-8 text-xs" />
+                      <DiceBearAvatar
+                        style={activeProfile.avatar_style}
+                        seed={activeProfile.avatar_seed}
+                        size={32}
+                        className="h-8 w-8"
+                      />
                     </button>
 
                     {isProfileMenuOpen && (
-                      <div className="absolute right-0 top-12 w-56 rounded-2xl border border-white/[0.08] bg-bg-secondary/95 p-2 shadow-[0_20px_50px_rgba(0,0,0,0.45)] backdrop-blur-xl">
-                        <div className="border-b border-white/[0.06] px-3 pb-2 pt-1">
-                          <p className="text-sm font-medium text-text-primary">
-                            {activeProfile.name}
-                          </p>
+                      <div
+                        role="menu"
+                        data-nav-scope
+                        className="animate-page-in absolute top-12 right-0 w-60 rounded-2xl border border-white/[0.08] bg-bg-secondary/95 p-2 shadow-[0_20px_50px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+                      >
+                        <div className="flex items-center gap-3 border-b border-white/[0.06] px-3 pt-1 pb-3">
+                          <DiceBearAvatar
+                            style={activeProfile.avatar_style}
+                            seed={activeProfile.avatar_seed}
+                            size={36}
+                            className="h-9 w-9"
+                          />
+                          <p className="truncate text-sm font-medium text-text-primary">{activeProfile.name}</p>
                         </div>
                         <button
+                          type="button"
+                          role="menuitem"
                           onClick={handleSwitchProfile}
-                          className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-text-secondary transition-colors hover:bg-white/[0.06] hover:text-text-primary cursor-pointer"
+                          className="mt-1 flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-text-secondary transition-colors hover:bg-white/[0.06] hover:text-text-primary"
                         >
                           <Users size={15} className="text-text-muted" />
-                          <span>{t("nav.logout")}</span>
+                          <span>{t('nav.logout')}</span>
                         </button>
                         {activeProfile.is_admin && (
                           <button
+                            type="button"
+                            role="menuitem"
                             onClick={handleGoToAdmin}
-                            className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-text-secondary transition-colors hover:bg-white/[0.06] hover:text-text-primary cursor-pointer"
+                            className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-text-secondary transition-colors hover:bg-white/[0.06] hover:text-text-primary"
                           >
                             <Shield size={15} className="text-text-muted" />
-                            <span>{t("nav.admin")}</span>
+                            <span>{t('nav.admin')}</span>
                           </button>
                         )}
                       </div>

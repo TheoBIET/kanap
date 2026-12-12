@@ -3,21 +3,21 @@ use crate::models::Profile;
 use crate::AppState;
 use tauri::State;
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn is_first_launch(state: State<'_, AppState>) -> Result<bool, String> {
-    let db = state.db.lock().map_err(|e| e.to_string())?;
+    let db = state.conn()?;
     let has_admin = profile::has_any_admin(&db).map_err(|e| e.to_string())?;
     Ok(!has_admin)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn setup_admin(
     state: State<'_, AppState>,
     name: String,
     avatar: Option<String>,
     pin: Option<String>,
 ) -> Result<Profile, String> {
-    let db = state.db.lock().map_err(|e| e.to_string())?;
+    let db = state.conn()?;
 
     // Check if admin already exists
     let has_admin = profile::has_any_admin(&db).map_err(|e| e.to_string())?;

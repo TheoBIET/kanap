@@ -1,80 +1,54 @@
-import { useQuery } from "@tanstack/react-query";
-import { invoke } from "@tauri-apps/api/core";
-import { useTranslation } from "react-i18next";
-import { useProfileStore } from "../../../shared/stores/profileStore";
-import type {
-  HomeData,
-  ContinueWatchingItem,
-  WatchAgainItem,
-  FavoriteItem,
-} from "../../../shared/types/tmdb";
+import { useQuery } from '@tanstack/react-query';
+import { invoke } from '@tauri-apps/api/core';
+import { useTranslation } from 'react-i18next';
+
+import { queryKeys } from '@/shared/api/queryKeys';
+import { requireProfileId, useCatalogScope } from '@/shared/hooks/useCatalogScope';
+import type { HomeData, ContinueWatchingItem, WatchAgainItem } from '@/shared/types/tmdb';
 
 export function useHomeData() {
-  const activeProfile = useProfileStore((s) => s.activeProfile);
+  const { scope } = useCatalogScope();
   const { i18n } = useTranslation();
 
   return useQuery({
-    queryKey: ["home-data", activeProfile?.id, i18n.language],
+    queryKey: queryKeys.catalog.home(scope, i18n.language),
     queryFn: () =>
-      invoke<HomeData>("get_home_rows", {
-        profileId: activeProfile!.id,
+      invoke<HomeData>('get_home_rows', {
+        profileId: requireProfileId(scope),
         language: i18n.language,
       }),
-    enabled: !!activeProfile?.id,
+    enabled: scope != null,
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
   });
 }
 
 export function useContinueWatching() {
-  const activeProfile = useProfileStore((s) => s.activeProfile);
+  const { scope } = useCatalogScope();
 
   return useQuery({
-    queryKey: ["continue-watching", activeProfile?.id],
-    queryFn: () =>
-      invoke<ContinueWatchingItem[]>("get_continue_watching", {
-        profileId: activeProfile!.id,
-      }),
-    enabled: !!activeProfile?.id,
+    queryKey: queryKeys.watch.continueWatching(scope),
+    queryFn: () => invoke<ContinueWatchingItem[]>('get_continue_watching', { profileId: requireProfileId(scope) }),
+    enabled: scope != null,
     staleTime: 30 * 1000,
   });
 }
 
 export function useWatchAgain() {
-  const activeProfile = useProfileStore((s) => s.activeProfile);
+  const { scope } = useCatalogScope();
 
   return useQuery({
-    queryKey: ["watch-again", activeProfile?.id],
-    queryFn: () =>
-      invoke<WatchAgainItem[]>("get_watch_again", {
-        profileId: activeProfile!.id,
-      }),
-    enabled: !!activeProfile?.id,
+    queryKey: queryKeys.watch.watchAgain(scope),
+    queryFn: () => invoke<WatchAgainItem[]>('get_watch_again', { profileId: requireProfileId(scope) }),
+    enabled: scope != null,
     staleTime: 60 * 1000,
-  });
-}
-
-export function useFavoritesList() {
-  const activeProfile = useProfileStore((s) => s.activeProfile);
-
-  return useQuery({
-    queryKey: ["favorites-list", activeProfile?.id],
-    queryFn: () =>
-      invoke<FavoriteItem[]>("get_favorites", {
-        profileId: activeProfile!.id,
-      }),
-    enabled: !!activeProfile?.id,
-    staleTime: 30 * 1000,
   });
 }
 
 export function useHasTmdbKey() {
   return useQuery({
-    queryKey: ["tmdb-api-key-check"],
-    queryFn: async () => {
-      const key = await invoke<string | null>("get_tmdb_api_key");
-      return !!key;
-    },
+    queryKey: queryKeys.settings.hasTmdbKey(),
+    queryFn: () => invoke<boolean>('has_tmdb_api_key'),
     staleTime: 60 * 1000,
   });
 }

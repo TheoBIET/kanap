@@ -1,23 +1,21 @@
-import { create } from "zustand";
-import { persist } from "zustand/middleware";
-import type { SubtitlePreferences } from "../../../shared/types/player";
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+import type { SubtitlePreferences } from '@/shared/types/player';
 
 export const defaultSubtitlePreferences: SubtitlePreferences = {
   trackId: null,
   size: 100,
-  fontFamily: "sans",
-  textColor: "#ffffff",
-  backgroundColor: "rgba(0, 0, 0, 0.65)",
-  position: "bottom",
+  fontFamily: 'sans',
+  textColor: '#ffffff',
+  backgroundColor: 'rgba(0, 0, 0, 0.65)',
+  position: 'bottom',
 };
 
 interface PlayerPreferencesStore {
   subtitleByProfile: Record<string, SubtitlePreferences>;
   getSubtitlePreferences: (profileId: number | null | undefined) => SubtitlePreferences;
-  setSubtitlePreferences: (
-    profileId: number | null | undefined,
-    patch: Partial<SubtitlePreferences>,
-  ) => void;
+  setSubtitlePreferences: (profileId: number | null | undefined, patch: Partial<SubtitlePreferences>) => void;
   resetSubtitlePreferences: (profileId: number | null | undefined) => void;
 }
 
@@ -29,17 +27,14 @@ export const usePlayerPreferencesStore = create<PlayerPreferencesStore>()(
         if (!profileId) {
           return defaultSubtitlePreferences;
         }
-        return (
-          get().subtitleByProfile[String(profileId)] ?? defaultSubtitlePreferences
-        );
+        return get().subtitleByProfile[String(profileId)] ?? defaultSubtitlePreferences;
       },
       setSubtitlePreferences: (profileId, patch) => {
         if (!profileId) {
           return;
         }
         const key = String(profileId);
-        const current =
-          get().subtitleByProfile[key] ?? defaultSubtitlePreferences;
+        const current = get().subtitleByProfile[key] ?? defaultSubtitlePreferences;
         set((state) => ({
           subtitleByProfile: {
             ...state.subtitleByProfile,
@@ -63,6 +58,6 @@ export const usePlayerPreferencesStore = create<PlayerPreferencesStore>()(
         }));
       },
     }),
-    { name: "xtreamed-player-preferences" },
+    { name: 'kanap-player-preferences' },
   ),
 );

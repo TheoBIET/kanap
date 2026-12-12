@@ -1,76 +1,135 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useCallback,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
-import Hls from "hls.js";
-import { cn } from "../../../shared/utils/cn";
-import type { MediaTrack, SubtitlePreferences } from "../../../shared/types/player";
-import { PlayerControls } from "./PlayerControls";
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import Hls from 'hls.js';
+import { AlertTriangle, ChevronLeft, RotateCcw } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { findNextElement, focusElement, KEY_DIRECTIONS } from '@/shared/tv/spatialNavigation';
+import type { MediaTrack, SubtitlePreferences } from '@/shared/types/player';
+import { cn } from '@/shared/utils/cn';
+
+import { playerErrorKey } from '../i18n';
+import { NextEpisodeCard } from './NextEpisodeCard';
+import { PlayerControls } from './PlayerControls';
+
+export type PlayerPanel = 'info' | 'subtitles' | 'audio';
+export type ProgressReason = 'tick' | 'pause' | 'ended';
 
 interface VideoPlayerProps {
   url: string;
   title?: string;
   isLive?: boolean;
   knownDuration?: number;
-  streamKind?: "direct" | "hls";
+  streamKind?: 'direct' | 'hls';
+  /** Seconds of the title at which the stream's own time 0 sits. */
   sourceStartOffset?: number;
-  onBack?: () => void;
-  onTimeUpdate?: (currentTime: number, duration: number) => void;
-  onError?: () => void;
-  onSeekOutsideBuffered?: (time: number) => Promise<void> | void;
+  /** Position to start at, in seconds of the title. */
   startTime?: number;
-  autoPlay?: boolean;
   mediaTracks?: MediaTrack[];
   selectedSubtitleTrackId?: string | null;
   selectedAudioTrackId?: string | null;
   subtitlePreferences: SubtitlePreferences;
-  activePanel: "info" | "subtitles" | "audio" | null;
+  activePanel: PlayerPanel | null;
   sidePanel?: ReactNode;
   nextLabel?: string;
+  /** External error (preparing a new position failed). */
+  externalError?: unknown;
+  onBack: () => void;
+  onRetry: () => void;
+  onProgress?: (time: number, duration: number, reason: ProgressReason) => void;
+  /** Seek to a position the current stream cannot reach: prepare it again. */
+  onSeekOutsideStream?: (time: number) => void;
   onPlayNext?: () => void;
-  onToggleInfo: () => void;
-  onToggleSubtitles: () => void;
-  onToggleAudio: () => void;
+  onPreviousChannel?: () => void;
+  onNextChannel?: () => void;
+  onTogglePanel: (panel: PlayerPanel) => void;
   onClosePanel: () => void;
   onDiscoveredTracks?: (tracks: MediaTrack[]) => void;
 }
 
-function getFiniteDuration(value: number | undefined): number {
-  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
+const BACK_KEYS = new Set(['Escape', 'GoBack', 'BrowserBack', 'Backspace']);
+const SEEK_STEP = 10;
+const HIDE_DELAY_MS = 3500;
+const MAX_NETWORK_RETRIES = 3;
+/** Seconds before the end at which the next-episode card appears. */
+const NEXT_EPISODE_LEAD = 20;
+/** Remote presses in a row add up before a far seek restarts the stream. */
+const FAR_SEEK_DEBOUNCE_MS = 700;
+
+function finite(value: number | undefined): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function isTypingTarget(target: EventTarget | null) {
+  if (target instanceof HTMLTextAreaElement) return true;
+  return (
+    target instanceof HTMLInputElement &&
+    !['button', 'checkbox', 'radio', 'range', 'submit', 'reset', 'color'].includes(target.type)
+  );
+}
+
+function subtitlePosition(position: SubtitlePreferences['position']): CSSProperties {
+  if (position === 'top') return { top: '10%' };
+  if (position === 'center') return { top: '50%', transform: 'translate(-50%, -50%)' };
+  return { bottom: '9%' };
 }
 
 function subtitleStyle(preferences: SubtitlePreferences): CSSProperties {
-  const fontFamily =
-    preferences.fontFamily === "serif"
-      ? "Georgia, Cambria, 'Times New Roman', serif"
-      : preferences.fontFamily === "mono"
-        ? "'SFMono-Regular', Consolas, 'Liberation Mono', monospace"
-        : preferences.fontFamily === "casual"
-          ? "'Comic Sans MS', 'Trebuchet MS', cursive"
-          : preferences.fontFamily === "small-caps"
-            ? "'Trebuchet MS', Verdana, sans-serif"
-            : "'Helvetica Neue', Arial, sans-serif";
-
-  const positionStyle =
-    preferences.position === "top"
-      ? { top: "10%" }
-      : preferences.position === "center"
-        ? { top: "50%", transform: "translateY(-50%)" }
-        : { bottom: "8%" };
-
+  const fontFamily = {
+    serif: "Georgia, Cambria, 'Times New Roman', serif",
+    mono: "'SFMono-Regular', Consolas, 'Liberation Mono', monospace",
+    casual: "'Comic Sans MS', 'Trebuchet MS', cursive",
+    'small-caps': "'Trebuchet MS', Verdana, sans-serif",
+    sans: "Inter, 'Helvetica Neue', Arial, sans-serif",
+  }[preferences.fontFamily];
   return {
-    ...positionStyle,
+    ...subtitlePosition(preferences.position),
     fontFamily,
-    fontSize: `${Math.max(50, preferences.size) / 100}rem`,
+    fontSize: `${(Math.max(50, preferences.size) / 100) * 1.6}rem`,
     color: preferences.textColor,
     backgroundColor: preferences.backgroundColor,
-    fontVariant: preferences.fontFamily === "small-caps" ? "small-caps" : undefined,
+    fontVariant: preferences.fontFamily === 'small-caps' ? 'small-caps' : undefined,
   };
+}
+
+function hlsTracks(hls: Hls): MediaTrack[] {
+  const base = { codec: '', channels: null, is_forced: false, source: null, available: true };
+  return [
+    ...hls.audioTracks.map((track, index) => ({
+      ...base,
+      id: `hls-audio:${index}`,
+      kind: 'audio' as const,
+      index,
+      label: track.name || track.lang || `Audio ${index + 1}`,
+      language: track.lang || '',
+      is_default: !!track.default,
+    })),
+    ...hls.subtitleTracks.map((track, index) => ({
+      ...base,
+      id: `hls-subtitle:${index}`,
+      kind: 'subtitle' as const,
+      index,
+      label: track.name || track.lang || `Subtitle ${index + 1}`,
+      language: track.lang || '',
+      is_default: !!track.default,
+    })),
+  ];
+}
+
+function nativeTextTracks(video: HTMLVideoElement): MediaTrack[] {
+  return Array.from(video.textTracks).map((track, index) => ({
+    id: `native-subtitle:${index}`,
+    kind: 'subtitle' as const,
+    index,
+    label: track.label || track.language || `Subtitle ${index + 1}`,
+    language: track.language || '',
+    codec: '',
+    channels: null,
+    is_default: false,
+    is_forced: false,
+    source: null,
+    available: true,
+  }));
 }
 
 export function VideoPlayer({
@@ -78,14 +137,9 @@ export function VideoPlayer({
   title,
   isLive = false,
   knownDuration,
-  streamKind = "direct",
+  streamKind = 'direct',
   sourceStartOffset = 0,
-  onBack,
-  onTimeUpdate,
-  onError,
-  onSeekOutsideBuffered,
   startTime = 0,
-  autoPlay = true,
   mediaTracks = [],
   selectedSubtitleTrackId,
   selectedAudioTrackId,
@@ -93,618 +147,588 @@ export function VideoPlayer({
   activePanel,
   sidePanel,
   nextLabel,
+  externalError,
+  onBack,
+  onRetry,
+  onProgress,
+  onSeekOutsideStream,
   onPlayNext,
-  onToggleInfo,
-  onToggleSubtitles,
-  onToggleAudio,
+  onPreviousChannel,
+  onNextChannel,
+  onTogglePanel,
   onClosePanel,
   onDiscoveredTracks,
 }: VideoPlayerProps) {
+  const { t } = useTranslation();
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const hideTimeoutRef = useRef<ReturnType<typeof setTimeout>>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const farSeekTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Where a burst of remote seeks is heading (seconds of the title). */
+  const seekTargetRef = useRef<number | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [mediaDuration, setMediaDuration] = useState(getFiniteDuration(knownDuration));
-  const [bufferedStart, setBufferedStart] = useState(0);
-  const [bufferedEnd, setBufferedEnd] = useState(0);
+  const [currentTime, setCurrentTime] = useState(startTime);
+  const [mediaDuration, setMediaDuration] = useState(0);
+  const [buffered, setBuffered] = useState({ start: 0, end: 0 });
   const [volume, setVolume] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSeekingOutsideBuffered, setIsSeekingOutsideBuffered] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [subtitleText, setSubtitleText] = useState("");
+  const [isBuffering, setIsBuffering] = useState(true);
+  const [mediaError, setMediaError] = useState<string | null>(null);
+  const [subtitleText, setSubtitleText] = useState('');
+  const [nextDismissed, setNextDismissed] = useState(false);
+
+  // Keep the latest callbacks without restarting media effects.
+  const callbacks = useRef({ onProgress, onDiscoveredTracks, onPlayNext });
+  useEffect(() => {
+    callbacks.current = { onProgress, onDiscoveredTracks, onPlayNext };
+  });
+
+  const duration = useMemo(
+    () => finite(knownDuration) || (mediaDuration > 0 ? sourceStartOffset + mediaDuration : 0),
+    [knownDuration, mediaDuration, sourceStartOffset],
+  );
+  const durationRef = useRef(duration);
+  useEffect(() => {
+    durationRef.current = duration;
+  }, [duration]);
 
   const subtitleTracks = useMemo(
-    () => mediaTracks.filter((track) => track.kind === "subtitle" && track.available),
+    () => mediaTracks.filter((track) => track.kind === 'subtitle' && track.available),
     [mediaTracks],
   );
   const audioTracks = useMemo(
-    () => mediaTracks.filter((track) => track.kind === "audio" && track.available),
+    () => mediaTracks.filter((track) => track.kind === 'audio' && track.available),
     [mediaTracks],
   );
-  const externalSubtitleTracks = useMemo(
-    () => subtitleTracks.filter((track) => !!track.source),
-    [subtitleTracks],
-  );
-  const effectiveDuration = useMemo(
-    () => getFiniteDuration(knownDuration) || sourceStartOffset + mediaDuration,
-    [knownDuration, mediaDuration, sourceStartOffset],
-  );
+  const externalSubtitleTracks = useMemo(() => subtitleTracks.filter((track) => !!track.source), [subtitleTracks]);
 
-  const resetHideTimeout = useCallback(() => {
+  // ── Controls visibility ────────────────────────────────────────────────
+  // Any input bumps `activity`; the controls hide after a quiet delay while
+  // playing. Paused or in a panel they stay (see `controlsVisible`).
+  const [activity, setActivity] = useState(0);
+  const revealControls = useCallback(() => {
     setShowControls(true);
-    if (hideTimeoutRef.current) {
-      clearTimeout(hideTimeoutRef.current);
-    }
-    hideTimeoutRef.current = setTimeout(() => {
-      if (isPlaying && !activePanel) {
-        setShowControls(false);
-      }
-    }, 3000);
-  }, [activePanel, isPlaying]);
-
-  const syncSubtitleCue = useCallback(() => {
-    const video = videoRef.current;
-    if (!video) {
-      setSubtitleText("");
-      return;
-    }
-
-    const activeTexts: string[] = [];
-    for (const track of Array.from(video.textTracks)) {
-      if (track.mode === "disabled") {
-        continue;
-      }
-      const cues = Array.from(track.activeCues ?? []);
-      for (const cue of cues) {
-        if ("text" in cue && typeof cue.text === "string") {
-          activeTexts.push(cue.text);
-        }
-      }
-    }
-
-    setSubtitleText(activeTexts.join("\n"));
+    setActivity((n) => n + 1);
   }, []);
 
-  // Initialize player.
+  useEffect(() => {
+    if (!isPlaying || activePanel) return;
+    const timer = setTimeout(() => setShowControls(false), HIDE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [activePanel, activity, isPlaying]);
+
+  useEffect(
+    () => () => {
+      if (farSeekTimerRef.current) clearTimeout(farSeekTimerRef.current);
+    },
+    [],
+  );
+
+  // ── Media source ───────────────────────────────────────────────────────
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !url) {
-      return;
-    }
+    if (!video || !url) return;
 
-    setError(null);
-    setIsLoading(true);
-    setIsSeekingOutsideBuffered(false);
-    setSubtitleText("");
-    setCurrentTime(sourceStartOffset);
-    setBufferedStart(sourceStartOffset);
-    setBufferedEnd(sourceStartOffset);
+    setMediaError(null);
+    setIsBuffering(true);
+    setSubtitleText('');
+    setNextDismissed(false);
+    seekTargetRef.current = null;
+    const relativeStart = Math.max(0, startTime - sourceStartOffset);
+    setCurrentTime(isLive ? 0 : startTime);
+    setBuffered({ start: sourceStartOffset, end: sourceStartOffset });
 
-    const isHls = url.includes(".m3u8");
-    const cleanupFns: Array<() => void> = [];
+    const play = () => void video.play().catch(() => {});
 
-    if (isHls && Hls.isSupported()) {
+    if (streamKind === 'hls' && Hls.isSupported()) {
       const hls = new Hls({
         enableWorker: true,
+        startPosition: isLive ? -1 : relativeStart,
         maxBufferLength: 30,
-        maxMaxBufferLength: 60,
-        manifestLoadingMaxRetry: 6,
-        levelLoadingMaxRetry: 6,
-        fragLoadingMaxRetry: 6,
+        maxMaxBufferLength: 90,
+        backBufferLength: isLive ? 30 : 90,
+        manifestLoadingMaxRetry: 4,
+        levelLoadingMaxRetry: 4,
+        fragLoadingMaxRetry: 4,
+        liveSyncDurationCount: 3,
       });
       hlsRef.current = hls;
-
-      hls.loadSource(url);
-      hls.attachMedia(video);
+      let networkRetries = 0;
+      let mediaRecoveries = 0;
 
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        const discoveredTracks: MediaTrack[] = [
-          ...hls.audioTracks.map((track, index) => ({
-            id: `hls-audio:${index}`,
-            kind: "audio" as const,
-            index,
-            label: track.name || track.lang || `Audio ${index + 1}`,
-            language: track.lang || "",
-            codec: "",
-            channels: null,
-            is_default: !!track.default,
-            is_forced: false,
-            source: null,
-            available: true,
-          })),
-          ...hls.subtitleTracks.map((track, index) => ({
-            id: `hls-subtitle:${index}`,
-            kind: "subtitle" as const,
-            index,
-            label: track.name || track.lang || `Subtitle ${index + 1}`,
-            language: track.lang || "",
-            codec: "",
-            channels: null,
-            is_default: !!track.default,
-            is_forced: false,
-            source: null,
-            available: true,
-          })),
-        ];
-        onDiscoveredTracks?.(discoveredTracks);
-        setIsLoading(false);
-        if (autoPlay) {
-          video.play().catch(() => {});
-        }
+        callbacks.current.onDiscoveredTracks?.(hlsTracks(hls));
+        play();
       });
-
+      hls.on(Hls.Events.FRAG_LOADED, () => {
+        networkRetries = 0;
+      });
       hls.on(Hls.Events.ERROR, (_event, data) => {
-        if (data.fatal) {
-          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-            hls.startLoad();
-          } else {
-            hls.destroy();
-            hlsRef.current = null;
-            if (onError) {
-              onError();
-            } else {
-              setError("Playback error");
-            }
-          }
+        if (!data.fatal) return;
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < MAX_NETWORK_RETRIES) {
+          networkRetries += 1;
+          setTimeout(() => hls.startLoad(), 1000 * networkRetries);
+          return;
         }
-      });
-
-      cleanupFns.push(() => {
+        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveries < 2) {
+          mediaRecoveries += 1;
+          if (mediaRecoveries === 2) hls.swapAudioCodec();
+          hls.recoverMediaError();
+          return;
+        }
+        setMediaError(data.type === Hls.ErrorTypes.MEDIA_ERROR ? 'DECODE' : 'NETWORK');
         hls.destroy();
         hlsRef.current = null;
       });
-    } else {
-      video.src = url;
-      video.load();
-      if (autoPlay) {
-        video.play().catch(() => {});
-      }
-    }
 
-    return () => {
-      cleanupFns.forEach((cleanup) => cleanup());
-    };
-  }, [autoPlay, onDiscoveredTracks, onError, sourceStartOffset, url]);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) {
-      return;
-    }
-
-    const handleLoaded = () => {
-      video.currentTime = Math.max(0, startTime - sourceStartOffset);
-    };
-
-    if (video.readyState >= 1) {
-      handleLoaded();
-    }
-
-    video.addEventListener("loadedmetadata", handleLoaded);
-    return () => video.removeEventListener("loadedmetadata", handleLoaded);
-  }, [sourceStartOffset, startTime]);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) {
-      return;
-    }
-
-    setMediaDuration(getFiniteDuration(knownDuration));
-  }, [knownDuration, url]);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) {
-      return;
-    }
-
-    const handleLoadedMetadata = () => {
-      const nextDuration = getFiniteDuration(video.duration);
-      if (nextDuration > 0) {
-        setMediaDuration(nextDuration);
-      }
-
-      const discoveredSubtitleTracks = Array.from(video.textTracks).map((track, index) => ({
-        id: `native-subtitle:${index}`,
-        kind: "subtitle" as const,
-        index,
-        label: track.label || track.language || `Subtitle ${index + 1}`,
-        language: track.language || "",
-        codec: "",
-        channels: null,
-        is_default: false,
-        is_forced: false,
-        source: null,
-        available: true,
-      }));
-
-      const maybeAudioTracks = (video as HTMLMediaElement & {
-        audioTracks?: ArrayLike<{ label?: string; language?: string; enabled?: boolean }>;
-      }).audioTracks;
-
-      const discoveredAudioTracks = maybeAudioTracks
-        ? Array.from(maybeAudioTracks).map((track, index) => ({
-            id: `native-audio:${index}`,
-            kind: "audio" as const,
-            index,
-            label: track.label || track.language || `Audio ${index + 1}`,
-            language: track.language || "",
-            codec: "",
-            channels: null,
-            is_default: !!track.enabled,
-            is_forced: false,
-            source: null,
-            available: true,
-          }))
-        : [];
-
-      if (discoveredSubtitleTracks.length > 0 || discoveredAudioTracks.length > 0) {
-        onDiscoveredTracks?.([...discoveredAudioTracks, ...discoveredSubtitleTracks]);
-      }
-    };
-
-    const updateBufferedState = () => {
-      const nextMediaDuration = getFiniteDuration(video.duration);
-      const nextDuration = getFiniteDuration(knownDuration) || sourceStartOffset + nextMediaDuration;
-
-      if (nextMediaDuration > 0) {
-        setMediaDuration(nextMediaDuration);
-      }
-
-      if (video.buffered.length > 0 && nextDuration > 0) {
-        const relativeCurrentTime = video.currentTime;
-        let rangeIndex = video.buffered.length - 1;
-
-        for (let index = 0; index < video.buffered.length; index += 1) {
-          const start = video.buffered.start(index);
-          const end = video.buffered.end(index);
-          if (relativeCurrentTime >= start && relativeCurrentTime <= end) {
-            rangeIndex = index;
-            break;
-          }
-        }
-
-        const start = sourceStartOffset + video.buffered.start(rangeIndex);
-        const end = sourceStartOffset + video.buffered.end(rangeIndex);
-        setBufferedStart(Math.min(start, nextDuration));
-        setBufferedEnd(Math.min(end, nextDuration));
-        return;
-      }
-
-      setBufferedStart(sourceStartOffset);
-      setBufferedEnd(sourceStartOffset);
-    };
-
-    const handleTimeUpdate = () => {
-      const nextCurrentTime = sourceStartOffset + video.currentTime;
-      const nextMediaDuration = getFiniteDuration(video.duration);
-      const nextDuration = getFiniteDuration(knownDuration) || sourceStartOffset + nextMediaDuration;
-
-      setCurrentTime(nextCurrentTime);
-      if (nextMediaDuration > 0) {
-        setMediaDuration(nextMediaDuration);
-      }
-      onTimeUpdate?.(nextCurrentTime, nextDuration);
-      updateBufferedState();
-    };
-
-    const handlePlay = () => {
-      setIsPlaying(true);
-      setIsLoading(false);
-      setIsSeekingOutsideBuffered(false);
-    };
-    const handlePause = () => setIsPlaying(false);
-    const handleWaiting = () => setIsLoading(true);
-    const handlePlaying = () => {
-      setIsLoading(false);
-      setIsSeekingOutsideBuffered(false);
-    };
-    const handleError = () => {
-      if (onError) {
-        onError();
-      } else {
-        setError("Failed to load video");
-      }
-    };
-
-    video.addEventListener("loadedmetadata", handleLoadedMetadata);
-    video.addEventListener("timeupdate", handleTimeUpdate);
-    video.addEventListener("progress", updateBufferedState);
-    video.addEventListener("durationchange", updateBufferedState);
-    video.addEventListener("play", handlePlay);
-    video.addEventListener("pause", handlePause);
-    video.addEventListener("waiting", handleWaiting);
-    video.addEventListener("playing", handlePlaying);
-    video.addEventListener("error", handleError);
-
-    return () => {
-      video.removeEventListener("loadedmetadata", handleLoadedMetadata);
-      video.removeEventListener("timeupdate", handleTimeUpdate);
-      video.removeEventListener("progress", updateBufferedState);
-      video.removeEventListener("durationchange", updateBufferedState);
-      video.removeEventListener("play", handlePlay);
-      video.removeEventListener("pause", handlePause);
-      video.removeEventListener("waiting", handleWaiting);
-      video.removeEventListener("playing", handlePlaying);
-      video.removeEventListener("error", handleError);
-    };
-  }, [knownDuration, onDiscoveredTracks, onError, onTimeUpdate, sourceStartOffset]);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) {
-      return;
-    }
-
-    const textTracks = Array.from(video.textTracks);
-    for (const track of textTracks) {
-      track.mode = "disabled";
-      track.removeEventListener("cuechange", syncSubtitleCue);
-    }
-
-    const renderedSubtitleIndex = externalSubtitleTracks.findIndex(
-      (track) => track.id === selectedSubtitleTrackId,
-    );
-    if (renderedSubtitleIndex >= 0 && textTracks[renderedSubtitleIndex]) {
-      textTracks[renderedSubtitleIndex].mode = "hidden";
-      textTracks[renderedSubtitleIndex].addEventListener("cuechange", syncSubtitleCue);
-      syncSubtitleCue();
+      hls.loadSource(url);
+      hls.attachMedia(video);
       return () => {
-        textTracks[renderedSubtitleIndex]?.removeEventListener("cuechange", syncSubtitleCue);
+        hls.destroy();
+        hlsRef.current = null;
       };
     }
 
-    if (selectedSubtitleTrackId?.startsWith("native-subtitle:")) {
-      const selectedIndex = Number(selectedSubtitleTrackId.split(":")[1] || "0");
-      if (textTracks[selectedIndex]) {
-        textTracks[selectedIndex].mode = "hidden";
-        textTracks[selectedIndex].addEventListener("cuechange", syncSubtitleCue);
-        syncSubtitleCue();
-      }
-    } else {
-      setSubtitleText("");
-    }
-
+    // Direct file, or HLS played natively (Safari / Android WebView).
+    const seekToStart = () => {
+      if (!isLive && relativeStart > 0) video.currentTime = relativeStart;
+      callbacks.current.onDiscoveredTracks?.(nativeTextTracks(video));
+    };
+    video.addEventListener('loadedmetadata', seekToStart, { once: true });
+    video.src = url;
+    video.load();
+    play();
     return () => {
-      for (const track of textTracks) {
-        track.removeEventListener("cuechange", syncSubtitleCue);
+      video.removeEventListener('loadedmetadata', seekToStart);
+      video.removeAttribute('src');
+      video.load();
+    };
+    // startTime is read when the URL changes, never on its own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url, streamKind, isLive, sourceStartOffset]);
+
+  // ── Media events ───────────────────────────────────────────────────────
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const position = () => sourceStartOffset + video.currentTime;
+
+    const updateBuffered = () => {
+      const ranges = video.buffered;
+      if (ranges.length === 0) return;
+      let index = ranges.length - 1;
+      for (let i = 0; i < ranges.length; i += 1) {
+        if (video.currentTime >= ranges.start(i) && video.currentTime <= ranges.end(i)) {
+          index = i;
+          break;
+        }
+      }
+      setBuffered({
+        start: sourceStartOffset + ranges.start(index),
+        end: sourceStartOffset + ranges.end(index),
+      });
+    };
+    const onTime = () => {
+      if (seekTargetRef.current === null) setCurrentTime(position());
+      const media = finite(video.duration);
+      if (media > 0) setMediaDuration(media);
+      updateBuffered();
+      if (!isLive) callbacks.current.onProgress?.(position(), durationRef.current, 'tick');
+    };
+    const onDurationChange = () => {
+      const media = finite(video.duration);
+      if (media > 0) setMediaDuration(media);
+    };
+    const onPlay = () => setIsPlaying(true);
+    const onPause = () => {
+      setIsPlaying(false);
+      if (!isLive && !video.ended) {
+        callbacks.current.onProgress?.(position(), durationRef.current, 'pause');
       }
     };
-  }, [externalSubtitleTracks, selectedSubtitleTrackId, syncSubtitleCue]);
+    const onWaiting = () => setIsBuffering(true);
+    const onPlaying = () => {
+      setIsBuffering(false);
+      seekTargetRef.current = null;
+    };
+    const onCanPlay = () => setIsBuffering(false);
+    const onEnded = () => {
+      setIsPlaying(false);
+      if (isLive) return;
+      callbacks.current.onProgress?.(durationRef.current || position(), durationRef.current, 'ended');
+      callbacks.current.onPlayNext?.();
+    };
+    const onError = () => {
+      // HLS.js reports its own errors; this is for direct playback.
+      if (hlsRef.current) return;
+      const code = video.error?.code;
+      setMediaError(code === MediaError.MEDIA_ERR_NETWORK ? 'NETWORK' : 'DECODE');
+    };
 
+    video.addEventListener('timeupdate', onTime);
+    video.addEventListener('progress', updateBuffered);
+    video.addEventListener('durationchange', onDurationChange);
+    video.addEventListener('play', onPlay);
+    video.addEventListener('pause', onPause);
+    video.addEventListener('waiting', onWaiting);
+    video.addEventListener('playing', onPlaying);
+    video.addEventListener('canplay', onCanPlay);
+    video.addEventListener('ended', onEnded);
+    video.addEventListener('error', onError);
+    return () => {
+      video.removeEventListener('timeupdate', onTime);
+      video.removeEventListener('progress', updateBuffered);
+      video.removeEventListener('durationchange', onDurationChange);
+      video.removeEventListener('play', onPlay);
+      video.removeEventListener('pause', onPause);
+      video.removeEventListener('waiting', onWaiting);
+      video.removeEventListener('playing', onPlaying);
+      video.removeEventListener('canplay', onCanPlay);
+      video.removeEventListener('ended', onEnded);
+      video.removeEventListener('error', onError);
+    };
+  }, [isLive, sourceStartOffset]);
+
+  // ── Subtitles rendered by us (styled), from text tracks ────────────────
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const tracks = Array.from(video.textTracks);
+    const render = () => {
+      const lines: string[] = [];
+      for (const track of tracks) {
+        if (track.mode === 'disabled') continue;
+        for (const cue of Array.from(track.activeCues ?? [])) {
+          if ('text' in cue && typeof cue.text === 'string') lines.push(cue.text);
+        }
+      }
+      setSubtitleText(lines.join('\n'));
+    };
+
+    for (const track of tracks) track.mode = 'disabled';
+    let index = externalSubtitleTracks.findIndex((track) => track.id === selectedSubtitleTrackId);
+    if (index < 0 && selectedSubtitleTrackId?.startsWith('native-subtitle:')) {
+      index = Number(selectedSubtitleTrackId.split(':')[1]);
+    }
+    const selected = index >= 0 ? tracks[index] : undefined;
+    if (!selected) {
+      setSubtitleText('');
+      return;
+    }
+    selected.mode = 'hidden';
+    selected.addEventListener('cuechange', render);
+    render();
+    return () => selected.removeEventListener('cuechange', render);
+  }, [externalSubtitleTracks, selectedSubtitleTrackId]);
+
+  // ── Tracks switched in the browser (HLS renditions, native tracks) ─────
   useEffect(() => {
     const hls = hlsRef.current;
     const video = videoRef.current;
+    const index = (id: string | null | undefined) => Number(id?.split(':')[1] ?? -1);
 
-    if (hls && selectedAudioTrackId?.startsWith("hls-audio:")) {
-      const selectedIndex = Number(selectedAudioTrackId.split(":")[1] || "0");
-      if (!Number.isNaN(selectedIndex)) {
-        hls.audioTrack = selectedIndex;
-      }
+    if (hls && selectedAudioTrackId?.startsWith('hls-audio:')) {
+      hls.audioTrack = index(selectedAudioTrackId);
     }
-
     if (hls) {
-      if (selectedSubtitleTrackId?.startsWith("hls-subtitle:")) {
-        const selectedIndex = Number(selectedSubtitleTrackId.split(":")[1] || "0");
-        if (!Number.isNaN(selectedIndex)) {
-          hls.subtitleTrack = selectedIndex;
-        }
-      } else {
-        hls.subtitleTrack = -1;
-      }
+      hls.subtitleTrack = selectedSubtitleTrackId?.startsWith('hls-subtitle:') ? index(selectedSubtitleTrackId) : -1;
     }
-
-    if (video && selectedAudioTrackId?.startsWith("native-audio:")) {
-      const maybeAudioTracks = (video as HTMLMediaElement & {
-        audioTracks?: ArrayLike<{ enabled?: boolean }>;
-      }).audioTracks;
-      if (maybeAudioTracks) {
-        const selectedIndex = Number(selectedAudioTrackId.split(":")[1] || "0");
-        Array.from(maybeAudioTracks).forEach((track, index) => {
-          track.enabled = index === selectedIndex;
-        });
-      }
+    // Native audio tracks are missing from the DOM typings (and from Chromium).
+    const videoWithTracks: (HTMLVideoElement & { audioTracks?: ArrayLike<{ enabled: boolean }> }) | null = video;
+    const nativeAudio = videoWithTracks?.audioTracks;
+    if (nativeAudio && selectedAudioTrackId?.startsWith('native-audio:')) {
+      Array.from(nativeAudio).forEach((track, i) => {
+        track.enabled = i === index(selectedAudioTrackId);
+      });
     }
-  }, [selectedAudioTrackId, selectedSubtitleTrackId]);
+  }, [selectedAudioTrackId, selectedSubtitleTrackId, url]);
 
+  // ── Fullscreen (the Tauri window, so it also works in WKWebView) ───────
   useEffect(() => {
-    return () => {
-      if (hideTimeoutRef.current) {
-        clearTimeout(hideTimeoutRef.current);
-      }
+    const sync = () => {
+      getCurrentWindow()
+        .isFullscreen()
+        .then(setIsFullscreen)
+        .catch(() => setIsFullscreen(!!document.fullscreenElement));
     };
+    sync();
+    window.addEventListener('resize', sync);
+    return () => window.removeEventListener('resize', sync);
   }, []);
 
-  useEffect(() => {
-    if (activePanel) {
-      setShowControls(true);
-      if (hideTimeoutRef.current) {
-        clearTimeout(hideTimeoutRef.current);
-      }
-    } else {
-      resetHideTimeout();
+  const toggleFullscreen = useCallback(async () => {
+    try {
+      const win = getCurrentWindow();
+      const next = !(await win.isFullscreen());
+      await win.setFullscreen(next);
+      setIsFullscreen(next);
+    } catch {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await containerRef.current?.requestFullscreen();
     }
-  }, [activePanel, resetHideTimeout]);
-
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
-    };
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
-    return () =>
-      document.removeEventListener("fullscreenchange", handleFullscreenChange);
   }, []);
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && activePanel) {
-        onClosePanel();
+  // Leaving the player leaves full screen too.
+  useEffect(
+    () => () => {
+      void getCurrentWindow()
+        .setFullscreen(false)
+        .catch(() => {});
+    },
+    [],
+  );
+
+  // ── Actions ────────────────────────────────────────────────────────────
+  const togglePlay = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) void video.play().catch(() => {});
+    else video.pause();
+  }, []);
+
+  /** Whether `time` (seconds of the title) is inside what the stream can seek to. */
+  const reachable = useCallback(
+    (time: number) => {
+      const video = videoRef.current;
+      if (!video || streamKind !== 'hls') return true;
+      const ranges = video.seekable;
+      if (ranges.length === 0) return time >= sourceStartOffset;
+      const start = sourceStartOffset + ranges.start(0);
+      const end = sourceStartOffset + ranges.end(ranges.length - 1);
+      return time >= start - 1 && time <= end + 1;
+    },
+    [sourceStartOffset, streamKind],
+  );
+
+  const seekTo = useCallback(
+    (time: number) => {
+      const video = videoRef.current;
+      if (!video || isLive) return;
+      const max = durationRef.current || Number.POSITIVE_INFINITY;
+      const target = Math.max(0, Math.min(time, max - 1));
+      seekTargetRef.current = target;
+      setCurrentTime(target);
+      if (farSeekTimerRef.current) clearTimeout(farSeekTimerRef.current);
+
+      if (reachable(target) || !onSeekOutsideStream) {
+        video.currentTime = Math.max(0, target - sourceStartOffset);
         return;
       }
-      if (event.key === " " || event.key === "k") {
-        event.preventDefault();
-        togglePlay();
-      } else if (!isLive && event.key === "ArrowLeft") {
-        event.preventDefault();
-        seek(Math.max(0, currentTime - 10));
-      } else if (!isLive && event.key === "ArrowRight") {
-        event.preventDefault();
-        seek(Math.min(effectiveDuration, currentTime + 10));
-      } else if (event.key.toLowerCase() === "m") {
-        toggleMute();
-      } else if (event.key.toLowerCase() === "f") {
-        toggleFullscreen();
-      } else if (event.key.toLowerCase() === "c") {
-        onToggleSubtitles();
-      } else if (event.key.toLowerCase() === "i") {
-        onToggleInfo();
-      } else if (event.key.toLowerCase() === "a") {
-        onToggleAudio();
-      } else if (event.key.toLowerCase() === "n" && onPlayNext) {
-        onPlayNext();
-      }
-    };
+      // The remux has not produced that part yet: wait for the remote burst
+      // to settle, then prepare the stream again from there.
+      farSeekTimerRef.current = setTimeout(() => {
+        setIsBuffering(true);
+        onSeekOutsideStream(target);
+      }, FAR_SEEK_DEBOUNCE_MS);
+    },
+    [isLive, onSeekOutsideStream, reachable, sourceStartOffset],
+  );
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [
-    activePanel,
-    currentTime,
-    effectiveDuration,
-    isLive,
-    onPlayNext,
-    onToggleAudio,
-    onClosePanel,
-    onToggleInfo,
-    onToggleSubtitles,
-  ]);
+  const seekBy = useCallback(
+    (delta: number) => {
+      const video = videoRef.current;
+      if (!video) return;
+      const from = seekTargetRef.current ?? sourceStartOffset + video.currentTime;
+      seekTo(from + delta);
+    },
+    [seekTo, sourceStartOffset],
+  );
 
-  const togglePlay = () => {
+  const changeVolume = useCallback((next: number) => {
     const video = videoRef.current;
-    if (!video) {
-      return;
-    }
-    if (video.paused) {
-      video.play().catch(() => {});
-    } else {
-      video.pause();
-    }
-  };
+    if (!video) return;
+    video.volume = next;
+    video.muted = next === 0;
+    setVolume(next);
+    setIsMuted(next === 0);
+  }, []);
 
-  const seek = (time: number) => {
+  const toggleMute = useCallback(() => {
     const video = videoRef.current;
-    if (!video) {
-      return;
-    }
-
-    const maxSeekTime = isLive ? time : effectiveDuration || sourceStartOffset + getFiniteDuration(video.duration) || time;
-    const nextTime = Math.max(0, Math.min(time, maxSeekTime));
-
-    if (
-      !isLive &&
-      streamKind === "hls" &&
-      onSeekOutsideBuffered &&
-      !isSeekingOutsideBuffered
-    ) {
-      const seekable = video.seekable;
-      const seekableStart =
-        seekable.length > 0 ? sourceStartOffset + seekable.start(0) : sourceStartOffset;
-      const seekableEnd =
-        seekable.length > 0
-          ? sourceStartOffset + seekable.end(seekable.length - 1)
-          : sourceStartOffset + getFiniteDuration(video.duration);
-      const isWithinCurrentManifestWindow =
-        nextTime >= Math.max(0, seekableStart - 1) && nextTime <= seekableEnd + 1;
-
-      if (!isWithinCurrentManifestWindow) {
-        setIsSeekingOutsideBuffered(true);
-        setIsLoading(true);
-        setCurrentTime(nextTime);
-        void Promise.resolve(onSeekOutsideBuffered(nextTime)).catch(() => {
-          setIsSeekingOutsideBuffered(false);
-          setIsLoading(false);
-        });
-        return;
-      }
-    }
-
-    video.currentTime = Math.max(0, nextTime - sourceStartOffset);
-    setCurrentTime(nextTime);
-  };
-
-  const changeVolume = (nextVolume: number) => {
-    const video = videoRef.current;
-    if (!video) {
-      return;
-    }
-    video.volume = nextVolume;
-    setVolume(nextVolume);
-    if (nextVolume > 0) {
-      video.muted = false;
-      setIsMuted(false);
-    }
-  };
-
-  const toggleMute = () => {
-    const video = videoRef.current;
-    if (!video) {
-      return;
-    }
+    if (!video) return;
     video.muted = !video.muted;
     setIsMuted(video.muted);
-  };
+  }, []);
 
-  const toggleFullscreen = () => {
-    const container = containerRef.current;
-    if (!container) {
-      return;
-    }
-    if (document.fullscreenElement) {
-      void document.exitFullscreen();
-    } else {
-      void container.requestFullscreen();
-    }
-  };
+  const focusPrimaryControl = useCallback(() => {
+    const play = controlsRef.current?.querySelector<HTMLElement>('[data-player-primary]');
+    if (play) focusElement(play);
+  }, []);
+
+  // ── Keyboard and TV remote ─────────────────────────────────────────────
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (isTypingTarget(event.target) && event.key !== 'Escape') return;
+
+      // With a panel open, the app's spatial navigation drives it; only Back is ours.
+      if (activePanel) {
+        if (BACK_KEYS.has(event.key) && !isTypingTarget(event.target)) {
+          event.preventDefault();
+          onClosePanel();
+          focusPrimaryControl();
+        }
+        return;
+      }
+
+      const wasHidden = !showControls;
+      revealControls();
+      const focused = document.activeElement as HTMLElement | null;
+      const inControls = !!focused && !!controlsRef.current?.contains(focused);
+      const onSeekBar = focused?.getAttribute('role') === 'slider';
+      const key = event.key;
+
+      if (BACK_KEYS.has(key)) {
+        event.preventDefault();
+        onBack();
+        return;
+      }
+      if (key === ' ' || key === 'k' || key === 'MediaPlayPause') {
+        event.preventDefault();
+        togglePlay();
+        return;
+      }
+      if (key === 'MediaPlay') return void videoRef.current?.play().catch(() => {});
+      if (key === 'MediaPause') return void videoRef.current?.pause();
+      if (key === 'MediaFastForward' || key === 'MediaTrackNext') {
+        if (isLive) onNextChannel?.();
+        else seekBy(SEEK_STEP * 3);
+        return;
+      }
+      if (key === 'MediaRewind' || key === 'MediaTrackPrevious') {
+        if (isLive) onPreviousChannel?.();
+        else seekBy(-SEEK_STEP * 3);
+        return;
+      }
+      if (key === 'ChannelUp' || key === 'PageUp') {
+        event.preventDefault();
+        onPreviousChannel?.();
+        return;
+      }
+      if (key === 'ChannelDown' || key === 'PageDown') {
+        event.preventDefault();
+        onNextChannel?.();
+        return;
+      }
+
+      const direction = KEY_DIRECTIONS[key];
+      if (direction) {
+        event.preventDefault();
+        // Left/Right seek, unless the user is moving between buttons.
+        const horizontal = direction === 'left' || direction === 'right';
+        if (horizontal && (!inControls || onSeekBar || wasHidden)) {
+          if (isLive) {
+            if (direction === 'left') onPreviousChannel?.();
+            else onNextChannel?.();
+          } else {
+            seekBy(direction === 'left' ? -SEEK_STEP : SEEK_STEP);
+          }
+          return;
+        }
+        if (!focused || !inControls || wasHidden) {
+          focusPrimaryControl();
+          return;
+        }
+        const next = findNextElement(focused, direction);
+        if (next) focusElement(next);
+        return;
+      }
+
+      if (key === 'Enter' && !inControls) {
+        event.preventDefault();
+        togglePlay();
+        return;
+      }
+      if (wasHidden && key === 'Enter') {
+        // The first press only wakes the controls.
+        event.preventDefault();
+        return;
+      }
+
+      switch (key.toLowerCase()) {
+        case 'm':
+          toggleMute();
+          break;
+        case 'f':
+          void toggleFullscreen();
+          break;
+        case 'c':
+          if (subtitleTracks.length > 0) onTogglePanel('subtitles');
+          break;
+        case 'a':
+          if (audioTracks.length > 0) onTogglePanel('audio');
+          break;
+        case 'i':
+          onTogglePanel('info');
+          break;
+        case 'n':
+          onPlayNext?.();
+          break;
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    activePanel,
+    audioTracks.length,
+    focusPrimaryControl,
+    isLive,
+    onBack,
+    onClosePanel,
+    onNextChannel,
+    onPlayNext,
+    onPreviousChannel,
+    onTogglePanel,
+    revealControls,
+    seekBy,
+    showControls,
+    subtitleTracks.length,
+    toggleFullscreen,
+    toggleMute,
+    togglePlay,
+  ]);
+
+  // ── Next episode card ──────────────────────────────────────────────────
+  const remaining = duration > 0 ? duration - currentTime : Number.POSITIVE_INFINITY;
+  const showNextCard = !!onPlayNext && !!nextLabel && !nextDismissed && remaining <= NEXT_EPISODE_LEAD && !isLive;
+
+  const shownError = externalError || mediaError;
+  const errorKey = shownError ? playerErrorKey(shownError) : null;
+  const controlsVisible = showControls || !!activePanel || !isPlaying;
 
   return (
     <div
       ref={containerRef}
-      className={cn(
-        "relative w-full h-full bg-black group overflow-hidden",
-        isFullscreen && "fixed inset-0 z-50",
-        !showControls && "cursor-none",
-      )}
-      onMouseMove={resetHideTimeout}
+      data-nav-capture={activePanel ? undefined : ''}
+      className={cn('relative h-full w-full overflow-hidden bg-black select-none', !controlsVisible && 'cursor-none')}
+      onMouseMove={revealControls}
       onClick={(event) => {
-        if (
-          event.target === event.currentTarget ||
-          event.target === videoRef.current
-        ) {
-          togglePlay();
+        if ((event.target as Element).closest('button, input, [role=slider], [data-player-panel]')) {
+          return;
         }
+        togglePlay();
+        revealControls();
+      }}
+      onDoubleClick={(event) => {
+        if ((event.target as Element).closest('button, input, [role=slider], [data-player-panel]')) {
+          return;
+        }
+        void toggleFullscreen();
       }}
     >
-      <video
-        ref={videoRef}
-        className="w-full h-full object-contain"
-        playsInline
-        crossOrigin="anonymous"
-      >
-        {externalSubtitleTracks.map((track, index) => (
+      <video ref={videoRef} className="h-full w-full object-contain" playsInline>
+        {externalSubtitleTracks.map((track) => (
           <track
             key={track.id}
             src={track.source ?? undefined}
             kind="subtitles"
             label={track.label}
             srcLang={track.language || undefined}
-            default={index === 0}
           />
         ))}
       </video>
@@ -712,7 +736,7 @@ export function VideoPlayer({
       {subtitleText && selectedSubtitleTrackId && (
         <div className="pointer-events-none absolute inset-0 z-20">
           <div
-            className="absolute left-1/2 max-w-[78%] -translate-x-1/2 rounded px-3 py-2 text-center font-semibold leading-relaxed whitespace-pre-line shadow-[0_6px_24px_rgba(0,0,0,0.35)]"
+            className="absolute left-1/2 max-w-[80%] -translate-x-1/2 rounded-md px-3 py-1.5 text-center leading-snug font-semibold whitespace-pre-line [text-shadow:0_2px_6px_rgba(0,0,0,0.8)]"
             style={subtitleStyle(subtitlePreferences)}
           >
             {subtitleText}
@@ -720,30 +744,19 @@ export function VideoPlayer({
         </div>
       )}
 
-      {isLoading && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center">
-          <div className="w-12 h-12 border-3 border-white/30 border-t-white rounded-full animate-spin" />
-        </div>
-      )}
-
-      {error && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/80">
-          <div className="rounded-2xl border border-white/10 bg-black/70 p-6 text-center text-white">
-            <p className="mb-4 text-lg">{error}</p>
-            <button
-              onClick={onBack}
-              className="rounded-full border border-white/15 px-4 py-2 text-sm text-white/80 hover:text-white"
-            >
-              Retour
-            </button>
-          </div>
+      {isBuffering && !errorKey && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+          <div className="h-14 w-14 animate-spin rounded-full border-[3px] border-white/20 border-t-accent" />
         </div>
       )}
 
       <div
+        ref={controlsRef}
+        data-nav-scope={activePanel ? undefined : ''}
+        aria-hidden={!controlsVisible}
         className={cn(
-          "absolute inset-0 transition-opacity duration-300",
-          showControls || activePanel ? "opacity-100" : "opacity-0",
+          'absolute inset-0 z-10 transition-opacity duration-300',
+          controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
         )}
       >
         <PlayerControls
@@ -751,13 +764,12 @@ export function VideoPlayer({
           isLive={isLive}
           isPlaying={isPlaying}
           currentTime={currentTime}
-          duration={effectiveDuration}
-          bufferedStart={bufferedStart}
-          bufferedEnd={bufferedEnd}
+          duration={duration}
+          bufferedStart={buffered.start}
+          bufferedEnd={buffered.end}
           volume={volume}
           isMuted={isMuted}
           isFullscreen={isFullscreen}
-          showSidebar={!!activePanel}
           activePanel={activePanel}
           subtitleEnabled={!!selectedSubtitleTrackId}
           subtitleCount={subtitleTracks.length}
@@ -765,20 +777,68 @@ export function VideoPlayer({
           nextLabel={nextLabel}
           onBack={onBack}
           onTogglePlay={togglePlay}
-          onSeek={seek}
+          onSeek={seekTo}
+          onSeekBy={seekBy}
           onVolumeChange={changeVolume}
           onToggleMute={toggleMute}
-          onToggleFullscreen={toggleFullscreen}
-          onToggleInfo={onToggleInfo}
-          onToggleSubtitles={onToggleSubtitles}
-          onToggleAudio={onToggleAudio}
+          onToggleFullscreen={() => void toggleFullscreen()}
+          onTogglePanel={onTogglePanel}
           onPlayNext={onPlayNext}
+          onPreviousChannel={onPreviousChannel}
+          onNextChannel={onNextChannel}
         />
       </div>
 
+      {showNextCard && onPlayNext && nextLabel && (
+        <NextEpisodeCard
+          label={nextLabel}
+          seconds={Math.max(0, Math.ceil(remaining))}
+          onPlay={onPlayNext}
+          onCancel={() => setNextDismissed(true)}
+        />
+      )}
+
       {sidePanel && (
-        <div className="absolute inset-y-0 right-0 z-30 w-full max-w-[420px]">
+        <div
+          data-player-panel
+          data-nav-scope
+          className="absolute inset-y-0 right-0 z-30 w-full max-w-[440px] animate-[slide-in-right_220ms_ease-out]"
+        >
           {sidePanel}
+        </div>
+      )}
+
+      {errorKey && (
+        <div
+          data-nav-scope
+          className="absolute inset-0 z-40 flex items-center justify-center bg-black/85 backdrop-blur-sm"
+        >
+          <div className="mx-6 max-w-md text-center text-white">
+            <AlertTriangle className="mx-auto mb-4 text-accent" size={40} />
+            <h2 className="mb-2 text-2xl font-bold">{t('player.error_title')}</h2>
+            <p className="mb-8 text-white/70">{t(errorKey)}</p>
+            <div className="flex justify-center gap-3">
+              <button
+                data-autofocus
+                autoFocus
+                onClick={() => {
+                  setMediaError(null);
+                  onRetry();
+                }}
+                className="inline-flex items-center gap-2 rounded-md bg-white px-6 py-3 font-semibold text-black transition-transform focus-visible:scale-105 focus-visible:ring-4 focus-visible:ring-white/40 focus-visible:outline-none"
+              >
+                <RotateCcw size={18} />
+                {t('player.retry')}
+              </button>
+              <button
+                onClick={onBack}
+                className="inline-flex items-center gap-2 rounded-md bg-white/15 px-6 py-3 font-semibold text-white transition-transform focus-visible:scale-105 focus-visible:ring-4 focus-visible:ring-white/40 focus-visible:outline-none"
+              >
+                <ChevronLeft size={18} />
+                {t('player.back')}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in Kanap does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Never paste your provider's address, username, password or a stream URL. Describe the content instead (live channel, MKV movie…).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a series …
+        2. Press Resume …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Kanap version
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [macOS, Windows, Linux, Android TV]
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or error messages
+      render: text
