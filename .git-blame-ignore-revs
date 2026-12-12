@@ -1,0 +1,9 @@
+# Formatting-only commits, skipped by git blame (git config blame.ignoreRevsFile .git-blame-ignore-revs).
+# Prettier over the frontend
+6a3794cfe9791d3e32734ffbcfc0260c6503c18d
+# rustfmt over the backend
+73d291826030e9cd00813569aed5de4e5db32e32
+# oxfmt over the repository
+76a4b73ecac4a84fe298b7d528c360e80c7b4188
+# rustfmt at 120 columns
+5df4b5733d172e790964432ee363971ea2537213
