@@ -17,8 +17,12 @@ import {
   ChevronLeft,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { ROUTES } from "@/shared/constants/routes";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/shared/components/Button";
+import { QueryErrorState } from "@/shared/components/CatalogStates";
+import { invalidateCatalog, invalidateSources } from "@/shared/api/invalidate";
+import { toError } from "@/shared/api/guards";
+import { formatRelativeTime } from "@/shared/utils/format";
 import { Modal } from "@/shared/components/Modal";
 import { Spinner } from "@/shared/components/Spinner";
 import { SyncModal } from "@/shared/components/SyncModal";
@@ -28,21 +32,14 @@ import type { SourceStats } from "@/shared/types/sync";
 
 type ConnectionStatus = "idle" | "testing" | "success" | "error";
 
-function formatRelativeTime(isoDate: string): string {
-  const diff = Date.now() - new Date(isoDate + "Z").getTime();
-  const minutes = Math.floor(diff / 60000);
-  if (minutes < 1) return "< 1 min";
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-  const days = Math.floor(hours / 24);
-  return `${days}j`;
-}
-
 export function SourcesPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const queryClient = useQueryClient();
   const [sources, setSources] = useState<Source[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [connectionErrors, setConnectionErrors] = useState<Record<number, string>>({});
   const [wizardOpen, setWizardOpen] = useState(false);
   const [editingSource, setEditingSource] = useState<Source | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Source | null>(null);
@@ -57,25 +54,32 @@ export function SourcesPage() {
     try {
       const data = await invoke<Source[]>("get_sources");
       setSources(data);
-      // Fetch stats for each source
-      const stats: Record<number, SourceStats> = {};
-      for (const source of data) {
-        try {
-          stats[source.id] = await invoke<SourceStats>("get_source_stats", {
-            sourceId: source.id,
-          });
-        } catch {
-          // ignore
-        }
-      }
-      setSourceStats(stats);
+      const entries = await Promise.all(
+        data.map(async (source) => {
+          try {
+            const stats = await invoke<SourceStats>("get_source_stats", { sourceId: source.id });
+            return [source.id, stats] as const;
+          } catch {
+            return null; // Stats are informative only.
+          }
+        }),
+      );
+      setLoadError(null);
+      setSourceStats(
+        Object.fromEntries(entries.filter((entry) => entry !== null)) as Record<
+          number,
+          SourceStats
+        >,
+      );
+    } catch (error) {
+      setLoadError(error);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchSources();
+    void fetchSources();
   }, [fetchSources]);
 
   const openAddModal = () => {
@@ -88,39 +92,30 @@ export function SourcesPage() {
     setWizardOpen(true);
   };
 
-  const handleTestFromCard = (source: Source) => {
-    handleTestConnection(source.url, source.username, "", source.id);
-  };
-
-  const handleTestConnection = async (
-    url: string,
-    username: string,
-    password: string,
-    sourceId?: number,
-  ) => {
-    if (sourceId !== undefined) {
-      setConnectionStatuses((prev) => ({ ...prev, [sourceId]: "testing" }));
-    }
-
+  /** Tests a stored source with its stored password. */
+  const handleTest = async (sourceId: number) => {
+    setConnectionStatuses((prev) => ({ ...prev, [sourceId]: "testing" }));
+    setConnectionErrors((prev) => ({ ...prev, [sourceId]: "" }));
     try {
-      await invoke("test_source_connection", { url, username, password });
-      if (sourceId !== undefined) {
-        setConnectionStatuses((prev) => ({ ...prev, [sourceId]: "success" }));
-      }
-    } catch {
-      if (sourceId !== undefined) {
-        setConnectionStatuses((prev) => ({ ...prev, [sourceId]: "error" }));
-      }
+      await invoke("test_saved_source", { sourceId });
+      setConnectionStatuses((prev) => ({ ...prev, [sourceId]: "success" }));
+    } catch (error) {
+      setConnectionStatuses((prev) => ({ ...prev, [sourceId]: "error" }));
+      setConnectionErrors((prev) => ({ ...prev, [sourceId]: toError(error).message }));
     }
   };
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
+    setDeleteError(null);
     try {
       await invoke("delete_source", { id: deleteTarget.id });
       setDeleteTarget(null);
+      await invalidateSources(queryClient);
       await fetchSources();
+    } catch (error) {
+      setDeleteError(toError(error).message);
     } finally {
       setDeleting(false);
     }
@@ -128,7 +123,8 @@ export function SourcesPage() {
 
   const handleSyncComplete = () => {
     setSyncSourceId(null);
-    fetchSources();
+    void invalidateCatalog(queryClient);
+    void fetchSources();
   };
 
   const renderConnectionIcon = (status: ConnectionStatus) => {
@@ -136,9 +132,11 @@ export function SourcesPage() {
       case "testing":
         return <Spinner size="sm" />;
       case "success":
-        return <Check size={16} className="text-green-500" />;
+        return (
+          <Check size={16} className="text-green-500" aria-label={t("admin.connection_success")} />
+        );
       case "error":
-        return <X size={16} className="text-red-500" />;
+        return <X size={16} className="text-red-500" aria-label={t("admin.connection_failed")} />;
       default:
         return null;
     }
@@ -152,18 +150,32 @@ export function SourcesPage() {
     );
   }
 
+  if (loadError) {
+    return (
+      <QueryErrorState
+        error={loadError}
+        onRetry={() => {
+          setLoading(true);
+          setLoadError(null);
+          void fetchSources();
+        }}
+      />
+    );
+  }
+
   return (
-    <div className="p-8 pt-8">
+    <div className="mx-auto max-w-[120rem] px-page pb-12 pt-4">
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-4">
           <Link
-            to={ROUTES.ADMIN}
+            to="/admin"
+            aria-label={t("common.back")}
             className="flex items-center justify-center w-9 h-9 rounded-lg border border-border text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors"
           >
             <ChevronLeft size={18} />
           </Link>
-          <h2 className="text-2xl font-bold text-text-primary">Sources IPTV</h2>
+          <h2 className="text-2xl font-bold text-text-primary">{t("admin.sources_title")}</h2>
         </div>
         <Button onClick={openAddModal} size="md">
           <Plus size={16} className="mr-1.5" />
@@ -184,7 +196,7 @@ export function SourcesPage() {
         </div>
       ) : (
         /* Sources list */
-        <div className="grid gap-4 max-w-4xl">
+        <div className="grid max-w-[64rem] gap-4">
           {sources.map((source) => {
             const stats = sourceStats[source.id];
             return (
@@ -206,7 +218,7 @@ export function SourcesPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => handleTestFromCard(source)}
+                      onClick={() => void handleTest(source.id)}
                       disabled={connectionStatuses[source.id] === "testing"}
                     >
                       {t("admin.test_connection")}
@@ -215,14 +227,33 @@ export function SourcesPage() {
                       <RefreshCw size={14} className="mr-1" />
                       {t("sync.refresh")}
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => openEditModal(source)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => openEditModal(source)}
+                      aria-label={t("admin.edit_source_named", { name: source.name })}
+                    >
                       <Pencil size={14} />
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(source)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setDeleteError(null);
+                        setDeleteTarget(source);
+                      }}
+                      aria-label={t("admin.delete_source_named", { name: source.name })}
+                    >
                       <Trash2 size={14} className="text-red-400" />
                     </Button>
                   </div>
                 </div>
+
+                {connectionErrors[source.id] && (
+                  <p role="alert" className="mt-3 text-xs text-error">
+                    {t("admin.connection_failed")} — {connectionErrors[source.id]}
+                  </p>
+                )}
 
                 {/* Sync stats */}
                 {stats && (
@@ -231,7 +262,7 @@ export function SourcesPage() {
                       <span className="flex items-center gap-1">
                         <Clock size={12} />
                         {stats.last_sync_at
-                          ? `${t("sync.last_sync")} : ${formatRelativeTime(stats.last_sync_at)}`
+                          ? `${t("sync.last_sync")} : ${formatRelativeTime(stats.last_sync_at, i18n.language)}`
                           : t("sync.never_synced")}
                       </span>
                       {stats.last_sync_at && (
@@ -276,7 +307,8 @@ export function SourcesPage() {
           onComplete={() => {
             setWizardOpen(false);
             setEditingSource(null);
-            fetchSources();
+            void invalidateSources(queryClient);
+            void fetchSources();
           }}
           onCancel={() => {
             setWizardOpen(false);
@@ -292,11 +324,16 @@ export function SourcesPage() {
         title={t("common.confirm")}
       >
         <p className="text-text-secondary mb-6">{t("admin.delete_source_confirm")}</p>
+        {deleteError && (
+          <p role="alert" className="mb-6 rounded-lg bg-error/10 px-3 py-2.5 text-sm text-error">
+            {deleteError}
+          </p>
+        )}
         <div className="flex justify-end gap-3">
           <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
             {t("common.cancel")}
           </Button>
-          <Button variant="danger" onClick={handleDelete} isLoading={deleting}>
+          <Button variant="danger" onClick={() => void handleDelete()} isLoading={deleting}>
             {t("common.delete")}
           </Button>
         </div>

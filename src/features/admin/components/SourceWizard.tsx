@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { invoke } from "@tauri-apps/api/core";
@@ -8,7 +8,9 @@ import { Input } from "@/shared/components/Input";
 import { StepIndicator } from "@/shared/components/StepIndicator";
 import { CategorySelector } from "@/shared/components/CategorySelector";
 import { SyncModal } from "@/shared/components/SyncModal";
+import { toError } from "@/shared/api/guards";
 import type { Source } from "@/shared/types/profile";
+import { sameSelection, type CategorySelection } from "../utils/categorySelection";
 
 interface SourceWizardProps {
   source?: Source;
@@ -35,6 +37,8 @@ interface CategoriesData {
   series: XtreamCategory[];
 }
 
+const EMPTY_SELECTION: CategorySelection = { live: [], vod: [], series: [] };
+
 type ConnectionStatus = "idle" | "testing" | "success" | "error";
 
 const STEP_LABELS = ["wizard.step_connection", "wizard.step_categories", "wizard.step_summary"];
@@ -60,50 +64,67 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
 
   // Step 2: Categories
   const [categories, setCategories] = useState<CategoriesData>({ live: [], vod: [], series: [] });
-  const [selectedCategories, setSelectedCategories] = useState<{
-    live: string[];
-    vod: string[];
-    series: string[];
-  }>({
-    live: [],
-    vod: [],
-    series: [],
-  });
-  const [initialSelected, setInitialSelected] = useState<{
-    live: string[];
-    vod: string[];
-    series: string[];
-  }>({
-    live: [],
-    vod: [],
-    series: [],
-  });
+  const [selectedCategories, setSelectedCategories] = useState<CategorySelection>(EMPTY_SELECTION);
+  const [initialSelected, setInitialSelected] = useState<CategorySelection>(EMPTY_SELECTION);
   const [loadingCategories, setLoadingCategories] = useState(false);
   const [country, setCountry] = useState("FR");
 
   // Step 3: Summary + sync
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [showSync, setShowSync] = useState(false);
   const [savedSourceId, setSavedSourceId] = useState<number | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Load country from settings
-    invoke<Record<string, string>>("get_app_settings").then((settings) => {
-      if (settings.country) setCountry(settings.country);
-    });
+    invoke<Record<string, string>>("get_app_settings")
+      .then((settings) => {
+        if (settings.country) setCountry(settings.country);
+      })
+      .catch(() => undefined);
   }, []);
+
+  // Escape closes the wizard (not while the sync modal has taken over).
+  useEffect(() => {
+    if (showSync) return;
+    dialogRef.current?.querySelector<HTMLElement>("input")?.focus({ preventScroll: true });
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCancel();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [onCancel, showSync]);
+
+  /**
+   * Editing with an empty password: use the stored one, which only makes sense
+   * for the stored server and account.
+   */
+  const usesStoredPassword = (values: SourceFormData) => isEdit && !!source && !values.password;
+  const credentialsChanged = (values: SourceFormData) =>
+    !!source && (values.url.trim() !== source.url || values.username.trim() !== source.username);
 
   const handleTestConnection = async () => {
     const values = getValues();
     if (!values.url || !values.username || (!values.password && !isEdit)) return;
+    if (usesStoredPassword(values) && credentialsChanged(values)) {
+      setConnectionStatus("error");
+      setConnectionInfo(t("wizard.password_required"));
+      return;
+    }
 
     setConnectionStatus("testing");
+    setConnectionInfo("");
     try {
-      const result = await invoke<Record<string, unknown>>("test_source_connection", {
-        url: values.url,
-        username: values.username,
-        password: values.password || "placeholder",
-      });
+      const result = usesStoredPassword(values)
+        ? await invoke<Record<string, unknown>>("test_saved_source", { sourceId: source!.id })
+        : await invoke<Record<string, unknown>>("test_source_connection", {
+            url: values.url,
+            username: values.username,
+            password: values.password,
+          });
       setConnectionStatus("success");
       // Extract info from auth response
       const info = result as Record<string, unknown>;
@@ -113,26 +134,27 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
         const maxCons = userInfo.max_connections ?? "?";
         setConnectionInfo(`${activeCons}/${maxCons} ${t("wizard.connections")}`);
       }
-    } catch {
+    } catch (error) {
       setConnectionStatus("error");
-      setConnectionInfo("");
+      setConnectionInfo(toError(error).message);
     }
   };
 
-  const handleNextFromStep1 = handleSubmit(async () => {
-    // Fetch categories
+  const handleNextFromStep1 = handleSubmit(async (values) => {
+    if (usesStoredPassword(values) && credentialsChanged(values)) {
+      setConnectionStatus("error");
+      setConnectionInfo(t("wizard.password_required"));
+      return;
+    }
     setLoadingCategories(true);
     try {
-      const values = getValues();
-      const cats = await invoke<{
-        live: XtreamCategory[];
-        vod: XtreamCategory[];
-        series: XtreamCategory[];
-      }>("fetch_categories_only", {
-        url: values.url,
-        username: values.username,
-        password: values.password || "placeholder",
-      });
+      const cats = usesStoredPassword(values)
+        ? await invoke<CategoriesData>("fetch_saved_source_categories", { sourceId: source!.id })
+        : await invoke<CategoriesData>("fetch_categories_only", {
+            url: values.url,
+            username: values.username,
+            password: values.password,
+          });
       setCategories(cats);
 
       // If editing, load existing active categories
@@ -151,10 +173,9 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
       }
 
       setStep(1);
-    } catch {
-      // If category fetch fails, show error
+    } catch (error) {
       setConnectionStatus("error");
-      setConnectionInfo(t("wizard.categories_fetch_error"));
+      setConnectionInfo(`${t("wizard.categories_fetch_error")} (${toError(error).message})`);
     } finally {
       setLoadingCategories(false);
     }
@@ -164,31 +185,24 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
     setStep(2);
   };
 
-  const categoriesChanged = (): boolean => {
-    if (!isEdit) return true; // Always "changed" for new sources
-    return (
-      JSON.stringify(selectedCategories.live.sort()) !==
-        JSON.stringify(initialSelected.live.sort()) ||
-      JSON.stringify(selectedCategories.vod.sort()) !==
-        JSON.stringify(initialSelected.vod.sort()) ||
-      JSON.stringify(selectedCategories.series.sort()) !==
-        JSON.stringify(initialSelected.series.sort())
-    );
-  };
+  // New sources always need a first sync.
+  const categoriesChanged = !isEdit || !sameSelection(selectedCategories, initialSelected);
 
   const handleSave = async (syncAfter: boolean) => {
     setSaving(true);
+    setSaveError(null);
     try {
       const values = getValues();
       let sourceId: number;
 
       if (isEdit && source) {
+        // An empty password keeps the stored one.
         await invoke("update_source", {
           id: source.id,
           name: values.name,
           url: values.url,
           username: values.username,
-          ...(values.password ? { password: values.password } : {}),
+          password: values.password,
         });
         sourceId = source.id;
       } else {
@@ -226,8 +240,8 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
       } else {
         onComplete();
       }
-    } catch {
-      // Handle error silently or show toast
+    } catch (error) {
+      setSaveError(toError(error).message);
     } finally {
       setSaving(false);
     }
@@ -245,11 +259,23 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
-      <div className="bg-bg-secondary border border-border rounded-2xl shadow-2xl max-w-2xl w-full mx-4 max-h-[90vh] flex flex-col">
+    <div
+      data-nav-scope
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="source-wizard-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm animate-[fade-in_150ms_ease-out]"
+    >
+      <div
+        ref={dialogRef}
+        className="bg-bg-secondary border border-border rounded-2xl shadow-2xl max-w-[42rem] w-full mx-4 max-h-[90vh] flex flex-col"
+      >
         {/* Header with steps */}
         <div className="px-8 pt-8 pb-4">
-          <h2 className="text-xl font-bold text-text-primary text-center mb-6">
+          <h2
+            id="source-wizard-title"
+            className="text-xl font-bold text-text-primary text-center mb-6"
+          >
             {isEdit ? t("admin.edit_source") : t("admin.add_source")}
           </h2>
           <StepIndicator
@@ -354,7 +380,9 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
           {step === 2 && (
             <div className="max-w-md mx-auto pt-6">
               <div className="text-center mb-6">
-                <div className="text-4xl mb-3">✓</div>
+                <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-success/15">
+                  <Check size={28} className="text-success" />
+                </div>
                 <h3 className="text-lg font-semibold text-text-primary mb-1">
                   {t("wizard.source_configured")}
                 </h3>
@@ -368,7 +396,7 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
                   <span className="text-text-primary">{getValues().name}</span>
                   <span className="text-text-muted">{t("admin.source_url")}</span>
                   <span className="text-text-primary truncate">{getValues().url}</span>
-                  <span className="text-text-muted">Live</span>
+                  <span className="text-text-muted">{t("onboarding.tab_live")}</span>
                   <span className="text-text-primary">
                     {selectedCategories.live.length} {t("wizard.active_categories")}
                   </span>
@@ -384,11 +412,20 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
               </div>
 
               {/* Categories changed warning */}
-              {isEdit && categoriesChanged() && (
+              {isEdit && categoriesChanged && (
                 <div className="flex items-start gap-2 px-3 py-2.5 bg-accent/10 border border-accent/30 rounded-lg mb-6">
                   <RefreshCw size={16} className="text-accent shrink-0 mt-0.5" />
                   <span className="text-sm text-accent">{t("wizard.categories_changed")}</span>
                 </div>
+              )}
+
+              {saveError && (
+                <p
+                  role="alert"
+                  className="mb-6 rounded-lg border border-error/30 bg-error/10 px-3 py-2.5 text-sm text-error"
+                >
+                  {t("wizard.save_failed")} — {saveError}
+                </p>
               )}
 
               {/* Actions */}
@@ -397,17 +434,21 @@ export function SourceWizard({ source, onComplete, onCancel }: SourceWizardProps
                   ← {t("setup.back")}
                 </Button>
                 <div className="flex gap-2">
-                  {categoriesChanged() && (
-                    <Button variant="secondary" onClick={() => handleSave(false)} disabled={saving}>
+                  {categoriesChanged && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => void handleSave(false)}
+                      disabled={saving}
+                    >
                       {t("wizard.save_no_sync")}
                     </Button>
                   )}
                   <Button
-                    onClick={() => handleSave(categoriesChanged())}
+                    onClick={() => void handleSave(categoriesChanged)}
                     disabled={saving}
                     isLoading={saving}
                   >
-                    {categoriesChanged() ? t("wizard.save_and_sync") : t("common.save")}
+                    {categoriesChanged ? t("wizard.save_and_sync") : t("common.save")}
                   </Button>
                 </div>
               </div>
