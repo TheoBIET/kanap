@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, Link } from "@tanstack/react-router";
 import { Tv, Film, Clapperboard, ChevronLeft, ChevronRight, Settings } from "lucide-react";
-import { useProfileStore } from "../../../shared/stores/profileStore";
+import { useProfileStore } from "@/shared/stores/profileStore";
 import {
   useHomeData,
   useHasTmdbKey,
@@ -11,9 +11,9 @@ import {
   useFavoritesList,
 } from "../hooks/useHome";
 import { HeroCarousel } from "../components/HeroCarousel";
-import { ContentCard } from "../components/ContentCard";
+import { ContentCard } from "@/shared/components/ContentCard";
 import { ContinueWatchingCard } from "../components/ContinueWatchingCard";
-import { ROUTES } from "../../../shared/constants/routes";
+import { ROUTES } from "@/shared/constants/routes";
 
 export function HomePage() {
   const { t } = useTranslation();

@@ -3,8 +3,8 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { ChevronLeft, Wifi, Users, Settings } from "lucide-react";
-import { ROUTES } from "../../../shared/constants/routes";
-import type { Source, Profile } from "../../../shared/types/profile";
+import { ROUTES } from "@/shared/constants/routes";
+import type { Source, Profile } from "@/shared/types/profile";
 
 interface DashboardStats {
   sourceCount: number;

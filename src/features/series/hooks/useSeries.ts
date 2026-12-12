@@ -1,14 +1,14 @@
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
-import { useProfileStore } from "../../../shared/stores/profileStore";
+import { useProfileStore } from "@/shared/stores/profileStore";
 import type {
   XtreamCategory,
   Series,
   SeriesInfo,
-} from "../../../shared/types/xtream";
-import type { PaginatedResponse } from "../../../shared/types/pagination";
-import type { TmdbTvDetail } from "../../../shared/types/tmdb";
+} from "@/shared/types/xtream";
+import type { PaginatedResponse } from "@/shared/types/pagination";
+import type { TmdbTvDetail } from "@/shared/types/tmdb";
 
 const PAGE_SIZE = 50;
 

@@ -8,8 +8,8 @@ import {
   type ReactNode,
 } from "react";
 import Hls from "hls.js";
-import { cn } from "../../../shared/utils/cn";
-import type { MediaTrack, SubtitlePreferences } from "../../../shared/types/player";
+import { cn } from "@/shared/utils/cn";
+import type { MediaTrack, SubtitlePreferences } from "@/shared/types/player";
 import { PlayerControls } from "./PlayerControls";
 
 interface VideoPlayerProps {

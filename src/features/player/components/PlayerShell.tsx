@@ -3,18 +3,18 @@ import { useNavigate } from "@tanstack/react-router";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "lucide-react";
-import { Spinner } from "../../../shared/components/Spinner";
-import { useProfileStore } from "../../../shared/stores/profileStore";
+import { Spinner } from "@/shared/components/Spinner";
+import { useProfileStore } from "@/shared/stores/profileStore";
 import type {
   TmdbMovieDetail,
   TmdbTvDetail,
   WatchProgress,
-} from "../../../shared/types/tmdb";
+} from "@/shared/types/tmdb";
 import type {
   PreparedStream,
   MediaTrack,
   PlayerSession,
-} from "../../../shared/types/player";
+} from "@/shared/types/player";
 import type {
   Episode,
   LiveStream,
@@ -22,7 +22,7 @@ import type {
   ShortEpgResponse,
   VodInfo,
   VodStream,
-} from "../../../shared/types/xtream";
+} from "@/shared/types/xtream";
 import {
   defaultSubtitlePreferences,
   usePlayerPreferencesStore,

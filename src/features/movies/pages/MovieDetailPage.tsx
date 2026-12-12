@@ -4,15 +4,15 @@ import { useTranslation } from "react-i18next";
 import { Play, ChevronLeft, Star, Clock, Calendar, Heart, RotateCcw } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "../../../shared/components/Button";
-import { CastCard } from "../../../shared/components/CastCard";
-import { ContentCard } from "../../home/components/ContentCard";
-import { SourcePickerSheet } from "../../../shared/components/SourcePickerSheet";
+import { Button } from "@/shared/components/Button";
+import { CastCard } from "@/shared/components/CastCard";
+import { ContentCard } from "@/shared/components/ContentCard";
+import { SourcePickerSheet } from "@/shared/components/SourcePickerSheet";
 import { MovieDetailSkeleton } from "../components/MovieDetailSkeleton";
 import { useVodInfo, useTmdbMovieDetail } from "../hooks/useMovies";
-import { useProfileStore } from "../../../shared/stores/profileStore";
-import { tmdbBackdrop } from "../../../shared/utils/tmdb";
-import type { StreamSourceInfo, WatchProgress } from "../../../shared/types/tmdb";
+import { useProfileStore } from "@/shared/stores/profileStore";
+import { tmdbBackdrop } from "@/shared/utils/tmdb";
+import type { StreamSourceInfo, WatchProgress } from "@/shared/types/tmdb";
 
 export function MovieDetailPage() {
   const { t } = useTranslation();

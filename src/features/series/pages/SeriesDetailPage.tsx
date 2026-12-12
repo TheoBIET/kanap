@@ -4,16 +4,16 @@ import { useTranslation } from "react-i18next";
 import { ChevronLeft, Play, Clock, Calendar, Star, Heart, RotateCcw } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "../../../shared/components/Button";
-import { CastCard } from "../../../shared/components/CastCard";
-import { ContentCard } from "../../home/components/ContentCard";
-import { SourcePickerSheet } from "../../../shared/components/SourcePickerSheet";
+import { Button } from "@/shared/components/Button";
+import { CastCard } from "@/shared/components/CastCard";
+import { ContentCard } from "@/shared/components/ContentCard";
+import { SourcePickerSheet } from "@/shared/components/SourcePickerSheet";
 import { SeriesDetailSkeleton } from "../components/SeriesDetailSkeleton";
-import { cn } from "../../../shared/utils/cn";
+import { cn } from "@/shared/utils/cn";
 import { useSeriesInfo, useTmdbTvDetail } from "../hooks/useSeries";
-import { useProfileStore } from "../../../shared/stores/profileStore";
-import { tmdbBackdrop } from "../../../shared/utils/tmdb";
-import type { StreamSourceInfo, WatchProgress } from "../../../shared/types/tmdb";
+import { useProfileStore } from "@/shared/stores/profileStore";
+import { tmdbBackdrop } from "@/shared/utils/tmdb";
+import type { StreamSourceInfo, WatchProgress } from "@/shared/types/tmdb";
 
 export function SeriesDetailPage() {
   const { t } = useTranslation();

@@ -2,16 +2,16 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Radio, Play, ChevronLeft, ChevronRight } from "lucide-react";
-import { Spinner } from "../../../shared/components/Spinner";
-import { VirtualGrid } from "../../../shared/components/VirtualGrid";
-import { cn } from "../../../shared/utils/cn";
-import { useHeaderSearch } from "../../../shared/components/AppLayout";
+import { Spinner } from "@/shared/components/Spinner";
+import { VirtualGrid } from "@/shared/components/VirtualGrid";
+import { cn } from "@/shared/utils/cn";
+import { useHeaderSearch } from "@/shared/components/AppLayout";
 import {
   useLiveCategories,
   useLiveStreams,
   useSearchLiveStreams,
 } from "../hooks/useLiveData";
-import type { LiveStream } from "../../../shared/types/xtream";
+import type { LiveStream } from "@/shared/types/xtream";
 
 export function LivePage() {
   const { t } = useTranslation();

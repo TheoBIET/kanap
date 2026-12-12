@@ -3,9 +3,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { invoke } from "@tauri-apps/api/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Play, Star, Bookmark } from "lucide-react";
-import { tmdbPoster, tmdbBackdrop } from "../../../shared/utils/tmdb";
-import { useProfileStore } from "../../../shared/stores/profileStore";
-import type { HomeRowItem } from "../../../shared/types/tmdb";
+import { tmdbPoster, tmdbBackdrop } from "@/shared/utils/tmdb";
+import { useProfileStore } from "@/shared/stores/profileStore";
+import type { HomeRowItem } from "@/shared/types/tmdb";
 
 const HOVER_DELAY = 800;
 const CARD_WIDTH = 180;

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { invoke } from "@tauri-apps/api/core";
-import { Spinner } from "../../../shared/components/Spinner";
-import { useProfileStore } from "../../../shared/stores/profileStore";
+import { Spinner } from "@/shared/components/Spinner";
+import { useProfileStore } from "@/shared/stores/profileStore";
 import { PinDialog } from "../components/PinDialog";
-import type { Profile } from "../../../shared/types/profile";
+import type { Profile } from "@/shared/types/profile";
 
 export function PinPage() {
   const navigate = useNavigate();

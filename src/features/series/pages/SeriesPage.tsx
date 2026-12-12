@@ -2,16 +2,16 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Clapperboard, Star, ChevronLeft, ChevronRight } from "lucide-react";
-import { Spinner } from "../../../shared/components/Spinner";
-import { VirtualGrid } from "../../../shared/components/VirtualGrid";
-import { cn } from "../../../shared/utils/cn";
-import { useHeaderSearch } from "../../../shared/components/AppLayout";
+import { Spinner } from "@/shared/components/Spinner";
+import { VirtualGrid } from "@/shared/components/VirtualGrid";
+import { cn } from "@/shared/utils/cn";
+import { useHeaderSearch } from "@/shared/components/AppLayout";
 import {
   useSeriesCategories,
   useSeriesList,
   useSearchSeries,
 } from "../hooks/useSeries";
-import type { Series } from "../../../shared/types/xtream";
+import type { Series } from "@/shared/types/xtream";
 
 export function SeriesPage() {
   const { t } = useTranslation();

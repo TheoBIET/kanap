@@ -1,8 +1,8 @@
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
-import { useProfileStore } from "../../../shared/stores/profileStore";
-import type { XtreamCategory, LiveStream } from "../../../shared/types/xtream";
-import type { PaginatedResponse } from "../../../shared/types/pagination";
+import { useProfileStore } from "@/shared/stores/profileStore";
+import type { XtreamCategory, LiveStream } from "@/shared/types/xtream";
+import type { PaginatedResponse } from "@/shared/types/pagination";
 
 const PAGE_SIZE = 50;
 

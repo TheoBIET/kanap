@@ -1,9 +1,9 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Play, Info, Star } from "lucide-react";
-import { Button } from "../../../shared/components/Button";
-import { tmdbBackdrop } from "../../../shared/utils/tmdb";
-import type { HomeRowItem } from "../../../shared/types/tmdb";
+import { Button } from "@/shared/components/Button";
+import { tmdbBackdrop } from "@/shared/utils/tmdb";
+import type { HomeRowItem } from "@/shared/types/tmdb";
 
 export function HeroBillboard({ item }: { item: HomeRowItem }) {
   const { t } = useTranslation();

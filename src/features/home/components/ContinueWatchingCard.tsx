@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Play } from "lucide-react";
-import type { ContinueWatchingItem } from "../../../shared/types/tmdb";
+import type { ContinueWatchingItem } from "@/shared/types/tmdb";
 
 export function ContinueWatchingCard({
   item,

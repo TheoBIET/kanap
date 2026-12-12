@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
-import { useProfileStore } from "../../../shared/stores/profileStore";
+import { useProfileStore } from "@/shared/stores/profileStore";
 import type {
   HomeData,
   ContinueWatchingItem,
   WatchAgainItem,
   FavoriteItem,
-} from "../../../shared/types/tmdb";
+} from "@/shared/types/tmdb";
 
 export function useHomeData() {
   const activeProfile = useProfileStore((s) => s.activeProfile);

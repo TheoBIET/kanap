@@ -1,5 +1,5 @@
 import { useParams } from "@tanstack/react-router";
-import { PlayerShell } from "../../player/components/PlayerShell";
+import { PlayerShell } from "../components/PlayerShell";
 
 export function MoviePlayerPage() {
   const { vodId } = useParams({ strict: false }) as { vodId: string };

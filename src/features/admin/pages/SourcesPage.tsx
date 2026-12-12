@@ -17,14 +17,14 @@ import {
   ChevronLeft,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { ROUTES } from "../../../shared/constants/routes";
-import { Button } from "../../../shared/components/Button";
-import { Modal } from "../../../shared/components/Modal";
-import { Spinner } from "../../../shared/components/Spinner";
-import { SyncModal } from "../../../shared/components/SyncModal";
+import { ROUTES } from "@/shared/constants/routes";
+import { Button } from "@/shared/components/Button";
+import { Modal } from "@/shared/components/Modal";
+import { Spinner } from "@/shared/components/Spinner";
+import { SyncModal } from "@/shared/components/SyncModal";
 import { SourceWizard } from "../components/SourceWizard";
-import type { Source } from "../../../shared/types/profile";
-import type { SourceStats } from "../../../shared/types/sync";
+import type { Source } from "@/shared/types/profile";
+import type { SourceStats } from "@/shared/types/sync";
 
 type ConnectionStatus = "idle" | "testing" | "success" | "error";
 

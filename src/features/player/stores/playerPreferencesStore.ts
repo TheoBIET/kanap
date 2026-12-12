@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { SubtitlePreferences } from "../../../shared/types/player";
+import type { SubtitlePreferences } from "@/shared/types/player";
 
 export const defaultSubtitlePreferences: SubtitlePreferences = {
   trackId: null,

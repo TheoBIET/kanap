@@ -12,14 +12,14 @@ import {
   User,
   Check,
 } from "lucide-react";
-import { Button } from "../../../shared/components/Button";
-import { Input } from "../../../shared/components/Input";
-import { CinematicSplash } from "../../../shared/components/CinematicSplash";
-import { CircularProgress } from "../../../shared/components/CircularProgress";
-import { CountryPicker } from "../../../shared/components/CountryPicker";
-import { StepIndicator } from "../../../shared/components/StepIndicator";
-import { CategorySelector } from "../../../shared/components/CategorySelector";
-import { useProfileStore } from "../../../shared/stores/profileStore";
+import { Button } from "@/shared/components/Button";
+import { Input } from "@/shared/components/Input";
+import { CinematicSplash } from "@/shared/components/CinematicSplash";
+import { CircularProgress } from "@/shared/components/CircularProgress";
+import { CountryPicker } from "@/shared/components/CountryPicker";
+import { StepIndicator } from "@/shared/components/StepIndicator";
+import { CategorySelector } from "@/shared/components/CategorySelector";
+import { useProfileStore } from "@/shared/stores/profileStore";
 
 interface XtreamCategory {
   category_id: string;
@@ -40,7 +40,7 @@ interface SourceFormData {
   password: string;
 }
 
-import type { Profile, Source } from "../../../shared/types/profile";
+import type { Profile, Source } from "@/shared/types/profile";
 
 type ConnectionStatus = "idle" | "testing" | "success" | "failed";
 

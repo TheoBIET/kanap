@@ -2,9 +2,9 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Play, Info, Star, ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "../../../shared/components/Button";
-import { tmdbBackdrop } from "../../../shared/utils/tmdb";
-import type { HomeRowItem } from "../../../shared/types/tmdb";
+import { Button } from "@/shared/components/Button";
+import { tmdbBackdrop } from "@/shared/utils/tmdb";
+import type { HomeRowItem } from "@/shared/types/tmdb";
 
 const SLIDE_INTERVAL = 8000; // 8s per slide
 const TRANSITION_DURATION = 700; // ms

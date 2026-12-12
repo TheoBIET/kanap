@@ -3,15 +3,15 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { Plus, Pencil, Trash2, Shield, ChevronLeft } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { ROUTES } from "../../../shared/constants/routes";
-import { Button } from "../../../shared/components/Button";
-import { Modal } from "../../../shared/components/Modal";
-import { Spinner } from "../../../shared/components/Spinner";
-import { DiceBearAvatar } from "../../../shared/components/DiceBearAvatar";
+import { ROUTES } from "@/shared/constants/routes";
+import { Button } from "@/shared/components/Button";
+import { Modal } from "@/shared/components/Modal";
+import { Spinner } from "@/shared/components/Spinner";
+import { DiceBearAvatar } from "@/shared/components/DiceBearAvatar";
 import { ProfileFormModal } from "../components/ProfileFormModal";
 import type { ProfileFormResult } from "../components/ProfileFormModal";
-import { cn } from "../../../shared/utils/cn";
-import type { Profile, Source, ProfileSource } from "../../../shared/types/profile";
+import { cn } from "@/shared/utils/cn";
+import type { Profile, Source, ProfileSource } from "@/shared/types/profile";
 
 interface ProfileWithSources {
   profile: Profile;

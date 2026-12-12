@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
-import { Button } from "../../../shared/components/Button";
-import { Avatar } from "../../../shared/components/Avatar";
-import { cn } from "../../../shared/utils/cn";
+import { Button } from "@/shared/components/Button";
+import { Avatar } from "@/shared/components/Avatar";
+import { cn } from "@/shared/utils/cn";
 
 interface PinDialogProps {
   profileId: number;

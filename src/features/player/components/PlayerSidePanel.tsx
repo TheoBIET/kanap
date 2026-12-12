@@ -1,13 +1,13 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { X, Star } from "lucide-react";
-import { cn } from "../../../shared/utils/cn";
-import { tmdbPoster, tmdbProfile } from "../../../shared/utils/tmdb";
+import { cn } from "@/shared/utils/cn";
+import { tmdbPoster, tmdbProfile } from "@/shared/utils/tmdb";
 import type {
   MediaTrack,
   PlayerSession,
   SubtitlePreferences,
-} from "../../../shared/types/player";
+} from "@/shared/types/player";
 
 interface PlayerSidePanelProps {
   activePanel: "info" | "subtitles" | "audio";

@@ -2,11 +2,11 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
-import { router } from "./router";
-import { useUpdateChecker } from "./shared/hooks/useUpdateChecker";
-import { UpdateModal } from "./shared/components/UpdateModal";
-import "./i18n";
-import "./index.css";
+import { router } from "@/router";
+import { useUpdateChecker } from "@/shared/hooks/useUpdateChecker";
+import { UpdateModal } from "@/shared/components/UpdateModal";
+import "@/i18n";
+import "@/index.css";
 
 // Migrate Zustand stores from old "xtreamed-*" localStorage keys
 const storeMigrations: [string, string][] = [

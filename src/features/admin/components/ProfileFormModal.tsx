@@ -2,12 +2,12 @@ import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { Shuffle } from "lucide-react";
-import { Button } from "../../../shared/components/Button";
-import { Input } from "../../../shared/components/Input";
-import { Modal } from "../../../shared/components/Modal";
-import { DiceBearAvatar, AVATAR_STYLES } from "../../../shared/components/DiceBearAvatar";
-import { ACCENT_COLORS, DEFAULT_ACCENT } from "../../../shared/constants/accentColors";
-import type { Profile } from "../../../shared/types/profile";
+import { Button } from "@/shared/components/Button";
+import { Input } from "@/shared/components/Input";
+import { Modal } from "@/shared/components/Modal";
+import { DiceBearAvatar, AVATAR_STYLES } from "@/shared/components/DiceBearAvatar";
+import { ACCENT_COLORS, DEFAULT_ACCENT } from "@/shared/constants/accentColors";
+import type { Profile } from "@/shared/types/profile";
 
 interface ProfileFormModalProps {
   open: boolean;

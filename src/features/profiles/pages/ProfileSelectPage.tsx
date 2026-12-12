@@ -3,13 +3,13 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "@tanstack/react-router";
 import { invoke } from "@tauri-apps/api/core";
 import { Settings } from "lucide-react";
-import { DiceBearAvatar } from "../../../shared/components/DiceBearAvatar";
-import { Button } from "../../../shared/components/Button";
-import { Spinner } from "../../../shared/components/Spinner";
-import { SyncModal } from "../../../shared/components/SyncModal";
-import { useProfileStore } from "../../../shared/stores/profileStore";
+import { DiceBearAvatar } from "@/shared/components/DiceBearAvatar";
+import { Button } from "@/shared/components/Button";
+import { Spinner } from "@/shared/components/Spinner";
+import { SyncModal } from "@/shared/components/SyncModal";
+import { useProfileStore } from "@/shared/stores/profileStore";
 import { PinDialog } from "../components/PinDialog";
-import type { Profile, ProfileSource } from "../../../shared/types/profile";
+import type { Profile, ProfileSource } from "@/shared/types/profile";
 
 export function ProfileSelectPage() {
   const { t } = useTranslation();

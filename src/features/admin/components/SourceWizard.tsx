@@ -3,12 +3,12 @@ import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { invoke } from "@tauri-apps/api/core";
 import { Check, X, RefreshCw } from "lucide-react";
-import { Button } from "../../../shared/components/Button";
-import { Input } from "../../../shared/components/Input";
-import { StepIndicator } from "../../../shared/components/StepIndicator";
-import { CategorySelector } from "../../../shared/components/CategorySelector";
-import { SyncModal } from "../../../shared/components/SyncModal";
-import type { Source } from "../../../shared/types/profile";
+import { Button } from "@/shared/components/Button";
+import { Input } from "@/shared/components/Input";
+import { StepIndicator } from "@/shared/components/StepIndicator";
+import { CategorySelector } from "@/shared/components/CategorySelector";
+import { SyncModal } from "@/shared/components/SyncModal";
+import type { Source } from "@/shared/types/profile";
 
 interface SourceWizardProps {
   source?: Source;

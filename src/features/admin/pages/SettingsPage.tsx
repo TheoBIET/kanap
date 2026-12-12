@@ -18,13 +18,13 @@ import {
   Trash2,
   RotateCcw,
 } from "lucide-react";
-import { Button } from "../../../shared/components/Button";
-import { Input } from "../../../shared/components/Input";
-import { Modal } from "../../../shared/components/Modal";
-import { ROUTES } from "../../../shared/constants/routes";
-import { ACCENT_COLORS, DEFAULT_ACCENT } from "../../../shared/constants/accentColors";
-import { useProfileStore } from "../../../shared/stores/profileStore";
-import type { Profile } from "../../../shared/types/profile";
+import { Button } from "@/shared/components/Button";
+import { Input } from "@/shared/components/Input";
+import { Modal } from "@/shared/components/Modal";
+import { ROUTES } from "@/shared/constants/routes";
+import { ACCENT_COLORS, DEFAULT_ACCENT } from "@/shared/constants/accentColors";
+import { useProfileStore } from "@/shared/stores/profileStore";
+import type { Profile } from "@/shared/types/profile";
 
 function formatBytes(bytes: number): string {
   if (bytes === 0) return "0 o";
