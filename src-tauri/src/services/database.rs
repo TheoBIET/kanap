@@ -14,10 +14,9 @@ pub fn init_db(app_handle: &tauri::AppHandle) -> Result<(Connection, PathBuf)> {
     fs::create_dir_all(&app_data_dir)
         .map_err(|e| AppError::Database(format!("Failed to create app data dir: {}", e)))?;
 
-    // Migrate data from old "xtreamed" app directory if present
-    migrate_from_xtreamed(&app_data_dir);
+    import_legacy_data(&app_data_dir);
 
-    let db_path = app_data_dir.join("xtreamify.db");
+    let db_path = app_data_dir.join(DB_FILE);
     let mut conn = open_connection(&db_path)?;
     run_migrations(&mut conn)?;
     Ok((conn, db_path))
@@ -35,43 +34,51 @@ pub fn open_connection(path: &Path) -> Result<Connection> {
     Ok(conn)
 }
 
-/// Migrate data from the old "xtreamed" app directory to the new "xtreamify" directory.
-/// Copies DB and encryption key if they exist in the old location and not yet in the new one.
-fn migrate_from_xtreamed(new_data_dir: &std::path::Path) {
-    let new_db = new_data_dir.join("xtreamify.db");
-    // Skip if new DB already has data (non-empty file)
-    if new_db.exists() && fs::metadata(&new_db).map(|m| m.len() > 0).unwrap_or(false) {
+const DB_FILE: &str = "kanap.db";
+
+/// Data directories and database names of the app's earlier names, newest
+/// first: Kanap was called Xtreamify, and Xtreamed before that.
+const LEGACY_LOCATIONS: &[(&str, &str)] = &[
+    ("com.thbiet.xtreamify", "xtreamify.db"),
+    ("com.thbiet.xtreamed", "xtreamed.db"),
+];
+
+/// On first launch under the new name, copies the database and encryption
+/// key of the most recent earlier install. The old files are left in place,
+/// so going back to an old build still works.
+fn import_legacy_data(data_dir: &Path) {
+    let db = data_dir.join(DB_FILE);
+    if fs::metadata(&db).map(|m| m.len() > 0).unwrap_or(false) {
         return;
     }
-
-    // Derive old directory path: replace "com.thbiet.xtreamify" with "com.thbiet.xtreamed"
-    let old_data_dir = new_data_dir.parent().map(|p| p.join("com.thbiet.xtreamed"));
-
-    let old_data_dir = match old_data_dir {
-        Some(d) if d.exists() => d,
-        _ => return,
+    let Some(parent) = data_dir.parent() else {
+        return;
+    };
+    let Some((old_dir, old_db)) = LEGACY_LOCATIONS
+        .iter()
+        .map(|(dir, file)| (parent.join(dir), *file))
+        .find(|(dir, file)| dir.join(file).exists())
+    else {
+        return;
     };
 
-    eprintln!("Migrating data from old xtreamed directory...");
-
-    // Copy database files
-    for filename in &["xtreamed.db", "xtreamed.db-shm", "xtreamed.db-wal"] {
-        let old_file = old_data_dir.join(filename);
-        if old_file.exists() {
-            let new_filename = filename.replace("xtreamed", "xtreamify");
-            let new_file = new_data_dir.join(&new_filename);
-            if let Err(e) = fs::copy(&old_file, &new_file) {
-                eprintln!("Warning: failed to copy {}: {}", filename, e);
+    eprintln!("Importing data from {}", old_dir.display());
+    for suffix in ["", "-wal", "-shm"] {
+        let from = old_dir.join(format!("{old_db}{suffix}"));
+        if from.exists() {
+            if let Err(e) = fs::copy(&from, data_dir.join(format!("{DB_FILE}{suffix}"))) {
+                eprintln!("Warning: failed to copy {}: {e}", from.display());
             }
         }
     }
-
-    // Copy encryption key
-    let old_key = old_data_dir.join(".encryption_key");
-    let new_key = new_data_dir.join(".encryption_key");
-    if old_key.exists() && !new_key.exists() {
-        if let Err(e) = fs::copy(&old_key, &new_key) {
-            eprintln!("Warning: failed to copy encryption key: {}", e);
+    // The key decrypts the stored provider passwords: without it they are lost.
+    let (old_key, key) = (
+        old_dir.join(".encryption_key"),
+        data_dir.join(".encryption_key"),
+    );
+    if old_key.exists() && !key.exists() {
+        if let Err(e) = fs::copy(&old_key, &key) {
+            eprintln!("Warning: failed to copy the encryption key: {e}");
         }
     }
 }
@@ -350,6 +357,33 @@ mod tests {
     use super::*;
 
     #[test]
+    fn imports_the_newest_legacy_install_once() {
+        let root = std::env::temp_dir().join(format!("kanap-import-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let (xtreamed, xtreamify, kanap) = (
+            root.join("com.thbiet.xtreamed"),
+            root.join("com.thbiet.xtreamify"),
+            root.join("dev.theobiet.kanap"),
+        );
+        for dir in [&xtreamed, &xtreamify, &kanap] {
+            fs::create_dir_all(dir).unwrap();
+        }
+        fs::write(xtreamed.join("xtreamed.db"), b"old").unwrap();
+        fs::write(xtreamify.join("xtreamify.db"), b"newer").unwrap();
+        fs::write(xtreamify.join(".encryption_key"), b"key").unwrap();
+
+        import_legacy_data(&kanap);
+        assert_eq!(fs::read(kanap.join(DB_FILE)).unwrap(), b"newer");
+        assert_eq!(fs::read(kanap.join(".encryption_key")).unwrap(), b"key");
+
+        // An existing database is never overwritten.
+        fs::write(kanap.join(DB_FILE), b"mine").unwrap();
+        import_legacy_data(&kanap);
+        assert_eq!(fs::read(kanap.join(DB_FILE)).unwrap(), b"mine");
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
     fn migrates_a_legacy_database() {
         let mut conn = Connection::open_in_memory().unwrap();
         migration_1_base(&conn).unwrap();
@@ -392,11 +426,11 @@ mod tests {
     }
 
     /// Runs the migrations on a copy of a real database:
-    /// `XTREAMIFY_DB_COPY=/path/copy.db cargo test real_database -- --ignored`
+    /// `KANAP_DB_COPY=/path/copy.db cargo test real_database -- --ignored`
     #[test]
     #[ignore]
     fn real_database_copy_migrates() {
-        let path = std::env::var("XTREAMIFY_DB_COPY").expect("XTREAMIFY_DB_COPY");
+        let path = std::env::var("KANAP_DB_COPY").expect("KANAP_DB_COPY");
         let mut conn = open_connection(Path::new(&path)).unwrap();
         run_migrations(&mut conn).unwrap();
         let version: i64 = conn

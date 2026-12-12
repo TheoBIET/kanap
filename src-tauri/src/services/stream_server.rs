@@ -44,7 +44,7 @@ pub fn streams_dir() -> PathBuf {
     let dir = STREAMS_DIR
         .get()
         .cloned()
-        .unwrap_or_else(|| std::env::temp_dir().join("xtreamify_streams"));
+        .unwrap_or_else(|| std::env::temp_dir().join("kanap_streams"));
     let _ = std::fs::create_dir_all(&dir);
     dir
 }
@@ -302,7 +302,7 @@ pub fn ffmpeg_tool(name: &str) -> Option<PathBuf> {
         name.to_string()
     };
     let mut candidates: Vec<PathBuf> = Vec::new();
-    if let Ok(dir) = std::env::var("XTREAMIFY_FFMPEG_DIR") {
+    if let Ok(dir) = std::env::var("KANAP_FFMPEG_DIR") {
         candidates.push(PathBuf::from(dir).join(&exe));
     }
     if let Some(dir) = std::env::current_exe()

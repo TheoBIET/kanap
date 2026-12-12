@@ -11,7 +11,7 @@ pub fn http_client() -> &'static reqwest::Client {
         reqwest::Client::builder()
             .connect_timeout(Duration::from_secs(15))
             .timeout(Duration::from_secs(300))
-            .user_agent(concat!("Xtreamify/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("Kanap/", env!("CARGO_PKG_VERSION")))
             .build()
             .expect("static HTTP client configuration is valid")
     })
