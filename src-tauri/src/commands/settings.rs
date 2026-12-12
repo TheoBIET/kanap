@@ -2,15 +2,14 @@ use crate::AppState;
 use rusqlite::params;
 use serde::Serialize;
 use std::collections::HashMap;
-use tauri::Manager;
 use tauri::State;
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn save_app_settings(
     state: State<'_, AppState>,
     settings: HashMap<String, String>,
 ) -> Result<(), String> {
-    let db = state.db.lock().map_err(|e| e.to_string())?;
+    let db = state.conn()?;
     for (key, value) in &settings {
         db.execute(
             "INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)",
@@ -21,9 +20,9 @@ pub fn save_app_settings(
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_app_settings(state: State<'_, AppState>) -> Result<HashMap<String, String>, String> {
-    let db = state.db.lock().map_err(|e| e.to_string())?;
+    let db = state.conn()?;
     let mut stmt = db
         .prepare("SELECT key, value FROM app_settings")
         .map_err(|e| e.to_string())?;
@@ -39,13 +38,13 @@ pub fn get_app_settings(state: State<'_, AppState>) -> Result<HashMap<String, St
     Ok(settings)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_active_categories(
     state: State<'_, AppState>,
     source_id: i64,
     category_type: String,
 ) -> Result<Vec<String>, String> {
-    let db = state.db.lock().map_err(|e| e.to_string())?;
+    let db = state.conn()?;
     let mut stmt = db
         .prepare(
             "SELECT category_id FROM active_categories WHERE source_id = ? AND category_type = ?",
@@ -59,30 +58,34 @@ pub fn get_active_categories(
     Ok(ids)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_active_categories(
     state: State<'_, AppState>,
     source_id: i64,
     category_type: String,
     category_ids: Vec<String>,
 ) -> Result<(), String> {
-    let db = state.db.lock().map_err(|e| e.to_string())?;
-    db.execute(
+    let mut db = state.conn()?;
+    let tx = db.transaction().map_err(|e| e.to_string())?;
+    tx.execute(
         "DELETE FROM active_categories WHERE source_id = ? AND category_type = ?",
         params![source_id, category_type],
     )
     .map_err(|e| e.to_string())?;
-    for id in &category_ids {
-        db.execute(
-            "INSERT INTO active_categories (source_id, category_type, category_id) VALUES (?, ?, ?)",
-            params![source_id, category_type, id],
-        )
-        .map_err(|e| e.to_string())?;
+    {
+        let mut insert = tx
+            .prepare("INSERT OR IGNORE INTO active_categories (source_id, category_type, category_id) VALUES (?, ?, ?)")
+            .map_err(|e| e.to_string())?;
+        for id in &category_ids {
+            insert
+                .execute(params![source_id, category_type, id])
+                .map_err(|e| e.to_string())?;
+        }
     }
-    Ok(())
+    tx.commit().map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_system_locale() -> Result<String, String> {
     Ok(sys_locale::get_locale().unwrap_or_else(|| "en".to_string()))
 }
@@ -92,22 +95,19 @@ pub struct StorageInfo {
     pub db_size_bytes: u64,
 }
 
-#[tauri::command]
-pub fn get_storage_info(app_handle: tauri::AppHandle) -> Result<StorageInfo, String> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| e.to_string())?;
-    let db_path = app_data_dir.join("xtreamify.db");
-    let metadata = std::fs::metadata(&db_path).map_err(|e| e.to_string())?;
+#[tauri::command(async)]
+pub fn get_storage_info(state: State<'_, AppState>) -> Result<StorageInfo, String> {
+    // The WAL file holds recent writes until the next checkpoint: count it too.
+    let wal = state.db_path.with_extension("db-wal");
+    let size = |path: &std::path::Path| std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
     Ok(StorageInfo {
-        db_size_bytes: metadata.len(),
+        db_size_bytes: size(&state.db_path) + size(&wal),
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn clear_sync_data(state: State<'_, AppState>) -> Result<(), String> {
-    let db = state.db.lock().map_err(|e| e.to_string())?;
+    let db = state.conn()?;
     db.execute_batch(
         "DELETE FROM live_categories;
          DELETE FROM live_streams;
@@ -123,11 +123,15 @@ pub fn clear_sync_data(state: State<'_, AppState>) -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 
-#[tauri::command]
-pub fn reset_app(state: State<'_, AppState>, app_handle: tauri::AppHandle) -> Result<(), String> {
-    let db = state.db.lock().map_err(|e| e.to_string())?;
+/// Erases every profile, source and cached catalogue. The encryption key is
+/// kept: the running app holds it in memory and the next setup reuses it.
+#[tauri::command(async)]
+pub fn reset_app(state: State<'_, AppState>) -> Result<(), String> {
+    state.streams.stop_all();
+    let mut db = state.conn()?;
     db.execute_batch(
-        "DROP TABLE IF EXISTS tmdb_list_cache;
+        "PRAGMA foreign_keys = OFF;
+         DROP TABLE IF EXISTS tmdb_list_cache;
          DROP TABLE IF EXISTS tmdb_cache;
          DROP TABLE IF EXISTS active_categories;
          DROP TABLE IF EXISTS series_list;
@@ -141,20 +145,11 @@ pub fn reset_app(state: State<'_, AppState>, app_handle: tauri::AppHandle) -> Re
          DROP TABLE IF EXISTS profile_sources;
          DROP TABLE IF EXISTS sources;
          DROP TABLE IF EXISTS profiles;
-         DROP TABLE IF EXISTS app_settings;",
+         DROP TABLE IF EXISTS app_settings;
+         PRAGMA foreign_keys = ON;
+         PRAGMA user_version = 0;",
     )
     .map_err(|e| e.to_string())?;
-
-    // Recreate schema
-    crate::services::database::run_migrations(&db).map_err(|e| e.to_string())?;
-
-    // Delete encryption key
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| e.to_string())?;
-    let key_path = app_data_dir.join(".encryption_key");
-    let _ = std::fs::remove_file(key_path);
-
-    Ok(())
+    crate::services::database::run_migrations(&mut db).map_err(|e| e.to_string())?;
+    db.execute_batch("VACUUM").map_err(|e| e.to_string())
 }

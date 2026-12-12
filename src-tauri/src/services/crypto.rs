@@ -78,9 +78,29 @@ pub fn get_or_create_key(app_handle: &tauri::AppHandle) -> Result<[u8; 32]> {
         let mut key = [0u8; 32];
         rand::thread_rng().fill_bytes(&mut key);
 
-        fs::write(&key_path, &key)
+        fs::write(&key_path, key)
             .map_err(|e| AppError::Crypto(format!("Failed to write key file: {}", e)))?;
+        // Only the current user may read the key.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(&key_path, fs::Permissions::from_mode(0o600));
+        }
 
         Ok(key)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn encrypts_and_decrypts() {
+        let key = [7u8; 32];
+        let sealed = encrypt("mot de passe é", &key).unwrap();
+        assert_ne!(sealed, "mot de passe é");
+        assert_eq!(decrypt(&sealed, &key).unwrap(), "mot de passe é");
+        assert!(decrypt(&sealed, &[8u8; 32]).is_err());
     }
 }

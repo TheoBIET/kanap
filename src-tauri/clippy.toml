@@ -1,0 +1,2 @@
+# Tauri commands mirror the JS argument objects they receive.
+too-many-arguments-threshold = 10

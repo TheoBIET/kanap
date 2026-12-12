@@ -66,7 +66,12 @@ pub fn create(
 
     conn.execute(
         "INSERT INTO sources (name, url, username, password_encrypted) VALUES (?1, ?2, ?3, ?4)",
-        params![name, url, username, password_encrypted],
+        params![
+            name.trim(),
+            url.trim().trim_end_matches('/'),
+            username.trim(),
+            password_encrypted
+        ],
     )?;
 
     let id = conn.last_insert_rowid();
@@ -106,7 +111,8 @@ pub fn update(
         )?;
     }
 
-    if let Some(password) = password {
+    // An empty password means "keep the stored one" (edit forms leave it blank).
+    if let Some(password) = password.filter(|p| !p.is_empty()) {
         let password_encrypted = crypto::encrypt(password, encryption_key)?;
         conn.execute(
             "UPDATE sources SET password_encrypted = ?1 WHERE id = ?2",
@@ -125,7 +131,8 @@ pub fn delete(conn: &Connection, id: i64) -> Result<()> {
             id
         )));
     }
-    Ok(())
+    // Profiles that used this source fall back to another one they have.
+    crate::models::profile_source::ensure_active_for_all(conn)
 }
 
 pub fn get_decrypted_password(

@@ -3,13 +3,13 @@ use crate::models::Profile;
 use crate::AppState;
 use tauri::State;
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_profiles(state: State<'_, AppState>) -> Result<Vec<Profile>, String> {
-    let db = state.db.lock().map_err(|e| e.to_string())?;
+    let db = state.conn()?;
     profile::get_all(&db).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn create_profile(
     state: State<'_, AppState>,
     name: String,
@@ -21,7 +21,7 @@ pub fn create_profile(
     hide_adult: Option<bool>,
     accent_color: Option<String>,
 ) -> Result<Profile, String> {
-    let db = state.db.lock().map_err(|e| e.to_string())?;
+    let db = state.conn()?;
     profile::create(
         &db,
         &name,
@@ -36,7 +36,7 @@ pub fn create_profile(
     .map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn update_profile(
     state: State<'_, AppState>,
     id: i64,
@@ -48,7 +48,7 @@ pub fn update_profile(
     hide_adult: Option<bool>,
     accent_color: Option<String>,
 ) -> Result<Profile, String> {
-    let db = state.db.lock().map_err(|e| e.to_string())?;
+    let db = state.conn()?;
     profile::update(
         &db,
         id,
@@ -63,18 +63,18 @@ pub fn update_profile(
     .map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn delete_profile(state: State<'_, AppState>, id: i64) -> Result<(), String> {
-    let db = state.db.lock().map_err(|e| e.to_string())?;
+    let db = state.conn()?;
     profile::delete(&db, id).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn verify_pin(
     state: State<'_, AppState>,
     profile_id: i64,
     pin: String,
 ) -> Result<bool, String> {
-    let db = state.db.lock().map_err(|e| e.to_string())?;
+    let db = state.conn()?;
     profile::verify_pin(&db, profile_id, &pin).map_err(|e| e.to_string())
 }

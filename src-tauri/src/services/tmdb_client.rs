@@ -4,6 +4,18 @@ use serde::de::DeserializeOwned;
 
 const TMDB_BASE_URL: &str = "https://api.themoviedb.org/3";
 
+/// TMDB language tag for an app language: "fr" → "fr-FR", "en" → "en-US",
+/// full tags ("pt-BR") are kept as they are.
+pub fn tmdb_language(language: &str) -> String {
+    let language = language.trim();
+    match language.to_ascii_lowercase().as_str() {
+        "" | "fr" => "fr-FR".to_string(),
+        "en" => "en-US".to_string(),
+        other if other.len() == 2 => format!("{}-{}", other, other.to_ascii_uppercase()),
+        _ => language.replace('_', "-"),
+    }
+}
+
 pub struct TmdbClient {
     api_key: String,
     language: String,
@@ -12,12 +24,6 @@ pub struct TmdbClient {
 
 impl TmdbClient {
     pub fn new(api_key: &str, language: &str) -> Result<Self> {
-        let tmdb_language = match language {
-            "fr" => "fr-FR",
-            "en" => "en-US",
-            _ => "fr-FR",
-        };
-
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(30))
             .build()
@@ -25,7 +31,7 @@ impl TmdbClient {
 
         Ok(Self {
             api_key: api_key.to_string(),
-            language: tmdb_language.to_string(),
+            language: tmdb_language(language),
             client,
         })
     }
@@ -52,7 +58,7 @@ impl TmdbClient {
                 .get(&url)
                 .send()
                 .await
-                .map_err(|e| AppError::Tmdb(format!("Request failed: {}", e)))?;
+                .map_err(|e| AppError::Tmdb(format!("Request failed: {}", e.without_url())))?;
 
             if response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
                 if retries >= 2 {
@@ -78,10 +84,9 @@ impl TmdbClient {
                 )));
             }
 
-            let text = response
-                .text()
-                .await
-                .map_err(|e| AppError::Tmdb(format!("Failed to read response: {}", e)))?;
+            let text = response.text().await.map_err(|e| {
+                AppError::Tmdb(format!("Failed to read response: {}", e.without_url()))
+            })?;
 
             return serde_json::from_str::<T>(&text)
                 .map_err(|e| AppError::Tmdb(format!("Failed to parse TMDB response: {}", e)));
@@ -176,5 +181,18 @@ impl TmdbClient {
         let result: std::result::Result<serde_json::Value, _> =
             self.get_json("/configuration", "").await;
         Ok(result.is_ok())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::tmdb_language;
+
+    #[test]
+    fn maps_app_languages_to_tmdb_tags() {
+        assert_eq!(tmdb_language("fr"), "fr-FR");
+        assert_eq!(tmdb_language("en"), "en-US");
+        assert_eq!(tmdb_language("de"), "de-DE");
+        assert_eq!(tmdb_language("pt_BR"), "pt-BR");
     }
 }

@@ -64,7 +64,11 @@ impl XtreamClient {
 
     /// Build a player_api.php URL for `action` with extra query parameters.
     fn api_url(&self, action: Option<&str>, params: &[(&str, &str)]) -> String {
-        let mut url = format!("{}/player_api.php?{}", self.base_url, self.credentials_query());
+        let mut url = format!(
+            "{}/player_api.php?{}",
+            self.base_url,
+            self.credentials_query()
+        );
         if let Some(action) = action {
             url.push_str("&action=");
             url.push_str(&urlencoding::encode(action));
@@ -89,7 +93,10 @@ impl XtreamClient {
 
         let status = response.status();
         if !status.is_success() {
-            return Err(AppError::Xtream(format!("Server returned status: {}", status)));
+            return Err(AppError::Xtream(format!(
+                "Server returned status: {}",
+                status
+            )));
         }
 
         let bytes = response
@@ -109,7 +116,11 @@ impl XtreamClient {
                     snippet(&text, 300)
                 )
             } else {
-                format!("Response is not valid JSON: {} | {}", err, snippet(&text, 200))
+                format!(
+                    "Response is not valid JSON: {} | {}",
+                    err,
+                    snippet(&text, 200)
+                )
             };
             AppError::Xtream(detail)
         })
