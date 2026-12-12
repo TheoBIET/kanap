@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
-import { CheckCircle, XCircle, Wifi, ChevronLeft, User, Check } from "lucide-react";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { CheckCircle, XCircle, Wifi, ChevronLeft, Check, Shuffle } from "lucide-react";
 import { Button } from "@/shared/components/Button";
 import { Input } from "@/shared/components/Input";
 import { CinematicSplash } from "@/shared/components/CinematicSplash";
@@ -12,7 +13,13 @@ import { CircularProgress } from "@/shared/components/CircularProgress";
 import { CountryPicker } from "@/shared/components/CountryPicker";
 import { StepIndicator } from "@/shared/components/StepIndicator";
 import { CategorySelector } from "@/shared/components/CategorySelector";
-import { useProfileStore } from "@/shared/stores/profileStore";
+import { DiceBearAvatar, AVATAR_STYLES } from "@/shared/components/DiceBearAvatar";
+import { activateProfile } from "@/shared/api/profiles";
+import { toError } from "@/shared/api/guards";
+import { SUPPORTED_LOCALES, type Locale } from "@/i18n";
+import { cn } from "@/shared/utils/cn";
+import type { SyncComplete, SyncError, SyncProgress } from "@/shared/types/sync";
+import { ensureSetup, syncStepKind, type SetupProgress } from "../utils/setupAccount";
 
 interface XtreamCategory {
   category_id: string;
@@ -33,20 +40,12 @@ interface SourceFormData {
   password: string;
 }
 
-import type { Profile, Source } from "@/shared/types/profile";
-
 type ConnectionStatus = "idle" | "testing" | "success" | "failed";
 
-const AVATAR_COLORS = [
-  "bg-red-600",
-  "bg-blue-600",
-  "bg-green-600",
-  "bg-yellow-600",
-  "bg-purple-600",
-  "bg-pink-600",
-  "bg-indigo-600",
-  "bg-teal-600",
-];
+const LANGUAGE_NAMES: Record<Locale, { flag: string; name: string }> = {
+  fr: { flag: "🇫🇷", name: "Français" },
+  en: { flag: "🇬🇧", name: "English" },
+};
 
 const STEPPER_LABELS = [
   "onboarding.stepper_language",
@@ -57,24 +56,28 @@ const STEPPER_LABELS = [
   "onboarding.stepper_done",
 ];
 
+const REDIRECT_DELAY_MS = 2000;
+
+function randomSeed() {
+  return Math.random().toString(36).substring(2, 10);
+}
+
 export function SetupPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const setActiveProfile = useProfileStore(
-    (s: { setActiveProfile: (p: Profile | null) => void }) => s.setActiveProfile,
-  );
+  const queryClient = useQueryClient();
 
   // Wizard step (0 = splash, 1-5 = steps)
   const [step, setStep] = useState(0);
-  const [, setSlideDirection] = useState<"left" | "right">("left");
 
-  // Step 1: Language & Country
-  const [locale, setLocale] = useState<"fr" | "en">("fr");
+  // Step 1: Language & Country (the language is i18n's own state)
+  const locale: Locale = i18n.language === "en" ? "en" : "fr";
   const [country, setCountry] = useState("FR");
 
   // Step 2: Profile
   const [profileName, setProfileName] = useState("");
-  const [selectedAvatar, setSelectedAvatar] = useState(0);
+  const [avatarStyle, setAvatarStyle] = useState("adventurer");
+  const [avatarSeed, setAvatarSeed] = useState(randomSeed);
   const [pinEnabled, setPinEnabled] = useState(false);
   const [pin, setPin] = useState("");
 
@@ -98,48 +101,41 @@ export function SetupPage() {
   // Step 5: Sync
   const [syncPercentage, setSyncPercentage] = useState(0);
   const [syncLabel, setSyncLabel] = useState("");
-  const [syncCounts, setSyncCounts] = useState({
-    live: 0,
-    vod: 0,
-    series: 0,
-  });
+  const [syncCounts, setSyncCounts] = useState({ live: 0, vod: 0, series: 0 });
   const [syncDone, setSyncDone] = useState(false);
   const [syncError, setSyncError] = useState("");
 
-  // Auto-detect country from system locale
+  // What setup already created: a retry resumes instead of starting over.
+  const setupProgress = useRef<SetupProgress>({});
+  const unlisteners = useRef<UnlistenFn[]>([]);
+  const redirectTimer = useRef<number | undefined>(undefined);
+
+  const stopListening = () => {
+    unlisteners.current.forEach((unlisten) => unlisten());
+    unlisteners.current = [];
+  };
+
+  useEffect(
+    () => () => {
+      unlisteners.current.forEach((unlisten) => unlisten());
+      unlisteners.current = [];
+      window.clearTimeout(redirectTimer.current);
+    },
+    [],
+  );
+
+  // Default the country to the system's region.
   useEffect(() => {
     invoke<string>("get_system_locale")
       .then((sysLocale) => {
-        // Parse "fr-FR" or "fr_FR" or "fr"
-        const parts = sysLocale.split(/[-_]/);
-        if (parts.length >= 2) {
-          setCountry(parts[1].toUpperCase());
-        }
-        if (parts[0] === "en") {
-          setLocale("en");
-          i18n.changeLanguage("en");
-        }
+        const region = sysLocale.split(/[-_]/)[1];
+        if (region) setCountry(region.toUpperCase());
       })
-      .catch(() => {
-        // Fallback to FR
-      });
-  }, [i18n]);
-
-  const goNext = useCallback(() => {
-    setSlideDirection("left");
-    setStep((s) => s + 1);
+      .catch(() => undefined);
   }, []);
 
-  const goBack = useCallback(() => {
-    setSlideDirection("right");
-    setStep((s) => s - 1);
-  }, []);
-
-  // Step 1 handlers
-  const handleLanguageChange = (lang: "fr" | "en") => {
-    setLocale(lang);
-    i18n.changeLanguage(lang);
-  };
+  const goNext = () => setStep((s) => s + 1);
+  const goBack = () => setStep((s) => s - 1);
 
   // Step 3 handlers
   const handleTestConnection = async () => {
@@ -153,159 +149,100 @@ export function SetupPage() {
       setConnectionStatus("success");
     } catch (e: unknown) {
       setConnectionStatus("failed");
-      setConnectionError(String(e));
+      setConnectionError(toError(e).message);
     }
   };
 
-  // Step 4: Load categories on enter
-  useEffect(() => {
-    if (step !== 4 || allCategories) return;
-
-    const loadCategories = async () => {
-      setCategoriesLoading(true);
-      setCategoriesError("");
-      try {
-        const { url, username, password } = sourceForm.getValues();
-        const result = await invoke<CategoriesResult>("fetch_categories_only", {
-          url,
-          username,
-          password,
-        });
-        setAllCategories(result);
-      } catch (e: unknown) {
-        setCategoriesError(String(e));
-      } finally {
-        setCategoriesLoading(false);
-      }
-    };
-    loadCategories();
-  }, [step, allCategories, sourceForm]);
-
-  const handleRetryCategories = () => {
-    setAllCategories(null);
+  // Step 4: categories are fetched when entering the step (and on retry).
+  const loadCategories = async () => {
+    setCategoriesLoading(true);
     setCategoriesError("");
-  };
-
-  // Step 5: Persist & sync
-  const handleStartSync = useCallback(async () => {
-    setSyncError("");
-    setSyncPercentage(0);
-    setSyncDone(false);
-
     try {
-      // 1. Save app settings
-      await invoke("save_app_settings", {
-        settings: { locale, country },
-      });
-
-      // 2. Create admin profile
-      const profile = await invoke<Profile>("setup_admin", {
-        name: profileName,
-        avatar: null,
-        pin: pinEnabled && pin.length === 4 ? pin : null,
-      });
-
-      // 3. Create source
-      const { sourceName, url, username, password } = sourceForm.getValues();
-      const source = await invoke<Source>("create_source", {
-        name: sourceName,
+      const { url, username, password } = sourceForm.getValues();
+      const result = await invoke<CategoriesResult>("fetch_categories_only", {
         url,
         username,
         password,
       });
-
-      // 4. Assign & activate source
-      await invoke("assign_source_to_profile", {
-        sourceId: source.id,
-        profileId: profile.id,
-      });
-      await invoke("set_active_source", {
-        profileId: profile.id,
-        sourceId: source.id,
-      });
-
-      // 5. Set active categories
-      for (const type of ["live", "vod", "series"] as const) {
-        await invoke("set_active_categories", {
-          sourceId: source.id,
-          categoryType: type,
-          categoryIds: selectedCategories[type],
-        });
-      }
-
-      // 6. Listen to sync events
-      const unlistenProgress = await listen<{
-        step: number;
-        total_steps: number;
-        step_label: string;
-        items_count: number | null;
-      }>("sync:progress", (event) => {
-        const { step: syncStep, total_steps, step_label, items_count } = event.payload;
-        setSyncPercentage(Math.round((syncStep / total_steps) * 100));
-        setSyncLabel(step_label);
-        if (items_count !== null) {
-          if (step_label.includes("live")) {
-            setSyncCounts((c) => ({ ...c, live: items_count }));
-          } else if (step_label.includes("vod")) {
-            setSyncCounts((c) => ({ ...c, vod: items_count }));
-          } else if (step_label.includes("series")) {
-            setSyncCounts((c) => ({ ...c, series: items_count }));
-          }
-        }
-      });
-
-      const unlistenComplete = await listen<{
-        live_count: number;
-        vod_count: number;
-        series_count: number;
-      }>("sync:complete", (event) => {
-        setSyncCounts({
-          live: event.payload.live_count,
-          vod: event.payload.vod_count,
-          series: event.payload.series_count,
-        });
-        setSyncPercentage(100);
-        setSyncDone(true);
-        unlistenProgress();
-        unlistenComplete();
-
-        // Set active profile and navigate
-        setActiveProfile(profile);
-        setTimeout(() => {
-          navigate({ to: "/home" });
-        }, 2000);
-      });
-
-      const unlistenError = await listen<{ error: string }>("sync:error", (event) => {
-        setSyncError(event.payload.error);
-        unlistenProgress();
-        unlistenComplete();
-        unlistenError();
-      });
-
-      // 7. Start sync
-      await invoke("sync_source_active", { sourceId: source.id });
+      setAllCategories(result);
     } catch (e: unknown) {
-      setSyncError(String(e));
+      setCategoriesError(toError(e).message);
+    } finally {
+      setCategoriesLoading(false);
     }
-  }, [
-    locale,
-    country,
-    profileName,
-    pinEnabled,
-    pin,
-    sourceForm,
-    selectedCategories,
-    setActiveProfile,
-    navigate,
-  ]);
+  };
 
-  // Auto-start sync when reaching step 5
-  useEffect(() => {
-    if (step === 5) {
-      handleStartSync();
+  const goToCategories = () => {
+    goNext();
+    if (!allCategories) void loadCategories();
+  };
+
+  // Step 5: create what is missing, then sync. Also the Retry action.
+  const startSync = async () => {
+    setStep(5);
+    setSyncError("");
+    setSyncPercentage(0);
+    setSyncLabel("");
+    setSyncDone(false);
+    stopListening();
+
+    try {
+      const { sourceName, url, username, password } = sourceForm.getValues();
+      const { profile, sourceId } = await ensureSetup(
+        setupProgress.current,
+        {
+          locale,
+          country,
+          profile: {
+            name: profileName.trim(),
+            pin: pinEnabled && pin.length === 4 ? pin : null,
+            avatarStyle,
+            avatarSeed,
+          },
+          source: { name: sourceName, url, username, password },
+          categories: selectedCategories,
+        },
+        (command, args) => invoke(command, args),
+      );
+
+      // Listen before starting, and only to this source.
+      unlisteners.current = await Promise.all([
+        listen<SyncProgress>("sync:progress", ({ payload }) => {
+          if (payload.source_id !== sourceId) return;
+          setSyncPercentage(Math.round((payload.step / payload.total_steps) * 100));
+          setSyncLabel(payload.step_label);
+          const kind = syncStepKind(payload.step_label);
+          const count = payload.items_count;
+          if (kind && count !== null) setSyncCounts((c) => ({ ...c, [kind]: count }));
+        }),
+        listen<SyncComplete>("sync:complete", ({ payload }) => {
+          if (payload.source_id !== sourceId) return;
+          stopListening();
+          setSyncCounts({
+            live: payload.live_count,
+            vod: payload.vod_count,
+            series: payload.series_count,
+          });
+          setSyncPercentage(100);
+          setSyncDone(true);
+          activateProfile(queryClient, profile);
+          redirectTimer.current = window.setTimeout(() => {
+            void navigate({ to: "/home" });
+          }, REDIRECT_DELAY_MS);
+        }),
+        listen<SyncError>("sync:error", ({ payload }) => {
+          if (payload.source_id !== sourceId) return;
+          stopListening();
+          setSyncError(payload.error);
+        }),
+      ]);
+
+      await invoke("sync_source_active", { sourceId });
+    } catch (e: unknown) {
+      stopListening();
+      setSyncError(toError(e).message);
     }
-  }, [step, handleStartSync]);
+  };
 
   const totalSelected =
     selectedCategories.live.length +
@@ -339,6 +276,7 @@ export function SetupPage() {
           {/* Back button */}
           {step >= 2 && (
             <button
+              type="button"
               onClick={goBack}
               className="absolute top-6 left-6 flex items-center gap-1.5 text-text-muted hover:text-text-primary transition-colors cursor-pointer"
             >
@@ -356,20 +294,30 @@ export function SetupPage() {
                   <h1 className="text-2xl font-semibold text-white mb-6">
                     {t("onboarding.choose_language")}
                   </h1>
-                  <div className="flex gap-4 justify-center">
-                    {(["fr", "en"] as const).map((lang) => (
+                  <div
+                    role="radiogroup"
+                    aria-label={t("onboarding.choose_language")}
+                    className="flex gap-4 justify-center"
+                  >
+                    {SUPPORTED_LOCALES.map((lang) => (
                       <button
                         key={lang}
-                        onClick={() => handleLanguageChange(lang)}
-                        className={`relative flex items-center gap-3 px-6 py-4 rounded-xl border-2 transition-all duration-200 cursor-pointer min-w-[180px] ${
+                        type="button"
+                        role="radio"
+                        aria-checked={locale === lang}
+                        autoFocus={locale === lang}
+                        onClick={() => void i18n.changeLanguage(lang)}
+                        className={`relative flex items-center gap-3 px-6 py-4 rounded-xl border-2 transition-all duration-200 cursor-pointer min-w-[11.25rem] ${
                           locale === lang
                             ? "border-accent bg-bg-secondary"
                             : "border-border/50 hover:border-border"
                         }`}
                       >
-                        <span className="text-2xl">{lang === "fr" ? "🇫🇷" : "🇬🇧"}</span>
-                        <span className="text-sm font-medium text-white">
-                          {lang === "fr" ? "Français" : "English"}
+                        <span className="text-2xl" aria-hidden="true">
+                          {LANGUAGE_NAMES[lang].flag}
+                        </span>
+                        <span className="text-sm font-medium text-white" lang={lang}>
+                          {LANGUAGE_NAMES[lang].name}
                         </span>
                         {locale === lang && (
                           <Check size={16} className="absolute top-2 right-2 text-accent" />
@@ -399,23 +347,38 @@ export function SetupPage() {
               <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-400">
                 {/* Avatar picker */}
                 <div className="flex flex-col items-center gap-3">
-                  <div
-                    className={`w-20 h-20 rounded-full flex items-center justify-center ${AVATAR_COLORS[selectedAvatar]}`}
-                  >
-                    <User size={32} className="text-white" />
-                  </div>
-                  <div className="flex gap-2">
-                    {AVATAR_COLORS.map((color, i) => (
+                  <DiceBearAvatar
+                    style={avatarStyle}
+                    seed={avatarSeed}
+                    size={80}
+                    className="h-20 w-20 bg-bg-tertiary"
+                  />
+                  <div className="flex flex-wrap justify-center gap-1.5">
+                    {AVATAR_STYLES.map((style) => (
                       <button
-                        key={i}
-                        onClick={() => setSelectedAvatar(i)}
-                        className={`w-6 h-6 rounded-full ${color} transition-all duration-200 cursor-pointer ${
-                          selectedAvatar === i
-                            ? "ring-2 ring-accent ring-offset-2 ring-offset-black scale-110"
-                            : "opacity-60 hover:opacity-100"
-                        }`}
-                      />
+                        key={style}
+                        type="button"
+                        aria-pressed={avatarStyle === style}
+                        onClick={() => setAvatarStyle(style)}
+                        className={cn(
+                          "rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
+                          avatarStyle === style
+                            ? "bg-accent text-white"
+                            : "bg-white/5 text-text-muted hover:text-text-primary",
+                        )}
+                      >
+                        {style}
+                      </button>
                     ))}
+                    <button
+                      type="button"
+                      onClick={() => setAvatarSeed(randomSeed())}
+                      aria-label={t("admin.randomize_avatar")}
+                      className="flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 text-xs text-text-muted transition-colors hover:text-text-primary cursor-pointer"
+                    >
+                      <Shuffle size={12} />
+                      {t("admin.randomize_avatar")}
+                    </button>
                   </div>
                 </div>
 
@@ -440,6 +403,7 @@ export function SetupPage() {
                       type="button"
                       role="switch"
                       aria-checked={pinEnabled}
+                      aria-label={t("onboarding.pin_toggle")}
                       onClick={() => setPinEnabled(!pinEnabled)}
                       className={`relative w-11 h-6 rounded-full transition-colors duration-200 ${
                         pinEnabled ? "bg-accent" : "bg-bg-tertiary"
@@ -487,7 +451,7 @@ export function SetupPage() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  goNext();
+                  if (connectionStatus === "success") goToCategories();
                 }}
                 className="space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-400"
               >
@@ -504,6 +468,7 @@ export function SetupPage() {
                 <Input
                   label={t("setup.source_name")}
                   placeholder={t("setup.source_name_placeholder")}
+                  autoFocus
                   {...sourceForm.register("sourceName", { required: true })}
                 />
                 <Input
@@ -535,7 +500,7 @@ export function SetupPage() {
                         : ""
                   }`}
                   isLoading={connectionStatus === "testing"}
-                  onClick={handleTestConnection}
+                  onClick={() => void handleTestConnection()}
                 >
                   {connectionStatus === "testing" && t("onboarding.testing")}
                   {connectionStatus === "success" && (
@@ -552,7 +517,11 @@ export function SetupPage() {
                   )}
                   {connectionStatus === "idle" && t("onboarding.test_connection")}
                 </Button>
-                {connectionError && <p className="text-xs text-accent">{connectionError}</p>}
+                {connectionError && (
+                  <p role="alert" className="text-xs text-accent">
+                    {connectionError}
+                  </p>
+                )}
 
                 {/* Continue — visible only after success */}
                 {connectionStatus === "success" && (
@@ -574,7 +543,7 @@ export function SetupPage() {
                 )}
 
                 {categoriesError && (
-                  <div className="flex flex-col items-center gap-4 py-16">
+                  <div role="alert" className="flex flex-col items-center gap-4 py-16">
                     <XCircle size={40} className="text-text-muted" />
                     <p className="text-white">{t("onboarding.categories_error")}</p>
                     <p className="text-xs text-text-muted max-w-sm text-center">
@@ -590,7 +559,9 @@ export function SetupPage() {
                       >
                         {t("setup.back")}
                       </Button>
-                      <Button onClick={handleRetryCategories}>{t("common.retry")}</Button>
+                      <Button onClick={() => void loadCategories()} autoFocus>
+                        {t("common.retry")}
+                      </Button>
                     </div>
                   </div>
                 )}
@@ -619,7 +590,7 @@ export function SetupPage() {
                       size="xl"
                       className="w-full mt-6"
                       disabled={totalSelected === 0}
-                      onClick={goNext}
+                      onClick={() => void startSync()}
                     >
                       {t("onboarding.continue_with", {
                         live: selectedCategories.live.length,
@@ -644,7 +615,7 @@ export function SetupPage() {
           }}
         >
           {!syncError ? (
-            <div className="flex flex-col items-center gap-6">
+            <div className="flex flex-col items-center gap-6" aria-live="polite">
               {!syncDone ? (
                 <>
                   <CircularProgress percentage={syncPercentage} />
@@ -690,11 +661,13 @@ export function SetupPage() {
               )}
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-4">
+            <div role="alert" className="flex flex-col items-center gap-4">
               <XCircle size={48} className="text-text-muted" />
               <p className="text-white text-lg">{t("sync.error")}</p>
               <p className="text-xs text-accent max-w-md text-center font-mono">{syncError}</p>
-              <Button onClick={handleStartSync}>{t("common.retry")}</Button>
+              <Button onClick={() => void startSync()} autoFocus>
+                {t("common.retry")}
+              </Button>
             </div>
           )}
         </div>
