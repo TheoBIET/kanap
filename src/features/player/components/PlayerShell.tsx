@@ -215,6 +215,7 @@ export function PlayerShell(props: PlayerShellProps) {
             stream: prepared,
             duration: info.info.duration_secs || 0,
             movie: info.info,
+            containerExtension: extension,
             tmdbDetail,
             similar: tmdbDetail?.similar ?? [],
           });
@@ -455,7 +456,7 @@ export function PlayerShell(props: PlayerShellProps) {
 
       const extension =
         session.type === "movie"
-          ? session.movie.container_extension || "mkv"
+          ? session.containerExtension
           : session.currentEpisode.container_extension || "mkv";
 
       if (extension === "mp4") {
@@ -588,10 +589,10 @@ export function PlayerShell(props: PlayerShellProps) {
   }
 
   const selectedSubtitleTrackId = subtitlePreferences.trackId;
-  const nextLabel =
-    session.type === "episode" && session.nextEpisode
-      ? `S${String(session.nextEpisode.season).padStart(2, "0")}E${String(session.nextEpisode.episode_num).padStart(2, "0")}`
-      : undefined;
+  const nextEpisode = session.type === "episode" ? session.nextEpisode : null;
+  const nextLabel = nextEpisode
+    ? `S${String(nextEpisode.season).padStart(2, "0")}E${String(nextEpisode.episode_num).padStart(2, "0")}`
+    : undefined;
   const handleTimeUpdate = (currentTime: number, duration: number) => {
     if (!profileId || duration <= 0 || !session || session.type === "live") {
       return;
@@ -644,8 +645,8 @@ export function PlayerShell(props: PlayerShellProps) {
         activePanel={activePanel}
         nextLabel={nextLabel}
         onPlayNext={
-          session.type === "episode" && session.nextEpisode
-            ? () => handleSelectEpisode(String(session.nextEpisode.id))
+          nextEpisode
+            ? () => handleSelectEpisode(String(nextEpisode.id))
             : undefined
         }
         onToggleInfo={() => handleTogglePanel("info")}

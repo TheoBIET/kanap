@@ -51,6 +51,7 @@ export interface PlayerMovieSession {
   stream: PreparedStream;
   duration: number;
   movie: VodInfoDetails;
+  containerExtension: string;
   tmdbDetail?: TmdbMovieDetail | null;
   similar: HomeRowItem[];
 }

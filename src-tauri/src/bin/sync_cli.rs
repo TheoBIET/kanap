@@ -8,7 +8,6 @@ use rusqlite::{params, Connection};
 use std::path::PathBuf;
 
 // Re-use the library code
-use xtreamify_lib::models::xtream::{LiveStream, Series, VodStream};
 use xtreamify_lib::services::xtream_client::XtreamClient;
 
 #[derive(Parser, Debug)]
@@ -344,63 +343,5 @@ fn dump_items<T: serde::Serialize>(items: &[T], count: usize) {
             "  {}",
             serde_json::to_string_pretty(item).unwrap_or_default()
         );
-    }
-}
-
-async fn debug_raw_fetch<T: serde::de::DeserializeOwned>(client: &XtreamClient, action: &str) {
-    let url = format!(
-        "{}/player_api.php?username={}&password={}&action={}",
-        client.base_url, client.username, client.password, action
-    );
-
-    let http_client = reqwest::Client::new();
-    match http_client.get(&url).send().await {
-        Ok(response) => {
-            match response.text().await {
-                Ok(text) => {
-                    // Try to parse as JSON array and show first item
-                    if let Ok(arr) = serde_json::from_str::<Vec<serde_json::Value>>(&text) {
-                        if let Some(first) = arr.first() {
-                            println!("  Raw first item:");
-                            println!(
-                                "  {}",
-                                serde_json::to_string_pretty(first).unwrap_or_default()
-                            );
-
-                            // Try to identify the failing field
-                            println!("\n  Attempting per-item deserialization...");
-                            let first_str = serde_json::to_string(first).unwrap_or_default();
-                            match serde_json::from_str::<T>(&first_str) {
-                                Ok(_) => println!("  First item parses OK individually!"),
-                                Err(e) => println!("  Parse error on first item: {}", e),
-                            }
-                        }
-                        println!("  Total items in array: {}", arr.len());
-
-                        // Try each item to find the first one that fails
-                        for (i, item) in arr.iter().enumerate() {
-                            let item_str = serde_json::to_string(item).unwrap_or_default();
-                            if serde_json::from_str::<T>(&item_str).is_err() {
-                                println!(
-                                    "  First failing item at index {}: {}",
-                                    i,
-                                    serde_json::to_string_pretty(item).unwrap_or_default()
-                                );
-                                break;
-                            }
-                        }
-                    } else {
-                        let snippet = if text.len() > 500 {
-                            &text[..500]
-                        } else {
-                            &text
-                        };
-                        println!("  Not a JSON array. Raw snippet: {}", snippet);
-                    }
-                }
-                Err(e) => eprintln!("  Failed to read response text: {}", e),
-            }
-        }
-        Err(e) => eprintln!("  HTTP request failed: {}", e),
     }
 }
