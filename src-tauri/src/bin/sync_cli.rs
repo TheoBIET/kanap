@@ -8,7 +8,7 @@ use rusqlite::{params, Connection};
 use std::path::PathBuf;
 
 // Re-use the library code
-use xtreamify_lib::models::xtream::{LiveStream, VodStream, Series};
+use xtreamify_lib::models::xtream::{LiveStream, Series, VodStream};
 use xtreamify_lib::services::xtream_client::XtreamClient;
 
 #[derive(Parser, Debug)]
@@ -96,9 +96,18 @@ async fn main() {
             // Try common key locations
             let home = std::env::var("HOME").unwrap_or_default();
             let possible_paths = vec![
-                format!("{}/Library/Application Support/com.thbiet.xtreamify/.encryption_key", home),
-                format!("{}/Library/Application Support/com.thbiet.xtreamify/encryption.key", home),
-                format!("{}/Library/Application Support/com.xtreamify.app/.encryption_key", home),
+                format!(
+                    "{}/Library/Application Support/com.thbiet.xtreamify/.encryption_key",
+                    home
+                ),
+                format!(
+                    "{}/Library/Application Support/com.thbiet.xtreamify/encryption.key",
+                    home
+                ),
+                format!(
+                    "{}/Library/Application Support/com.xtreamify.app/.encryption_key",
+                    home
+                ),
             ];
             let mut decrypted = None;
             for path in &possible_paths {
@@ -106,7 +115,9 @@ async fn main() {
                     if key_bytes.len() == 32 {
                         let mut key = [0u8; 32];
                         key.copy_from_slice(&key_bytes);
-                        if let Ok(pwd) = xtreamify_lib::services::crypto::decrypt(&password_encrypted, &key) {
+                        if let Ok(pwd) =
+                            xtreamify_lib::services::crypto::decrypt(&password_encrypted, &key)
+                        {
                             println!("  Found key at: {}", path);
                             decrypted = Some(pwd);
                             break;
@@ -114,7 +125,9 @@ async fn main() {
                     }
                 }
             }
-            decrypted.expect("Could not decrypt password. Use --key-path or provide --password directly.")
+            decrypted.expect(
+                "Could not decrypt password. Use --key-path or provide --password directly.",
+            )
         };
 
         (url, username, password)
@@ -134,7 +147,10 @@ async fn main() {
     println!("[auth] Testing connection...");
     match client.authenticate().await {
         Ok(auth) => {
-            println!("[auth] OK — user_info: {}", serde_json::to_string_pretty(&auth.user_info).unwrap_or_default());
+            println!(
+                "[auth] OK — user_info: {}",
+                serde_json::to_string_pretty(&auth.user_info).unwrap_or_default()
+            );
         }
         Err(e) => {
             eprintln!("[auth] FAILED: {}", e);
@@ -178,7 +194,10 @@ async fn main() {
                     println!("  Fetching categories first...");
                     match client.get_live_categories().await {
                         Ok(cats) => live_cats = cats,
-                        Err(e) => { eprintln!("  FAILED to fetch categories: {}", e); continue; }
+                        Err(e) => {
+                            eprintln!("  FAILED to fetch categories: {}", e);
+                            continue;
+                        }
                     }
                 }
                 let mut total = 0usize;
@@ -187,17 +206,29 @@ async fn main() {
                     match client.get_live_streams(Some(&cat.category_id)).await {
                         Ok(streams) => {
                             total += streams.len();
-                            if args.dump > 0 && i == 0 { dump_items(&streams, args.dump); }
+                            if args.dump > 0 && i == 0 {
+                                dump_items(&streams, args.dump);
+                            }
                         }
-                        Err(_) => { errors += 1; }
+                        Err(_) => {
+                            errors += 1;
+                        }
                     }
                     if (i + 1) % 50 == 0 || i + 1 == live_cats.len() {
-                        print!("\r  Progress: {}/{} categories, {} streams, {} errors",
-                            i + 1, live_cats.len(), total, errors);
+                        print!(
+                            "\r  Progress: {}/{} categories, {} streams, {} errors",
+                            i + 1,
+                            live_cats.len(),
+                            total,
+                            errors
+                        );
                     }
                 }
-                println!("\n  OK — {} total streams ({} category errors)", total, errors);
-            },
+                println!(
+                    "\n  OK — {} total streams ({} category errors)",
+                    total, errors
+                );
+            }
             3 => match client.get_vod_categories().await {
                 Ok(cats) => {
                     println!("  OK — {} categories", cats.len());
@@ -211,7 +242,10 @@ async fn main() {
                     println!("  Fetching categories first...");
                     match client.get_vod_categories().await {
                         Ok(cats) => vod_cats = cats,
-                        Err(e) => { eprintln!("  FAILED to fetch categories: {}", e); continue; }
+                        Err(e) => {
+                            eprintln!("  FAILED to fetch categories: {}", e);
+                            continue;
+                        }
                     }
                 }
                 let mut total = 0usize;
@@ -220,17 +254,29 @@ async fn main() {
                     match client.get_vod_streams(Some(&cat.category_id)).await {
                         Ok(streams) => {
                             total += streams.len();
-                            if args.dump > 0 && i == 0 { dump_items(&streams, args.dump); }
+                            if args.dump > 0 && i == 0 {
+                                dump_items(&streams, args.dump);
+                            }
                         }
-                        Err(_) => { errors += 1; }
+                        Err(_) => {
+                            errors += 1;
+                        }
                     }
                     if (i + 1) % 50 == 0 || i + 1 == vod_cats.len() {
-                        print!("\r  Progress: {}/{} categories, {} streams, {} errors",
-                            i + 1, vod_cats.len(), total, errors);
+                        print!(
+                            "\r  Progress: {}/{} categories, {} streams, {} errors",
+                            i + 1,
+                            vod_cats.len(),
+                            total,
+                            errors
+                        );
                     }
                 }
-                println!("\n  OK — {} total streams ({} category errors)", total, errors);
-            },
+                println!(
+                    "\n  OK — {} total streams ({} category errors)",
+                    total, errors
+                );
+            }
             5 => match client.get_series_categories().await {
                 Ok(cats) => {
                     println!("  OK — {} categories", cats.len());
@@ -244,7 +290,10 @@ async fn main() {
                     println!("  Fetching categories first...");
                     match client.get_series_categories().await {
                         Ok(cats) => series_cats = cats,
-                        Err(e) => { eprintln!("  FAILED to fetch categories: {}", e); continue; }
+                        Err(e) => {
+                            eprintln!("  FAILED to fetch categories: {}", e);
+                            continue;
+                        }
                     }
                 }
                 let mut total = 0usize;
@@ -253,17 +302,29 @@ async fn main() {
                     match client.get_series(Some(&cat.category_id)).await {
                         Ok(series) => {
                             total += series.len();
-                            if args.dump > 0 && i == 0 { dump_items(&series, args.dump); }
+                            if args.dump > 0 && i == 0 {
+                                dump_items(&series, args.dump);
+                            }
                         }
-                        Err(_) => { errors += 1; }
+                        Err(_) => {
+                            errors += 1;
+                        }
                     }
                     if (i + 1) % 50 == 0 || i + 1 == series_cats.len() {
-                        print!("\r  Progress: {}/{} categories, {} series, {} errors",
-                            i + 1, series_cats.len(), total, errors);
+                        print!(
+                            "\r  Progress: {}/{} categories, {} series, {} errors",
+                            i + 1,
+                            series_cats.len(),
+                            total,
+                            errors
+                        );
                     }
                 }
-                println!("\n  OK — {} total series ({} category errors)", total, errors);
-            },
+                println!(
+                    "\n  OK — {} total series ({} category errors)",
+                    total, errors
+                );
+            }
             _ => eprintln!("  Unknown step {}", step),
         }
 
@@ -274,10 +335,15 @@ async fn main() {
 }
 
 fn dump_items<T: serde::Serialize>(items: &[T], count: usize) {
-    if count == 0 { return; }
+    if count == 0 {
+        return;
+    }
     for (i, item) in items.iter().take(count).enumerate() {
         println!("  --- Item {} ---", i + 1);
-        println!("  {}", serde_json::to_string_pretty(item).unwrap_or_default());
+        println!(
+            "  {}",
+            serde_json::to_string_pretty(item).unwrap_or_default()
+        );
     }
 }
 
@@ -296,7 +362,10 @@ async fn debug_raw_fetch<T: serde::de::DeserializeOwned>(client: &XtreamClient, 
                     if let Ok(arr) = serde_json::from_str::<Vec<serde_json::Value>>(&text) {
                         if let Some(first) = arr.first() {
                             println!("  Raw first item:");
-                            println!("  {}", serde_json::to_string_pretty(first).unwrap_or_default());
+                            println!(
+                                "  {}",
+                                serde_json::to_string_pretty(first).unwrap_or_default()
+                            );
 
                             // Try to identify the failing field
                             println!("\n  Attempting per-item deserialization...");
@@ -312,13 +381,20 @@ async fn debug_raw_fetch<T: serde::de::DeserializeOwned>(client: &XtreamClient, 
                         for (i, item) in arr.iter().enumerate() {
                             let item_str = serde_json::to_string(item).unwrap_or_default();
                             if serde_json::from_str::<T>(&item_str).is_err() {
-                                println!("  First failing item at index {}: {}", i,
-                                    serde_json::to_string_pretty(item).unwrap_or_default());
+                                println!(
+                                    "  First failing item at index {}: {}",
+                                    i,
+                                    serde_json::to_string_pretty(item).unwrap_or_default()
+                                );
                                 break;
                             }
                         }
                     } else {
-                        let snippet = if text.len() > 500 { &text[..500] } else { &text };
+                        let snippet = if text.len() > 500 {
+                            &text[..500]
+                        } else {
+                            &text
+                        };
                         println!("  Not a JSON array. Raw snippet: {}", snippet);
                     }
                 }

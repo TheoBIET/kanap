@@ -12,6 +12,9 @@ pub fn init_db(app_handle: &tauri::AppHandle) -> Result<Connection> {
     fs::create_dir_all(&app_data_dir)
         .map_err(|e| AppError::Database(format!("Failed to create app data dir: {}", e)))?;
 
+    // Migrate data from old "xtreamed" app directory if present
+    migrate_from_xtreamed(&app_data_dir);
+
     let db_path = app_data_dir.join("xtreamify.db");
     let conn = Connection::open(db_path)?;
 
@@ -24,6 +27,49 @@ pub fn init_db(app_handle: &tauri::AppHandle) -> Result<Connection> {
     run_migrations(&conn)?;
 
     Ok(conn)
+}
+
+/// Migrate data from the old "xtreamed" app directory to the new "xtreamify" directory.
+/// Copies DB and encryption key if they exist in the old location and not yet in the new one.
+fn migrate_from_xtreamed(new_data_dir: &std::path::Path) {
+    let new_db = new_data_dir.join("xtreamify.db");
+    // Skip if new DB already has data (non-empty file)
+    if new_db.exists() && fs::metadata(&new_db).map(|m| m.len() > 0).unwrap_or(false) {
+        return;
+    }
+
+    // Derive old directory path: replace "com.thbiet.xtreamify" with "com.thbiet.xtreamed"
+    let old_data_dir = new_data_dir
+        .parent()
+        .map(|p| p.join("com.thbiet.xtreamed"));
+
+    let old_data_dir = match old_data_dir {
+        Some(d) if d.exists() => d,
+        _ => return,
+    };
+
+    eprintln!("Migrating data from old xtreamed directory...");
+
+    // Copy database files
+    for filename in &["xtreamed.db", "xtreamed.db-shm", "xtreamed.db-wal"] {
+        let old_file = old_data_dir.join(filename);
+        if old_file.exists() {
+            let new_filename = filename.replace("xtreamed", "xtreamify");
+            let new_file = new_data_dir.join(&new_filename);
+            if let Err(e) = fs::copy(&old_file, &new_file) {
+                eprintln!("Warning: failed to copy {}: {}", filename, e);
+            }
+        }
+    }
+
+    // Copy encryption key
+    let old_key = old_data_dir.join(".encryption_key");
+    let new_key = new_data_dir.join(".encryption_key");
+    if old_key.exists() && !new_key.exists() {
+        if let Err(e) = fs::copy(&old_key, &new_key) {
+            eprintln!("Warning: failed to copy encryption key: {}", e);
+        }
+    }
 }
 
 pub fn run_migrations(conn: &Connection) -> Result<()> {

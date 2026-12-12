@@ -8,6 +8,17 @@ import { UpdateModal } from "./shared/components/UpdateModal";
 import "./i18n";
 import "./index.css";
 
+// Migrate Zustand stores from old "xtreamed-*" localStorage keys
+const storeMigrations: [string, string][] = [
+  ["xtreamed-profile", "xtreamify-profile"],
+  ["xtreamed-player-preferences", "xtreamify-player-preferences"],
+];
+for (const [oldKey, newKey] of storeMigrations) {
+  if (localStorage.getItem(oldKey) && !localStorage.getItem(newKey)) {
+    localStorage.setItem(newKey, localStorage.getItem(oldKey)!);
+  }
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
