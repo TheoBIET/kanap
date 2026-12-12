@@ -43,9 +43,9 @@ describe("planPlayback", () => {
   });
 
   it("starts over after the last episode, and ignores unknown episodes", () => {
-    expect(planPlayback(seasons, { episode_id: 101, progress: 2400, duration: 2400 })).toMatchObject(
-      { kind: "start", episode: { id: "11" } },
-    );
+    expect(
+      planPlayback(seasons, { episode_id: 101, progress: 2400, duration: 2400 }),
+    ).toMatchObject({ kind: "start", episode: { id: "11" } });
     expect(planPlayback(seasons, { episode_id: 999, progress: 10, duration: 100 })).toMatchObject({
       kind: "start",
     });

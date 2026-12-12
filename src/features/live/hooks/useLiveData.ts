@@ -11,8 +11,7 @@ export function useLiveCategories() {
 
   return useQuery({
     queryKey: queryKeys.catalog.liveCategories(scope),
-    queryFn: () =>
-      invoke<XtreamCategory[]>("get_live_categories", { profileId: scope!.profileId }),
+    queryFn: () => invoke<XtreamCategory[]>("get_live_categories", { profileId: scope!.profileId }),
     enabled: scope != null,
   });
 }

@@ -91,7 +91,10 @@ export function HeroCarousel({ items }: { items: HomeRowItem[] }) {
       <div className="absolute inset-0 z-[2] bg-gradient-to-r from-[#0D0D0DB3] via-[#0D0D0D66] via-30% to-transparent" />
 
       {/* Content — re-animates on each slide */}
-      <div key={index} className="relative z-[3] w-full max-w-[min(40rem,55vw)] px-page pb-16 animate-page-in">
+      <div
+        key={index}
+        className="relative z-[3] w-full max-w-[min(40rem,55vw)] px-page pb-16 animate-page-in"
+      >
         <h1 className="mb-3 text-[clamp(2rem,3.2vw,3.75rem)] font-bold leading-tight text-text-primary [text-shadow:0_2px_12px_rgba(0,0,0,0.5)]">
           {item.title}
         </h1>
