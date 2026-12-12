@@ -21,9 +21,17 @@ interface DiceBearAvatarProps {
   seed: string;
   size?: number;
   className?: string;
+  /** Decorative by default: the profile name is shown or labels the control. */
+  alt?: string;
 }
 
-export function DiceBearAvatar({ style, seed, size = 48, className }: DiceBearAvatarProps) {
+export function DiceBearAvatar({
+  style,
+  seed,
+  size = 48,
+  className,
+  alt = "",
+}: DiceBearAvatarProps) {
   const dataUri = useMemo(() => {
     const collection = STYLES[style] || STYLES.adventurer;
     const avatar = createAvatar(collection, { seed, size: 128 });
@@ -33,7 +41,7 @@ export function DiceBearAvatar({ style, seed, size = 48, className }: DiceBearAv
   return (
     <img
       src={dataUri}
-      alt="Avatar"
+      alt={alt}
       width={size}
       height={size}
       className={className}
