@@ -1,60 +1,40 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft } from "lucide-react";
+import { AlertTriangle, ChevronLeft, RotateCcw } from "lucide-react";
 import { Spinner } from "@/shared/components/Spinner";
+import { invalidateWatch } from "@/shared/api/invalidate";
 import { useProfileStore } from "@/shared/stores/profileStore";
-import type { TmdbMovieDetail, TmdbTvDetail, WatchProgress } from "@/shared/types/tmdb";
-import type { PreparedStream, MediaTrack, PlayerSession } from "@/shared/types/player";
-import type {
-  Episode,
-  LiveStream,
-  SeriesInfo,
-  ShortEpgResponse,
-  VodInfo,
-  VodStream,
-} from "@/shared/types/xtream";
+import type { MediaTrack } from "@/shared/types/player";
+import type { SeriesInfo } from "@/shared/types/xtream";
 import {
   defaultSubtitlePreferences,
   usePlayerPreferencesStore,
 } from "../stores/playerPreferencesStore";
+import { sortEpisodes, usePlayerSession, type PlayerTarget } from "../hooks/usePlayerSession";
+import { playerErrorKey } from "../i18n";
 import { PlayerSidePanel } from "./PlayerSidePanel";
-import { VideoPlayer } from "./VideoPlayer";
+import { VideoPlayer, type PlayerPanel, type ProgressReason } from "./VideoPlayer";
 
-type PlayerShellProps =
-  | { kind: "movie"; vodId: number }
-  | { kind: "live"; streamId: number }
-  | { kind: "episode"; seriesId: number; episodeId: number };
+const PROGRESS_SAVE_INTERVAL_MS = 10_000;
 
 function mergeTracks(primary: MediaTrack[], secondary: MediaTrack[]) {
-  const trackMap = new Map<string, MediaTrack>();
-  for (const track of [...primary, ...secondary]) {
-    trackMap.set(track.id, track);
-  }
-  return Array.from(trackMap.values());
+  const byId = new Map<string, MediaTrack>();
+  for (const track of [...primary, ...secondary]) byId.set(track.id, track);
+  return Array.from(byId.values());
 }
 
-function findNextEpisode(episodesBySeason: Record<string, Episode[]>, currentEpisodeId: number) {
-  const flattened = Object.values(episodesBySeason)
-    .flat()
-    .sort((a, b) => {
-      if (a.season !== b.season) {
-        return a.season - b.season;
-      }
-      return a.episode_num - b.episode_num;
-    });
-  const currentIndex = flattened.findIndex((episode) => Number(episode.id) === currentEpisodeId);
-  return currentIndex >= 0 ? (flattened[currentIndex + 1] ?? null) : null;
+function episodeCode(season: number, episode: number) {
+  return `S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}`;
 }
 
-function isValidTmdbId(tmdbId: string | undefined) {
-  return !!tmdbId && tmdbId !== "0" && tmdbId !== "";
-}
-
-export function PlayerShell(props: PlayerShellProps) {
+export function PlayerShell(target: PlayerTarget) {
   const navigate = useNavigate();
-  const { i18n } = useTranslation();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { t, i18n } = useTranslation();
   const profileId = useProfileStore((state) => state.activeProfile?.id);
   const subtitlePreferences = usePlayerPreferencesStore((state) =>
     profileId
@@ -66,570 +46,267 @@ export function PlayerShell(props: PlayerShellProps) {
     (state) => state.resetSubtitlePreferences,
   );
 
-  const [session, setSession] = useState<PlayerSession | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadingStatus, setLoadingStatus] = useState("Chargement...");
-  const [error, setError] = useState<string | null>(null);
-  const [activePanel, setActivePanel] = useState<"info" | "subtitles" | "audio" | null>(null);
-  const [selectedAudioTrackId, setSelectedAudioTrackId] = useState<string | null>(null);
+  const { session, startTime, error, loading, loadingKey, restartAt, retry } = usePlayerSession(
+    profileId,
+    target,
+    i18n.language,
+  );
+
+  const [activePanel, setActivePanel] = useState<PlayerPanel | null>(null);
   const [discoveredTracks, setDiscoveredTracks] = useState<MediaTrack[]>([]);
-  const [backendAudioTrackId, setBackendAudioTrackId] = useState<string | null>(null);
+  const [chosenAudioTrackId, setChosenAudioTrackId] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
-  const [resumeTime, setResumeTime] = useState(0);
-  const lastProgressSaveRef = useRef(0);
-  const propsKey =
-    props.kind === "movie"
-      ? `movie:${props.vodId}`
-      : props.kind === "live"
-        ? `live:${props.streamId}`
-        : `episode:${props.seriesId}:${props.episodeId}`;
 
-  const mergedTracks = useMemo(() => {
-    if (!session) {
-      return [];
-    }
-    return mergeTracks(session.stream.media_tracks, discoveredTracks);
-  }, [discoveredTracks, session]);
+  // Reset per-title UI state when the title changes (render-time, no effect).
+  const sessionKey = session ? `${session.type}:${session.title}` : null;
+  const [trackedKey, setTrackedKey] = useState(sessionKey);
+  if (trackedKey !== sessionKey) {
+    setTrackedKey(sessionKey);
+    setActivePanel(null);
+    setDiscoveredTracks([]);
+    setChosenAudioTrackId(null);
+  }
 
+  const mediaTracks = useMemo(
+    () => (session ? mergeTracks(session.stream.media_tracks, discoveredTracks) : []),
+    [discoveredTracks, session],
+  );
   const subtitleTracks = useMemo(
-    () => mergedTracks.filter((track) => track.kind === "subtitle" && track.available),
-    [mergedTracks],
+    () => mediaTracks.filter((track) => track.kind === "subtitle" && track.available),
+    [mediaTracks],
   );
   const audioTracks = useMemo(
-    () => mergedTracks.filter((track) => track.kind === "audio" && track.available),
-    [mergedTracks],
+    () => mediaTracks.filter((track) => track.kind === "audio" && track.available),
+    [mediaTracks],
   );
+  const selectedAudioTrackId =
+    chosenAudioTrackId ??
+    session?.stream.selected_audio_track_id ??
+    (audioTracks.find((track) => track.is_default) ?? audioTracks[0])?.id ??
+    null;
+  // A remembered subtitle track that this title does not have is ignored.
+  const selectedSubtitleTrackId = subtitleTracks.some(
+    (track) => track.id === subtitlePreferences.trackId,
+  )
+    ? subtitlePreferences.trackId
+    : null;
+
   const handleDiscoveredTracks = useCallback((tracks: MediaTrack[]) => {
-    setDiscoveredTracks((current) => {
-      if (
-        current.length === tracks.length &&
-        current.every(
-          (track, index) =>
-            track.id === tracks[index]?.id &&
-            track.available === tracks[index]?.available &&
-            track.source === tracks[index]?.source,
-        )
-      ) {
-        return current;
-      }
-      return tracks;
-    });
+    setDiscoveredTracks((current) =>
+      current.length === tracks.length && current.every((track, i) => track.id === tracks[i]?.id)
+        ? current
+        : tracks,
+    );
   }, []);
 
-  useEffect(() => {
-    setActivePanel(null);
-    setSelectedAudioTrackId(null);
-    setBackendAudioTrackId(null);
-    setResumeTime(0);
-    lastProgressSaveRef.current = 0;
-  }, [propsKey]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadSession() {
-      if (!profileId) {
-        return;
-      }
-
-      setIsLoading(true);
-      setError(null);
-      setDiscoveredTracks([]);
-      setResumeTime(0);
-
-      try {
-        if (props.kind === "movie") {
-          setLoadingStatus("Chargement du film...");
-          const movie = await invoke<VodStream | null>("get_vod_stream_by_id", {
-            profileId,
-            streamId: props.vodId,
-          });
-          if (!movie) {
-            throw new Error("Film introuvable");
-          }
-
-          const info = await invoke<VodInfo>("get_vod_info", {
-            profileId,
-            vodId: props.vodId,
-          });
-          const extension = movie.container_extension || "mkv";
-          const remoteUrl = await invoke<string>("get_vod_stream_url", {
-            profileId,
-            streamId: props.vodId,
-            extension,
-          });
-          const prepared = await invoke<PreparedStream>("prepare_stream", {
-            remoteUrl,
-            containerExtension: extension,
-            selectedAudioTrackIndex: backendAudioTrackId?.startsWith("audio:")
-              ? Number(backendAudioTrackId.split(":")[1])
-              : null,
-            startOffsetSeconds: null,
-          });
-
-          let tmdbDetail: TmdbMovieDetail | null = null;
-          const tmdbId = info.info.tmdb_id || movie.tmdb;
-          if (isValidTmdbId(tmdbId)) {
-            try {
-              tmdbDetail = await invoke<TmdbMovieDetail>("get_tmdb_movie_detail", {
-                profileId,
-                tmdbId: Number(tmdbId),
-                language: i18n.language,
-              });
-            } catch {
-              tmdbDetail = null;
-            }
-          }
-
-          const watchProgress = await invoke<WatchProgress | null>("get_watch_progress", {
-            profileId,
-            streamId: props.vodId,
-            streamType: "vod",
-          }).catch(() => null);
-
-          if (cancelled) {
-            return;
-          }
-
-          setSession({
-            type: "movie",
-            vodId: props.vodId,
-            title: movie.name,
-            stream: prepared,
-            duration: info.info.duration_secs || 0,
-            movie: info.info,
-            containerExtension: extension,
-            tmdbDetail,
-            similar: tmdbDetail?.similar ?? [],
-          });
-          setResumeTime(
-            watchProgress &&
-              watchProgress.progress > 30 &&
-              watchProgress.duration > 0 &&
-              watchProgress.progress / watchProgress.duration < 0.9
-              ? watchProgress.progress
-              : 0,
-          );
-          setSelectedAudioTrackId(prepared.selected_audio_track_id ?? null);
-        } else if (props.kind === "episode") {
-          setLoadingStatus("Chargement de la série...");
-          const info = await invoke<SeriesInfo>("get_series_info", {
-            profileId,
-            seriesId: props.seriesId,
-          });
-          const allEpisodes = Object.values(info.episodes).flat();
-          const currentEpisode = allEpisodes.find(
-            (episode) => Number(episode.id) === props.episodeId,
-          );
-          if (!currentEpisode) {
-            throw new Error("Épisode introuvable");
-          }
-
-          const seasonEpisodes = info.episodes[String(currentEpisode.season)] ?? [];
-          const extension = currentEpisode.container_extension || "mkv";
-          const remoteUrl = await invoke<string>("get_series_stream_url", {
-            profileId,
-            episodeId: props.episodeId,
-            extension,
-          });
-          const prepared = await invoke<PreparedStream>("prepare_stream", {
-            remoteUrl,
-            containerExtension: extension,
-            selectedAudioTrackIndex: backendAudioTrackId?.startsWith("audio:")
-              ? Number(backendAudioTrackId.split(":")[1])
-              : null,
-            startOffsetSeconds: null,
-          });
-
-          let tmdbDetail: TmdbTvDetail | null = null;
-          if (isValidTmdbId(info.info.tmdb)) {
-            try {
-              tmdbDetail = await invoke<TmdbTvDetail>("get_tmdb_tv_detail", {
-                profileId,
-                tmdbId: Number(info.info.tmdb),
-                language: i18n.language,
-              });
-            } catch {
-              tmdbDetail = null;
-            }
-          }
-
-          const watchProgress = await invoke<WatchProgress | null>("get_watch_progress", {
-            profileId,
-            streamId: props.episodeId,
-            streamType: "series_episode",
-          }).catch(() => null);
-
-          if (cancelled) {
-            return;
-          }
-
-          setSession({
-            type: "episode",
-            seriesId: props.seriesId,
-            episodeId: props.episodeId,
-            title: `${info.info.name} — S${String(currentEpisode.season).padStart(2, "0")}E${String(currentEpisode.episode_num).padStart(2, "0")} — ${currentEpisode.title}`,
-            stream: prepared,
-            duration: currentEpisode.info?.duration_secs || 0,
-            series: info.info,
-            currentEpisode,
-            episodes: seasonEpisodes,
-            tmdbDetail,
-            similar: tmdbDetail?.similar ?? [],
-            nextEpisode: findNextEpisode(info.episodes, props.episodeId),
-          });
-          setResumeTime(
-            watchProgress &&
-              watchProgress.progress > 30 &&
-              watchProgress.duration > 0 &&
-              watchProgress.progress / watchProgress.duration < 0.9
-              ? watchProgress.progress
-              : 0,
-          );
-          setSelectedAudioTrackId(prepared.selected_audio_track_id ?? null);
-        } else {
-          setLoadingStatus("Chargement de la chaîne...");
-          const stream = await invoke<LiveStream | null>("get_live_stream_by_id", {
-            profileId,
-            streamId: props.streamId,
-          });
-          if (!stream) {
-            throw new Error("Chaîne introuvable");
-          }
-
-          const playbackUrl = await invoke<string>("get_live_stream_url", {
-            profileId,
-            streamId: props.streamId,
-            extension: "m3u8",
-          });
-
-          const [epgResponse, zapping] = await Promise.all([
-            invoke<ShortEpgResponse>("get_short_epg", {
-              profileId,
-              streamId: props.streamId,
-              limit: 12,
-            }).catch(() => ({ epg_listings: [] })),
-            invoke<LiveStream[]>("get_live_player_streams", {
-              profileId,
-              categoryId: stream.category_id || null,
-              query: null,
-              limit: 200,
-            }).catch(() => []),
-          ]);
-
-          if (cancelled) {
-            return;
-          }
-
-          setSession({
-            type: "live",
-            streamId: props.streamId,
-            title: stream.name,
-            stream: {
-              playback_url: playbackUrl,
-              stream_kind: "hls",
-              media_tracks: [],
-              selected_audio_track_id: null,
-              start_offset_seconds: 0,
-            },
-            currentChannel: stream,
-            epg: epgResponse.epg_listings,
-            zapping,
-          });
-          setResumeTime(0);
-          setSelectedAudioTrackId(null);
-        }
-      } catch (loadError) {
-        if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : String(loadError));
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      }
-    }
-
-    void loadSession();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    backendAudioTrackId,
-    i18n.language,
-    profileId,
-    props.kind,
-    propsKey,
-    props.kind === "episode" ? props.episodeId : null,
-    props.kind === "episode" ? props.seriesId : null,
-    props.kind === "live" ? props.streamId : null,
-    props.kind === "movie" ? props.vodId : null,
-  ]);
-
-  useEffect(() => {
-    if (!subtitlePreferences.trackId || subtitleTracks.length === 0) {
-      return;
-    }
-    const exists = subtitleTracks.some((track) => track.id === subtitlePreferences.trackId);
-    if (!exists) {
-      setSubtitlePreferences(profileId, { trackId: null });
-    }
-  }, [profileId, setSubtitlePreferences, subtitlePreferences.trackId, subtitleTracks]);
-
-  useEffect(() => {
-    if (selectedAudioTrackId || audioTracks.length === 0) {
-      return;
-    }
-    const defaultTrack = audioTracks.find((track) => track.is_default) ?? audioTracks[0];
-    setSelectedAudioTrackId(defaultTrack.id);
-  }, [audioTracks, selectedAudioTrackId]);
-
-  const handleBack = () => {
-    if (!session) {
-      if (props.kind === "live") {
-        void navigate({ to: "/live" });
-      } else if (props.kind === "movie") {
-        void navigate({
-          to: "/movies/$vodId",
-          params: { vodId: String(props.vodId) },
-        });
-      } else {
-        void navigate({
-          to: "/series/$seriesId",
-          params: { seriesId: String(props.seriesId) },
-        });
-      }
-      return;
-    }
-    if (session.type === "live") {
-      void navigate({ to: "/live" });
-    } else if (session.type === "movie") {
-      void navigate({
-        to: "/movies/$vodId",
-        params: { vodId: String(session.vodId) },
-      });
-    } else {
-      void navigate({
-        to: "/series/$seriesId",
-        params: { seriesId: String(session.seriesId) },
-      });
-    }
-  };
-
-  const handleTogglePanel = (panel: "info" | "subtitles" | "audio") => {
-    setActivePanel((current) => (current === panel ? null : panel));
-  };
-
-  const handleSelectAudio = (trackId: string) => {
-    setSelectedAudioTrackId(trackId);
-    if (trackId.startsWith("audio:")) {
-      setBackendAudioTrackId(trackId);
-      return;
-    }
-    setBackendAudioTrackId(null);
-  };
-
-  const handleSeekOutsideBuffered = useCallback(
-    async (time: number) => {
-      if (!profileId || !session || session.type === "live") {
-        return;
-      }
-
-      const extension =
-        session.type === "movie"
-          ? session.containerExtension
-          : session.currentEpisode.container_extension || "mkv";
-
-      if (extension === "mp4") {
-        return;
-      }
-
-      const remoteUrl =
-        session.type === "movie"
-          ? await invoke<string>("get_vod_stream_url", {
-              profileId,
-              streamId: session.vodId,
-              extension,
-            })
-          : await invoke<string>("get_series_stream_url", {
-              profileId,
-              episodeId: session.episodeId,
-              extension,
-            });
-
-      const startOffsetSeconds = Math.max(0, Math.floor(time - 12));
-      const prepared = await invoke<PreparedStream>("prepare_stream", {
-        remoteUrl,
-        containerExtension: extension,
-        selectedAudioTrackIndex: backendAudioTrackId?.startsWith("audio:")
-          ? Number(backendAudioTrackId.split(":")[1])
-          : null,
-        startOffsetSeconds,
-      });
-
-      setSession((current) => {
-        if (!current || current.type === "live") {
-          return current;
-        }
-        return {
-          ...current,
-          stream: prepared,
-        };
-      });
-      setResumeTime(time);
-      setSelectedAudioTrackId(prepared.selected_audio_track_id ?? selectedAudioTrackId);
-    },
-    [backendAudioTrackId, profileId, selectedAudioTrackId, session],
+  // ── Watch progress ─────────────────────────────────────────────────────
+  const lastSaveRef = useRef(0);
+  const positionRef = useRef<{ time: number; duration: number } | null>(null);
+  // Primitive deps: a restart (seek, audio track) keeps the same target.
+  const streamType =
+    !session || session.type === "live"
+      ? null
+      : session.type === "movie"
+        ? "vod"
+        : "series_episode";
+  const streamId =
+    session?.type === "movie"
+      ? session.vodId
+      : session?.type === "episode"
+        ? session.episodeId
+        : null;
+  const seriesId = session?.type === "episode" ? session.seriesId : null;
+  const progressTarget = useMemo(
+    () => (streamType && streamId !== null ? { streamId, streamType, seriesId } : null),
+    [seriesId, streamId, streamType],
   );
 
-  const handleSelectEpisode = (episodeId: string) => {
-    if (!session || session.type !== "episode") {
+  const persistProgress = useCallback(
+    (time: number, duration: number) => {
+      if (!profileId || !progressTarget || duration <= 0) return;
+      void invoke("save_watch_progress", {
+        profileId,
+        ...progressTarget,
+        progress: Math.floor(time),
+        duration: Math.floor(duration),
+      }).catch(() => {});
+    },
+    [profileId, progressTarget],
+  );
+
+  const handleProgress = useCallback(
+    (time: number, duration: number, reason: ProgressReason) => {
+      positionRef.current = { time, duration };
+      const now = Date.now();
+      if (reason === "tick" && now - lastSaveRef.current < PROGRESS_SAVE_INTERVAL_MS) return;
+      lastSaveRef.current = now;
+      persistProgress(time, duration);
+      if (reason !== "tick") void invalidateWatch(queryClient, profileId);
+    },
+    [persistProgress, profileId, queryClient],
+  );
+
+  // Save where we stopped when leaving the title (route change, next episode).
+  useEffect(() => {
+    lastSaveRef.current = 0;
+    positionRef.current = null;
+    return () => {
+      const last = positionRef.current;
+      if (last) {
+        persistProgress(last.time, last.duration);
+        void invalidateWatch(queryClient, profileId);
+      }
+    };
+  }, [persistProgress, profileId, queryClient]);
+
+  // ── Navigation ─────────────────────────────────────────────────────────
+  const handleBack = useCallback(() => {
+    if (router.history.canGoBack()) {
+      router.history.back();
       return;
     }
-    void navigate({
-      to: "/series/$seriesId/$episodeId",
-      params: {
-        seriesId: String(session.seriesId),
-        episodeId,
-      },
-    });
-  };
+    if (target.kind === "live") void navigate({ to: "/live" });
+    else if (target.kind === "movie")
+      void navigate({ to: "/movies/$vodId", params: { vodId: String(target.vodId) } });
+    else void navigate({ to: "/series/$seriesId", params: { seriesId: String(target.seriesId) } });
+  }, [navigate, router, target]);
 
-  const handleSelectMovieSimilar = (vodId: number) => {
-    void navigate({
-      to: "/movies/$vodId/play",
-      params: { vodId: String(vodId) },
-    });
-  };
+  const handleSelectEpisode = useCallback(
+    (episodeId: string) => {
+      if (!session || session.type !== "episode") return;
+      void navigate({
+        to: "/series/$seriesId/$episodeId",
+        params: { seriesId: String(session.seriesId), episodeId },
+        replace: true,
+      });
+    },
+    [navigate, session],
+  );
+
+  const zap = useCallback(
+    (offset: number) => {
+      if (!session || session.type !== "live" || session.zapping.length < 2) return;
+      const index = session.zapping.findIndex((channel) => channel.stream_id === session.streamId);
+      const next =
+        session.zapping[(index + offset + session.zapping.length) % session.zapping.length];
+      if (!next) return;
+      void navigate({
+        to: "/live/$streamId",
+        params: { streamId: String(next.stream_id) },
+        replace: true,
+      });
+    },
+    [navigate, session],
+  );
 
   const handleSelectSeriesSimilar = async (seriesId: number) => {
-    if (!profileId) {
-      return;
-    }
-
+    if (!profileId) return;
+    setActionLoading(true);
     try {
-      setActionLoading(true);
-      const info = await invoke<SeriesInfo>("get_series_info", {
-        profileId,
-        seriesId,
-      });
-      const firstEpisode = Object.values(info.episodes)
-        .flat()
-        .sort((a, b) => {
-          if (a.season !== b.season) {
-            return a.season - b.season;
-          }
-          return a.episode_num - b.episode_num;
-        })[0];
-      if (!firstEpisode) {
-        return;
+      const info = await invoke<SeriesInfo>("get_series_info", { profileId, seriesId });
+      const first = sortEpisodes(Object.values(info.episodes).flat())[0];
+      if (first) {
+        await navigate({
+          to: "/series/$seriesId/$episodeId",
+          params: { seriesId: String(seriesId), episodeId: String(first.id) },
+          replace: true,
+        });
       }
-      await navigate({
-        to: "/series/$seriesId/$episodeId",
-        params: {
-          seriesId: String(seriesId),
-          episodeId: String(firstEpisode.id),
-        },
-      });
+    } catch {
+      // The series detail page explains what is wrong better than the player can.
+      await navigate({ to: "/series/$seriesId", params: { seriesId: String(seriesId) } });
     } finally {
       setActionLoading(false);
     }
   };
 
-  const handleZap = (streamId: number) => {
-    void navigate({
-      to: "/live/$streamId",
-      params: { streamId: String(streamId) },
-    });
+  /** Backend audio tracks (`audio:N`) need the remux restarted; others switch in place. */
+  const handleSelectAudio = (trackId: string) => {
+    setChosenAudioTrackId(trackId);
+    if (trackId.startsWith("audio:") && trackId !== session?.stream.selected_audio_track_id) {
+      const time = positionRef.current?.time ?? startTime;
+      void restartAt(time, Number(trackId.split(":")[1]));
+    }
   };
 
-  if (!profileId) {
-    return null;
-  }
+  const handleSeekOutsideStream = useCallback(
+    (time: number) => {
+      const audio = chosenAudioTrackId?.startsWith("audio:")
+        ? Number(chosenAudioTrackId.split(":")[1])
+        : null;
+      void restartAt(time, audio);
+    },
+    [chosenAudioTrackId, restartAt],
+  );
 
-  if (error || isLoading || !session) {
+  if (!profileId) return null;
+
+  if (!session) {
     return (
-      <div className="relative h-full flex flex-col items-center justify-center bg-black gap-4">
+      <div className="relative flex h-full flex-col items-center justify-center gap-5 bg-black text-white">
         <button
           onClick={handleBack}
-          className="absolute top-4 left-4 flex items-center gap-1 rounded-full bg-white/10 px-3 py-2 text-white/75 hover:bg-white/20 hover:text-white transition-colors"
+          data-autofocus={error ? undefined : ""}
+          aria-label={t("player.back")}
+          className="absolute top-8 left-10 inline-flex h-11 w-11 items-center justify-center rounded-full text-white/80 transition-all hover:bg-white/15 focus-visible:bg-white focus-visible:text-black focus-visible:outline-none"
         >
-          <ChevronLeft size={20} />
-          <span className="text-sm">Retour</span>
+          <ChevronLeft size={28} />
         </button>
-        {error ? (
-          <p className="text-red-400 text-lg">{error}</p>
+        {error && !loading ? (
+          <div className="mx-6 max-w-md text-center">
+            <AlertTriangle className="mx-auto mb-4 text-accent" size={40} />
+            <h1 className="mb-2 text-2xl font-bold">{t("player.error_title")}</h1>
+            <p className="mb-8 text-white/70">{t(playerErrorKey(error))}</p>
+            <button
+              data-autofocus
+              onClick={retry}
+              className="inline-flex items-center gap-2 rounded-md bg-white px-6 py-3 font-semibold text-black transition-transform focus-visible:scale-105 focus-visible:ring-4 focus-visible:ring-white/40 focus-visible:outline-none"
+            >
+              <RotateCcw size={18} />
+              {t("player.retry")}
+            </button>
+          </div>
         ) : (
           <>
             <Spinner size="lg" />
-            <p className="text-white/50 text-sm">{loadingStatus}</p>
+            <p className="text-sm text-white/60">{t(loadingKey)}</p>
           </>
         )}
       </div>
     );
   }
 
-  const selectedSubtitleTrackId = subtitlePreferences.trackId;
   const nextEpisode = session.type === "episode" ? session.nextEpisode : null;
   const nextLabel = nextEpisode
-    ? `S${String(nextEpisode.season).padStart(2, "0")}E${String(nextEpisode.episode_num).padStart(2, "0")}`
+    ? episodeCode(nextEpisode.season, nextEpisode.episode_num)
     : undefined;
-  const handleTimeUpdate = (currentTime: number, duration: number) => {
-    if (!profileId || duration <= 0 || !session || session.type === "live") {
-      return;
-    }
-
-    const now = Date.now();
-    if (now - lastProgressSaveRef.current < 10000) {
-      return;
-    }
-    lastProgressSaveRef.current = now;
-
-    const payload =
-      session.type === "movie"
-        ? {
-            streamId: session.vodId,
-            streamType: "vod",
-          }
-        : {
-            streamId: session.episodeId,
-            streamType: "series_episode",
-          };
-
-    void invoke("save_watch_progress", {
-      profileId,
-      streamId: payload.streamId,
-      streamType: payload.streamType,
-      progress: currentTime,
-      duration,
-    }).catch(() => {});
-  };
+  const isLive = session.type === "live";
 
   return (
     <div className="relative h-full bg-black">
       <VideoPlayer
         url={session.stream.playback_url}
         title={session.title}
-        isLive={session.type === "live"}
-        knownDuration={session.type === "live" ? undefined : session.duration}
+        isLive={isLive}
+        knownDuration={isLive ? undefined : session.duration}
         streamKind={session.stream.stream_kind}
         sourceStartOffset={session.stream.start_offset_seconds}
-        onBack={handleBack}
-        onTimeUpdate={handleTimeUpdate}
-        onSeekOutsideBuffered={handleSeekOutsideBuffered}
-        startTime={resumeTime}
-        autoPlay
-        mediaTracks={mergedTracks}
+        startTime={startTime}
+        mediaTracks={mediaTracks}
         selectedSubtitleTrackId={selectedSubtitleTrackId}
         selectedAudioTrackId={selectedAudioTrackId}
         subtitlePreferences={subtitlePreferences}
         activePanel={activePanel}
         nextLabel={nextLabel}
+        externalError={error}
+        onBack={handleBack}
+        onRetry={retry}
+        onProgress={handleProgress}
+        onSeekOutsideStream={handleSeekOutsideStream}
         onPlayNext={nextEpisode ? () => handleSelectEpisode(String(nextEpisode.id)) : undefined}
-        onToggleInfo={() => handleTogglePanel("info")}
-        onToggleSubtitles={() => handleTogglePanel("subtitles")}
-        onToggleAudio={() => handleTogglePanel("audio")}
+        onPreviousChannel={isLive ? () => zap(-1) : undefined}
+        onNextChannel={isLive ? () => zap(1) : undefined}
+        onTogglePanel={(panel) => setActivePanel((current) => (current === panel ? null : panel))}
         onClosePanel={() => setActivePanel(null)}
         onDiscoveredTracks={handleDiscoveredTracks}
         sidePanel={
@@ -647,9 +324,21 @@ export function PlayerShell(props: PlayerShellProps) {
               onSelectAudio={handleSelectAudio}
               onSubtitlePreferenceChange={(patch) => setSubtitlePreferences(profileId, patch)}
               onSubtitleReset={() => resetSubtitlePreferences(profileId)}
-              onZap={handleZap}
+              onZap={(streamId) =>
+                void navigate({
+                  to: "/live/$streamId",
+                  params: { streamId: String(streamId) },
+                  replace: true,
+                })
+              }
               onSelectEpisode={handleSelectEpisode}
-              onSelectMovieSimilar={handleSelectMovieSimilar}
+              onSelectMovieSimilar={(vodId) =>
+                void navigate({
+                  to: "/movies/$vodId/play",
+                  params: { vodId: String(vodId) },
+                  replace: true,
+                })
+              }
               onSelectSeriesSimilar={handleSelectSeriesSimilar}
             />
           ) : null

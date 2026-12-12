@@ -63,6 +63,7 @@ export interface PlayerEpisodeSession {
   tmdbDetail?: TmdbTvDetail | null;
   similar: HomeRowItem[];
   nextEpisode?: Episode | null;
+  containerExtension: string;
 }
 
 export interface PlayerLiveSession {
