@@ -10,14 +10,17 @@ import { queryKeys } from "@/shared/api/queryKeys";
 import i18n, { resolveLocale } from "@/i18n";
 import "@/index.css";
 
-// Migrate Zustand stores from old "xtreamed-*" localStorage keys
-const storeMigrations: [string, string][] = [
-  ["xtreamed-profile", "xtreamify-profile"],
-  ["xtreamed-player-preferences", "xtreamify-player-preferences"],
-];
-for (const [oldKey, newKey] of storeMigrations) {
-  if (localStorage.getItem(oldKey) && !localStorage.getItem(newKey)) {
-    localStorage.setItem(newKey, localStorage.getItem(oldKey)!);
+// Carry persisted stores over from the app's former names (newest first).
+const LEGACY_PREFIXES = ["xtreamify", "xtreamed"];
+for (const store of ["profile", "player-preferences"]) {
+  const key = `kanap-${store}`;
+  if (localStorage.getItem(key)) continue;
+  for (const prefix of LEGACY_PREFIXES) {
+    const legacy = localStorage.getItem(`${prefix}-${store}`);
+    if (legacy) {
+      localStorage.setItem(key, legacy);
+      break;
+    }
   }
 }
 

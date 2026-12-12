@@ -30,7 +30,7 @@ export function UpdateModal() {
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-md"
     >
       <div className="bg-bg-tertiary border border-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.5)] max-w-lg w-full mx-4 p-8">
-        <h1 className="text-xl font-bold text-accent tracking-wider text-center mb-1">XTREAMIFY</h1>
+        <h1 className="text-xl font-bold text-accent tracking-wider text-center mb-1">KANAP</h1>
 
         {status === "available" && (
           <div className="space-y-6 mt-6">

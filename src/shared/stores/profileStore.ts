@@ -15,7 +15,7 @@ export const useProfileStore = create<ProfileStore>()(
       setActiveProfile: (profile) => set({ activeProfile: profile }),
       clearProfile: () => set({ activeProfile: null }),
     }),
-    { name: "xtreamify-profile" },
+    { name: "kanap-profile" },
   ),
 );
 

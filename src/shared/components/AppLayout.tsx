@@ -245,7 +245,7 @@ export function AppLayout() {
                 className="mr-2 flex shrink-0 items-center gap-2 rounded-full px-2 py-1 text-text-primary transition-opacity hover:opacity-90"
               >
                 <Tv size={18} className="text-accent" />
-                <span className="text-sm font-semibold tracking-[0.18em] uppercase">Xtreamify</span>
+                <span className="text-sm font-semibold tracking-[0.18em] uppercase">Kanap</span>
               </Link>
 
               <nav

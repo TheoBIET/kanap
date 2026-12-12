@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Xtreamify"
+    "name": "Kanap"
   },
   "nav": {
     "home": "Accueil",
@@ -16,7 +16,7 @@
     "profile_menu": "Menu du profil {{name}}"
   },
   "setup": {
-    "welcome": "Bienvenue sur Xtreamify",
+    "welcome": "Bienvenue sur Kanap",
     "subtitle": "Configurez votre application en quelques étapes",
     "step_profile": "Créer votre profil administrateur",
     "step_source": "Ajouter votre première source IPTV",

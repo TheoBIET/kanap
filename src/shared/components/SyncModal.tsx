@@ -183,7 +183,7 @@ export function SyncModal({ sourceId, useActiveSync, onComplete, onCancel }: Syn
     >
       <div className="bg-bg-tertiary border border-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.5)] max-w-[32rem] w-full mx-4 p-8">
         {/* Header */}
-        <p className="text-xl font-bold text-accent tracking-wider text-center mb-1">XTREAMIFY</p>
+        <p className="text-xl font-bold text-accent tracking-wider text-center mb-1">KANAP</p>
         <h2 id="sync-modal-title" className="text-sm text-text-secondary text-center mb-8">
           {t("sync.title")}
         </h2>
